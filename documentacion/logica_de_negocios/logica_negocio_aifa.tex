@@ -1,0 +1,55 @@
+\section{Lógica de Negocios y Especificación del Sistema}
+
+\subsection{Descripción General}
+El Sistema de Registro de Asistencia AIFA es una plataforma web integral diseñada para controlar, registrar y administrar la asistencia del personal y practicantes en distintas sedes del AIFA. El sistema permite identificar al personal mediante un número de empleado único, consultar su estado operativo, determinar automáticamente la secuencia de entradas y salidas durante la jornada laboral, y capturar obligatoriamente una evidencia fotográfica en tiempo real a través de la cámara del dispositivo.
+
+Asimismo, cuenta con un panel de administración centralizado que permite gestionar la información del personal (mediante registros manuales o la importación masiva de archivos Excel), controlar el estado activo/inactivo de los trabajadores, examinar las evidencias fotográficas almacenadas y generar reportes analíticos exportables en formato Excel organizados por días, periodos o meses.
+
+\subsection{Reglas de Negocio (Business Rules)}
+
+\subsubsection{RN-01: Identificación y Alta de Empleados}
+\begin{itemize}
+    \item \textbf{RN-01.1 (Unicidad):} El número de empleado es único e irrepetible en el sistema. No pueden existir registros duplicados.
+    \item \textbf{RN-01.2 (Restricción de registro público):} El personal no puede registrarse a sí mismo desde la interfaz de marcaje de asistencia. Solo el Administrador realiza altas.
+    \item \textbf{RN-01.3 (Importación en Excel):} Al importar un Excel de empleados, la API de Express evalúa el número de empleado contra PostgreSQL mediante Prisma:
+    \begin{itemize}
+        \item Si el número ya existe $\rightarrow$ Actualiza los campos de Nombre, Sede y Área.
+        \item Si el número no existe $\rightarrow$ Crea un nuevo registro en la base de datos.
+        \item La importación nunca debe vaciar o eliminar los registros existentes de la base de datos.
+    \end{itemize}
+    \item \textbf{RN-01.4 (Desactivación lógica):} Al dar de baja a un empleado se cambia su estado a INACTIVO. Se conserva su información e historial de asistencias en PostgreSQL, pero se bloquea cualquier intento de marcaje mostrando el mensaje: \say{El empleado se encuentra inactivo y no puede registrar asistencia.}
+\end{itemize}
+
+\subsubsection{RN-02: Registro y Secuencia de Asistencia}
+\begin{itemize}
+    \item \textbf{RN-02.1 (Secuencia obligatoria):} La jornada debe cumplir estrictamente el orden:
+    \[
+    \text{ENTRADA} \longrightarrow \text{SALIDA A COMIDA} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}
+    \]
+    \item \textbf{RN-02.2 (Validación de orden):}
+    \begin{itemize}
+        \item No se permite registrar Salida a Comida sin previa Entrada.
+        \item No se permite registrar Regreso de Comida sin previa Salida a Comida.
+        \item No se permite registrar Salida final sin previo Regreso de Comida.
+        \item No se permite duplicar ni repetir un evento en el mismo día.
+    \end{itemize}
+    \item \textbf{RN-02.3 (Cierre de jornada):} Al completar los 4 eventos del día, el sistema bloquea nuevos registros mostrando el mensaje \say{¡Jornada completada!}.
+    \item \textbf{RN-02.4 (Hora de servidor):} La fecha y hora de cada registro son tomadas del servidor Node.js/Express para evitar manipulaciones en los dispositivos locales.
+\end{itemize}
+
+\subsubsection{RN-03: Evidencia Fotográfica}
+\begin{itemize}
+    \item \textbf{RN-03.1 (Obligatoriedad):} Es obligatorio capturar una fotografía para guardar cualquier registro de asistencia.
+    \item \textbf{RN-03.2 (Validación de cámara):} Si no hay permisos de cámara o no se ha tomado la foto, se impide el guardado con el mensaje: \say{No se puede registrar la asistencia sin fotografía.}
+    \item \textbf{RN-03.3 (Previsualización):} El empleado puede revisar la foto capturada en la interfaz desarrollada con React 19 y seleccionar \say{Volver a tomar} si la imagen es borrosa antes de confirmar.
+    \item \textbf{RN-03.4 (Almacenamiento):} Las fotografías se almacenan en el sistema de archivos del servidor (guardando en PostgreSQL mediante Prisma únicamente la referencia). Las fotos nunca se incrustan en los archivos Excel de exportación.
+\end{itemize}
+
+\subsubsection{RN-04: Reportador y Exportación}
+\begin{itemize}
+    \item \textbf{RN-04.1 (Vista predeterminada):} El reportador muestra por defecto las asistencias del día actual ordenadas de la más reciente a la más antigua.
+    \item \textbf{RN-04.2 (Acumulación):} El historial de días anteriores permanece almacenado indefinidamente en PostgreSQL para consulta posterior.
+    \item \textbf{RN-04.3 (Hojas por día en Excel):} Al exportar rangos de fechas (semana, mes o periodo personalizado), el archivo Excel genera una hoja independiente por cada día calendario.
+    \item \textbf{RN-04.4 (Inclusión de días sin registro):} Si en una fecha consultada no hubo registros, el sistema genera la hoja correspondiente con la leyenda \say{Sin registros encontrados}.
+\end{itemize}
+
