@@ -1,0 +1,99 @@
+﻿classDiagram
+    class EstadoEmpleado {
+        <<enumeration>>
+        ACTIVO
+        INACTIVO
+    }
+
+    class TipoAsistencia {
+        <<enumeration>>
+        ENTRADA
+        SALIDA_A_COMIDA
+        REGRESO_DE_COMIDA
+        SALIDA
+    }
+
+    class Empleado {
+        -String numeroEmpleado
+        -String nombreCompleto
+        -String sede
+        -String area
+        -EstadoEmpleado estado
+        -DateTime fechaRegistro
+        +consultarDatos() Empleado
+        +estaActivo() bool
+        +activar()
+        +desactivar()
+    }
+
+    class Asistencia {
+        -String idAsistencia
+        -String numeroEmpleado
+        -TipoAsistencia tipoAsistencia
+        -Date fecha
+        -Time hora
+        -BigInt timestamp
+        +registrar()
+        +validarSecuencia() bool
+    }
+
+    class Fotografia {
+        -String idFotografia
+        -String idAsistencia
+        -String ruta
+        -DateTime fechaCaptura
+        +guardarReferencia()
+    }
+
+    class Administrador {
+        -String id
+        -String usuario
+        -String email
+        -String passwordHash
+        -Boolean mustChangePassword
+        +autenticar(usuario, password) bool
+        +cambiarPassword(nueva)
+    }
+
+    class SecuenciaJornada {
+        +EVENTOS TipoAsistencia
+        +siguienteEvento(registros) TipoAsistencia
+        +validarOrden(evento) bool
+        +jornadaCompleta(registros) bool
+    }
+
+    class AuthService {
+        +login(usuario, password) Administrador
+        +hashPassword(password) String
+        +recuperarPassword(email) String
+        +verificarPassword(password) bool
+    }
+
+    class ImportacionService {
+        +importarExcel(archivo) ResultadoImportacion
+        -upsertEmpleado(datos) Empleado
+    }
+
+    class ReporteService {
+        +filtrar(criterios) Asistencia
+        +generarHojaPorDia(fecha) Hoja
+        +exportarExcel(periodo) Archivo
+    }
+
+    class EvidenciaService {
+        +subirFoto(archivo) Fotografia
+        +obtenerUrl(idFotografia) String
+        +eliminarFoto(idFotografia) bool
+    }
+
+    Empleado "1" --> "0..*" Asistencia : registra
+    Asistencia "1" --> "1" Fotografia : evidencia
+    Asistencia ..> SecuenciaJornada : valida secuencia
+    Empleado ..> EstadoEmpleado : usa
+    Asistencia ..> TipoAsistencia : usa
+    Administrador --> AuthService : se autentica
+    Administrador --> ImportacionService : importa personal
+    Administrador --> ReporteService : genera reportes
+    ReporteService --> Asistencia : consulta
+    ImportacionService --> Empleado : crea / actualiza
+    EvidenciaService --> Fotografia : gestiona archivos

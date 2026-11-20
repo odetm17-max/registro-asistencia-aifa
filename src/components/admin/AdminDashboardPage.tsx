@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AlertTriangle, FileDown } from 'lucide-react';
 import type { AdminTab } from '../../types';
 import { AdminSidebar } from './AdminSidebar';
 import { DashboardOverview } from './DashboardOverview';
@@ -6,13 +7,20 @@ import { EmployeeDirectory } from './EmployeeDirectory';
 import { AttendanceReports } from './AttendanceReports';
 import { ChangePasswordSettings } from './ChangePasswordSettings';
 import { useServerClock } from '../../hooks/useServerClock';
-import { getAdminUser } from '../../services/mockStorageService';
+import {
+  getAdminUser,
+  getAttendanceRecords,
+  getEmployees,
+} from '../../services/mockStorageService';
+import { exportAttendanceToExcel } from '../../utils/exportUtils';
 
 interface AdminDashboardPageProps {
-  onExitToKiosk: () => void;
   onLogout: () => void;
   initialTab?: AdminTab;
 }
+
+const DELETION_NOTICE =
+  'Se eliminará el registro cada 15 días, descarga el Excel antes de la primera quincena';
 
 const TAB_TITLES: Record<AdminTab, { title: string; subtitle: string }> = {
   dashboard: {
@@ -34,7 +42,6 @@ const TAB_TITLES: Record<AdminTab, { title: string; subtitle: string }> = {
 };
 
 export function AdminDashboardPage({
-  onExitToKiosk,
   onLogout,
   initialTab = 'dashboard',
 }: AdminDashboardPageProps) {
@@ -48,13 +55,14 @@ export function AdminDashboardPage({
 
   const meta = TAB_TITLES[currentTab];
   const initials = getAdminUser().username.slice(0, 2).toUpperCase();
+  const isReportsTab = currentTab === 'reports';
+  const reportRecords = isReportsTab ? getAttendanceRecords() : [];
 
   return (
     <div className="admin-shell">
       <AdminSidebar
         currentTab={currentTab}
         onTabChange={handleTabChange}
-        onExitToKiosk={onExitToKiosk}
         onLogout={onLogout}
       />
 
@@ -80,6 +88,32 @@ export function AdminDashboardPage({
         </div>
 
         <div className="admin-content">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C82333]/25 bg-[#FBEAEC] px-4 py-3">
+            <p className="flex items-center gap-2 text-sm font-bold text-[#C82333]">
+              <AlertTriangle size={16} className="shrink-0" />
+              {DELETION_NOTICE}
+            </p>
+            <button
+              type="button"
+              disabled={isReportsTab && reportRecords.length === 0}
+              onClick={() => {
+                if (isReportsTab) {
+                  if (reportRecords.length > 0) {
+                    exportAttendanceToExcel(reportRecords, getEmployees());
+                  }
+                  return;
+                }
+                handleTabChange('reports');
+              }}
+              className="btn btn-wine btn-sm"
+            >
+              <FileDown size={14} />
+              {isReportsTab
+                ? 'Descargar Excel'
+                : 'Ir a Reportes / Descargar Excel'}
+            </button>
+          </div>
+
           {currentTab === 'dashboard' && (
             <DashboardOverview onNavigate={handleTabChange} />
           )}

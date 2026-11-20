@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   Camera,
   Clock3,
@@ -41,8 +42,15 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
     return () => window.clearInterval(interval);
   }, []);
 
-  const { employees, todayRecords, hourly, distribution, latestRecords } =
-    useMemo(() => {
+  const {
+    employees,
+    todayRecords,
+    hourly,
+    distribution,
+    latestRecords,
+    lateCount,
+    lateMinutes,
+  } = useMemo(() => {
       const allEmployees = getEmployees();
       const today = getAttendanceRecords({ dateExact: clock.dateStr });
 
@@ -56,6 +64,9 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
         event,
         count: today.filter((r) => r.eventType === event).length,
       }));
+      const delayedRecords = today.filter(
+        (record) => record.punctualityStatus === 'RETARDO',
+      );
 
       return {
         employees: allEmployees,
@@ -63,6 +74,11 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
         hourly: hourlyCounts,
         distribution: distributionCounts,
         latestRecords: getAttendanceRecords().slice(0, 5),
+        lateCount: delayedRecords.length,
+        lateMinutes: delayedRecords.reduce(
+          (total, record) => total + record.lateMinutes,
+          0,
+        ),
       };
     }, [tick, clock.dateStr]);
 
@@ -92,6 +108,23 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
         inactiveEmployees={inactiveCount}
         todayRecords={todayRecords.length}
       />
+
+      <div className="stat-grid" style={{ marginTop: 16 }}>
+        <div className="stat-card stat-card--wine">
+          <div className="stat-card-top">
+            <div>
+              <p className="stat-label">Retardos</p>
+              <p className="stat-value">{lateCount}</p>
+              <p className="stat-label" style={{ marginTop: 4 }}>
+                {lateMinutes} min acumulados
+              </p>
+            </div>
+            <div className="stat-icon wine">
+              <AlertTriangle size={22} />
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div className="dash-grid">
         <div className="dash-stack">

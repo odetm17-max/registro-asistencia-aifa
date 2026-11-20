@@ -1,103 +1,89 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ShieldCheck, UserPlus } from 'lucide-react';
-import type { AdminTab, Employee, EventType } from '../../types';
 import {
   addAttendanceRecord,
+  evaluatePunctuality,
   getDailyLogs,
-  getEmployeeByNumber,
   getEmployees,
   getNextEventType,
-  saveEmployee,
 } from '../../services/mockStorageService';
+import type { Employee, EventType } from '../../types';
 import { useServerClock } from '../../hooks/useServerClock';
-import { createRecordId } from '../../utils/exportUtils';
+import { createRecordId } from '../../utils/recordId';
 import { BrandLogo } from '../BrandLogo';
-import { EmployeeSearch } from './EmployeeSearch';
-import { InactiveAlert } from './InactiveAlert';
 import { WebcamCapture } from './WebcamCapture';
 import { ShiftCompletedView } from './ShiftCompletedView';
-import { EmployeeFormModal, type EmployeeDraft } from '../admin/EmployeeFormModal';
 
-interface KioskPageProps {
-  onGoToAdmin: (tab?: AdminTab) => void;
-}
-
-export function KioskPage({ onGoToAdmin }: KioskPageProps) {
+export function KioskPage() {
   const clock = useServerClock();
-  const [searchValue, setSearchValue] = useState('');
-  const [notFound, setNotFound] = useState(false);
-  const [employee, setEmployee] = useState<Employee | null>(null);
-  const [stage, setStage] = useState<'search' | 'webcam' | 'completed'>('search');
+  const [employees] = useState(getEmployees);
+  const [stage, setStage] = useState<'camera' | 'completed'>('camera');
+  const [capturedEmployee, setCapturedEmployee] = useState<Employee | null>(null);
+  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const [captureMissed, setCaptureMissed] = useState(false);
   const [logsVersion, setLogsVersion] = useState(0);
-  const [registerModalOpen, setRegisterModalOpen] = useState(false);
 
   const dailyLogs = useMemo(
-    () => (employee ? getDailyLogs(employee.employeeNumber, clock.dateStr) : []),
-    [employee, clock.dateStr, logsVersion],
+    () =>
+      capturedEmployee && stage === 'camera'
+        ? getDailyLogs(capturedEmployee.employeeNumber, clock.dateStr)
+        : [],
+    [capturedEmployee, clock.dateStr, stage, logsVersion],
   );
 
   const nextEvent = useMemo(
     () =>
-      employee && stage === 'webcam'
-        ? getNextEventType(employee.employeeNumber, clock.dateStr)
+      capturedEmployee && capturedEmployee.status === 'ACTIVO' && !captureMissed
+        ? getNextEventType(capturedEmployee.employeeNumber, clock.dateStr)
         : null,
-    [employee, stage, clock.dateStr, logsVersion],
+    [capturedEmployee, captureMissed, clock.dateStr, logsVersion],
   );
 
-  const handleSearch = () => {
-    const found = getEmployeeByNumber(searchValue);
-    if (!found) {
-      setNotFound(true);
-      setEmployee(null);
-      setStage('search');
+  const handleCapture = (employee: Employee | null, photoUrl: string) => {
+    setCapturedEmployee(employee);
+    setCapturedPhoto(photoUrl);
+    setCaptureMissed(!employee || employee.status === 'INACTIVO');
+  };
+
+  const handleRetake = () => {
+    setCapturedEmployee(null);
+    setCapturedPhoto(null);
+    setCaptureMissed(false);
+  };
+
+  const handleSave = (photoUrl: string, eventType: EventType) => {
+    if (!capturedEmployee || capturedEmployee.status !== 'ACTIVO' || captureMissed) {
       return;
     }
-    setNotFound(false);
-    setEmployee(found);
-    setStage(found.status === 'ACTIVO' ? 'webcam' : 'search');
-  };
 
-  const handleRegisterNew = () => {
-    setRegisterModalOpen(true);
-  };
-
-  const handleRegisterSave = (draft: EmployeeDraft) => {
-    const saved = saveEmployee({
-      id: '',
-      registeredAt: new Date().toISOString(),
-      ...draft,
-      status: 'ACTIVO',
-    });
-    setRegisterModalOpen(false);
-    setNotFound(false);
-    setEmployee(saved);
-    setStage('webcam');
-  };
-
-  const handleSaveAttendance = (photoUrl: string, eventType: EventType) => {
-    if (!employee) return;
+    const punctuality = evaluatePunctuality(eventType, clock.timeStr);
     addAttendanceRecord({
       id: createRecordId(clock.dateStr, clock.timeStr),
-      employeeNumber: employee.employeeNumber,
-      employeeName: employee.fullName,
+      employeeNumber: capturedEmployee.employeeNumber,
+      employeeName: capturedEmployee.fullName,
       eventType,
       date: clock.dateStr,
       time: clock.timeStr,
       timestamp: clock.now.getTime(),
       photoUrl,
+      punctualityStatus: punctuality.status,
+      lateMinutes: punctuality.lateMinutes,
     });
+
+    const remaining = getNextEventType(
+      capturedEmployee.employeeNumber,
+      clock.dateStr,
+    );
     setLogsVersion((v) => v + 1);
-    const remaining = getNextEventType(employee.employeeNumber, clock.dateStr);
-    if (!remaining) {
-      setStage('completed');
-    }
+    setCapturedPhoto(null);
+    setCaptureMissed(false);
+    if (!remaining) setStage('completed');
   };
 
   const handleRestart = () => {
-    setSearchValue('');
-    setNotFound(false);
-    setEmployee(null);
-    setStage('search');
+    setStage('camera');
+    setCapturedEmployee(null);
+    setCapturedPhoto(null);
+    setCaptureMissed(false);
     setLogsVersion((v) => v + 1);
   };
 
@@ -112,83 +98,28 @@ export function KioskPage({ onGoToAdmin }: KioskPageProps) {
               {clock.full} · {clock.time12}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onGoToAdmin()}
-            className="kiosk-admin-btn"
-            aria-label="Ir al panel de administración"
-          >
-            <ShieldCheck size={16} />
-            <span>Acceso admin</span>
-          </button>
         </div>
       </header>
 
       <main className="kiosk-main">
-        {stage === 'search' && (
-          <div className="kiosk-form animate-fade-in">
-            <p className="kiosk-eyebrow">Carga-Aerea.com</p>
-            <h1 className="kiosk-title">Registro de Asistencia</h1>
-            <p className="kiosk-text">
-              Ingresa tu número de empleado para iniciar el registro de jornada
-              con verificación fotográfica.
-            </p>
-
-            <EmployeeSearch
-              value={searchValue}
-              onChange={(value) => {
-                setSearchValue(value);
-                setNotFound(false);
-              }}
-              onSubmit={handleSearch}
-            />
-
-            {notFound && (
-              <div className="not-found-banner animate-scale-in">
-                <div className="not-found-row">
-                  <AlertTriangle size={34} className="not-found-icon" />
-                  <div>
-                    <p className="not-found-title">Empleado no encontrado</p>
-                    <p className="not-found-text">
-                      Verifique el número de empleado.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={handleRegisterNew}
-                      className="btn btn-wine btn-lg not-found-btn"
-                    >
-                      <UserPlus size={20} />
-                      Registrar nuevo empleado
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {employee && employee.status === 'INACTIVO' && (
-              <InactiveAlert
-                employeeName={employee.fullName}
-                employeeNumber={employee.employeeNumber}
-                onContactAdmin={() => onGoToAdmin('employees')}
-              />
-            )}
-          </div>
-        )}
-
-        {stage === 'webcam' && employee && (
+        {stage === 'camera' && (
           <WebcamCapture
-            employee={employee}
-            nextEvent={nextEvent}
-            dailyLogs={dailyLogs}
+            employees={employees}
             clock={clock}
-            onSave={handleSaveAttendance}
-            onCancel={handleRestart}
+            capturedEmployee={capturedEmployee}
+            capturedPhoto={capturedPhoto}
+            captureMissed={captureMissed}
+            dailyLogs={dailyLogs}
+            nextEvent={nextEvent}
+            onCapture={handleCapture}
+            onRetake={handleRetake}
+            onSave={handleSave}
           />
         )}
 
-        {stage === 'completed' && employee && (
+        {stage === 'completed' && capturedEmployee && (
           <ShiftCompletedView
-            employeeName={employee.fullName}
+            employeeName={capturedEmployee.fullName}
             onRestart={handleRestart}
           />
         )}
@@ -197,21 +128,6 @@ export function KioskPage({ onGoToAdmin }: KioskPageProps) {
       <footer className="kiosk-footer">
         Sistema Web de Registro de Asistencia · Carga-Aerea.com
       </footer>
-
-      <EmployeeFormModal
-        open={registerModalOpen}
-        mode="create"
-        initialDraft={{
-          employeeNumber: searchValue.trim(),
-          fullName: '',
-          sede: 'Sede Central',
-          area: 'Área de Prueba',
-          status: 'ACTIVO',
-        }}
-        existingEmployees={getEmployees()}
-        onClose={() => setRegisterModalOpen(false)}
-        onSave={handleRegisterSave}
-      />
     </div>
   );
 }

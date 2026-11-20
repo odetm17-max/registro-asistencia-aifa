@@ -4,11 +4,68 @@ import type {
   AttendanceRecord,
   Employee,
   EventType,
+  PunctualityStatus,
 } from '../types';
 
 const EMPLOYEES_KEY = 'cargo_employees_v1';
 const ATTENDANCE_KEY = 'cargo_attendance_v1';
 const ADMIN_USER_KEY = 'cargo_admin_user_v1';
+
+export const AUTHORIZATION_CODE = 'CARGA-AEREA-2026';
+
+export const OFFICIAL_SCHEDULE: Record<
+  EventType,
+  { time: string; toleranceMinutes: number }
+> = {
+  ENTRADA: { time: '09:00', toleranceMinutes: 15 },
+  'SALIDA A COMIDA': { time: '15:00', toleranceMinutes: 0 },
+  'REGRESO DE COMIDA': { time: '16:00', toleranceMinutes: 15 },
+  SALIDA: { time: '18:00', toleranceMinutes: 0 },
+};
+
+export interface PunctualityResult {
+  status: PunctualityStatus;
+  lateMinutes: number;
+}
+
+export function evaluatePunctuality(
+  eventType: EventType,
+  timeStr: string,
+): PunctualityResult {
+  const schedule = OFFICIAL_SCHEDULE[eventType];
+  const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(timeStr);
+  if (!match || schedule.toleranceMinutes === 0) {
+    return { status: 'EN HORARIO', lateMinutes: 0 };
+  }
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3] ?? 0);
+  const [scheduledHours, scheduledMinutes] = schedule.time.split(':').map(Number);
+  const actualSeconds = hours * 3600 + minutes * 60 + seconds;
+  const scheduledSeconds = scheduledHours * 3600 + scheduledMinutes * 60;
+  const limitSeconds = scheduledSeconds + schedule.toleranceMinutes * 60;
+
+  if (actualSeconds <= limitSeconds) {
+    return { status: 'A TIEMPO', lateMinutes: 0 };
+  }
+
+  return {
+    status: 'RETARDO',
+    lateMinutes: Math.floor((actualSeconds - scheduledSeconds) / 60),
+  };
+}
+
+function withPunctuality(record: AttendanceRecord): AttendanceRecord {
+  if (
+    record.punctualityStatus &&
+    typeof record.lateMinutes === 'number' &&
+    Number.isFinite(record.lateMinutes)
+  ) {
+    return record;
+  }
+  return { ...record, ...evaluatePunctuality(record.eventType, record.time) };
+}
 
 export function hashPassword(password: string): string {
   let h1 = 0xdeadbeef;
@@ -66,6 +123,53 @@ export function authenticateAdmin(
     return null;
   }
   return user;
+}
+
+export interface AdminRegistrationInput {
+  username: string;
+  email: string;
+  password: string;
+  authorizationCode: string;
+}
+
+export type AdminRegistrationResult =
+  | { ok: true; user: AdminUser }
+  | { ok: false; error: string };
+
+export function registerAdminUser(
+  input: AdminRegistrationInput,
+): AdminRegistrationResult {
+  if (input.authorizationCode.trim() !== AUTHORIZATION_CODE) {
+    return {
+      ok: false,
+      error: 'Código Identificador de Autorización inválido. No se permitió el alta.',
+    };
+  }
+
+  const username = input.username.trim();
+  const email = input.email.trim().toLowerCase();
+  if (!username || !email || !input.password) {
+    return { ok: false, error: 'Completa todos los campos obligatorios.' };
+  }
+
+  const current = readAdminUser();
+  if (
+    current.username.toLowerCase() === username.toLowerCase() ||
+    current.email.toLowerCase() === email
+  ) {
+    return { ok: false, error: 'El usuario o correo ya se encuentra registrado.' };
+  }
+
+  const user: AdminUser = {
+    id: `admin-${Date.now()}`,
+    username,
+    email,
+    passwordHash: hashPassword(input.password),
+    mustChangePassword: false,
+    updatedAt: new Date().toISOString(),
+  };
+  writeAdminUser(user);
+  return { ok: true, user };
 }
 
 export function requestPasswordRecovery(
@@ -151,7 +255,7 @@ function readAttendance(): AttendanceRecord[] {
     const raw = localStorage.getItem(ATTENDANCE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as AttendanceRecord[];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.map(withPunctuality) : [];
   } catch {
     return [];
   }
@@ -176,13 +280,14 @@ export function saveEmployee(employee: Employee): Employee {
     (e) => e.employeeNumber === employee.employeeNumber,
   );
   if (index >= 0) {
-    // RN-01.3: se actualiza Nombre/Sede/Área sin borrar asistencias ni estado
     employees[index] = {
       ...employees[index],
       fullName: employee.fullName,
       sede: employee.sede,
       area: employee.area,
       status: employee.status,
+      referencePhotoUrl:
+        employee.referencePhotoUrl ?? employees[index].referencePhotoUrl,
     };
     writeEmployees(employees);
     return employees[index];
@@ -302,6 +407,8 @@ export function bulkImportExcel(
         fullName: incoming.fullName ?? employees[index].fullName,
         sede: incoming.sede ?? employees[index].sede,
         area: incoming.area ?? employees[index].area,
+        referencePhotoUrl:
+          incoming.referencePhotoUrl ?? employees[index].referencePhotoUrl,
       };
       updated++;
     } else {
@@ -313,6 +420,7 @@ export function bulkImportExcel(
         area: incoming.area ?? 'Sin área',
         status: incoming.status ?? 'ACTIVO',
         registeredAt: new Date().toISOString(),
+        referencePhotoUrl: incoming.referencePhotoUrl,
       });
       created++;
     }

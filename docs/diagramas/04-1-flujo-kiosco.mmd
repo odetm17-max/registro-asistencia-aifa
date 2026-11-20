@@ -1,0 +1,32 @@
+﻿flowchart TD
+    INICIO(["Inicio"]) --> ING["Ingresar nÃºmero de empleado"]
+    ING --> CONSULTA[("Consultar empleado en PostgreSQL")]
+    CONSULTA --> EXISTE{"Â¿Existe el empleado?"}
+
+    EXISTE -->|No| NOENCONTRADO["Mostrar: Empleado no encontrado"]
+    NOENCONTRADO --> ING
+
+    EXISTE -->|SÃ­| ESTADO{"Â¿Estado del empleado?"}
+    ESTADO -->|INACTIVO| INACTIVO["Mostrar: Empleado inactivo<br/>Contactar al administrador"]
+    INACTIVO --> ING
+
+    ESTADO -->|ACTIVO| DATOS["Mostrar datos del empleado"]
+    DATOS --> SIGUIENTE["Determinar siguiente evento de la secuencia"]
+    SIGUIENTE --> QUEDAN{"Â¿Quedan eventos por registrar?"}
+
+    QUEDAN -->|No| JORNADA["Mostrar: Â¡Jornada completada!"]
+    JORNADA --> FIN(["Fin"])
+
+    QUEDAN -->|SÃ­| CAMARA["Activar cÃ¡mara web"]
+    CAMARA --> FOTO{"Â¿Foto capturada y vÃ¡lida?"}
+    FOTO -->|No| BLOQUEO["BotÃ³n Guardar deshabilitado<br/>No se puede registrar sin fotografÃ­a"]
+    BLOQUEO --> CAMARA
+
+    FOTO -->|SÃ­| PREVIEW["Previsualizar fotografÃ­a"]
+    PREVIEW --> CONFIRMA{"Â¿Confirmar o volver a tomar?"}
+    CONFIRMA -->|Volver a tomar| CAMARA
+
+    CONFIRMA -->|Confirmar| GUARDAR["Guardar asistencia<br/>Fecha/hora del servidor + referencia de foto"]
+    GUARDAR --> EVENTOS{"Â¿CompletÃ³ los 4 eventos del dÃ­a?"}
+    EVENTOS -->|No| SIGUIENTE
+    EVENTOS -->|SÃ­| JORNADA

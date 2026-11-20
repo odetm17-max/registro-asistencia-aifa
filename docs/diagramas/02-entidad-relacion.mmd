@@ -1,0 +1,37 @@
+﻿erDiagram
+    EMPLEADO {
+        string numeroEmpleado PK "Clave Ãºnica e irrepetible"
+        string nombreCompleto
+        string sede "InstalaciÃ³n asignada"
+        string area "Departamento / unidad"
+        enum estado "ACTIVO | INACTIVO"
+        datetime fechaRegistro "Timestamp de alta"
+    }
+
+    ASISTENCIA {
+        string idAsistencia PK
+        string numeroEmpleado FK
+        enum tipoAsistencia "ENTRADA | SALIDA A COMIDA | REGRESO DE COMIDA | SALIDA"
+        date fecha "Generada por el servidor (AAAA-MM-DD)"
+        time hora "Generada por el servidor (HH:MM:SS)"
+        bigint timestamp "Ordenamiento preciso"
+    }
+
+    FOTOGRAFIA {
+        string idFotografia PK
+        string idAsistencia FK "RelaciÃ³n 1:1 con la asistencia"
+        string ruta "Referencia en el sistema de archivos"
+        datetime fechaCaptura "Timestamp de subida"
+    }
+
+    ADMINISTRADOR {
+        string id PK
+        string usuario UK
+        string email UK
+        string passwordHash "ContraseÃ±a protegida por hash"
+        boolean mustChangePassword
+        datetime actualizadoEn
+    }
+
+    EMPLEADO ||--o{ ASISTENCIA : "registra"
+    ASISTENCIA ||--|| FOTOGRAFIA : "tiene evidencia"

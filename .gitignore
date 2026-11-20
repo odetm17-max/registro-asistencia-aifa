@@ -1,9 +1,14 @@
 # Dependencias
 node_modules/
 
-# Build de producción
+# Builds de producción
 dist/
+dist-admin/
+dist-kiosk/
 dist-ssr/
+
+# Certificado local de desarrollo
+certs/
 
 # Caches locales
 .vite/

@@ -2,7 +2,6 @@ import {
   ClipboardList,
   LayoutDashboard,
   LogOut,
-  MonitorSmartphone,
   Settings,
   Users,
 } from 'lucide-react';
@@ -13,7 +12,6 @@ import { getAdminUser } from '../../services/mockStorageService';
 interface AdminSidebarProps {
   currentTab: AdminTab;
   onTabChange: (tab: AdminTab) => void;
-  onExitToKiosk: () => void;
   onLogout: () => void;
 }
 
@@ -35,7 +33,6 @@ function initialsFor(username: string): string {
 export function AdminSidebar({
   currentTab,
   onTabChange,
-  onExitToKiosk,
   onLogout,
 }: AdminSidebarProps) {
   const admin = getAdminUser();
@@ -64,12 +61,6 @@ export function AdminSidebar({
             </button>
           );
         })}
-
-        <p className="admin-nav-label">Herramientas</p>
-        <button type="button" onClick={onExitToKiosk} className="admin-nav-item">
-          <MonitorSmartphone size={19} />
-          <span>Abrir kiosco</span>
-        </button>
       </nav>
 
       <div className="admin-profile">

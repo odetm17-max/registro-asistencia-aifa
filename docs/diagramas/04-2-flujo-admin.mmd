@@ -1,0 +1,26 @@
+﻿flowchart TD
+    A0(["Acceso del Administrador"]) --> A1["Ingresar usuario y contraseÃ±a"]
+    A1 --> A2{"Â¿Credenciales vÃ¡lidas?"}
+    A2 -->|No| A1
+    A2 -->|SÃ­| A3{"Â¿Debe cambiar contraseÃ±a?"}
+    A3 -->|SÃ­| A4["Cambio de contraseÃ±a obligatorio"]
+    A4 --> A5["Panel de AdministraciÃ³n"]
+    A3 -->|No| A5
+
+    A5 --> MOD{"Seleccionar mÃ³dulo"}
+
+    MOD -->|Empleados| E1["Registrar / editar empleado"]
+    MOD -->|Empleados| E2["Importar Excel<br/>existe: actualiza Â· no existe: crea"]
+    MOD -->|Empleados| E3["Activar / desactivar empleado"]
+
+    MOD -->|Reportes| R1["Filtrar por fecha exacta, rango, mes,<br/>sede, Ã¡rea y tipo de evento"]
+    R1 --> R2["Visualizar / eliminar evidencias fotogrÃ¡ficas"]
+    R2 --> R3["Exportar a Excel multi-hoja<br/>una hoja por dÃ­a calendario"]
+    R3 --> R4{"Â¿DÃ­a sin registros?"}
+    R4 -->|SÃ­| R5["Hoja con leyenda: Sin registros encontrados"]
+    R4 -->|No| R6["Hoja con los marcajes del dÃ­a"]
+    R5 --> FIN(["Fin"])
+    R6 --> FIN
+
+    MOD -->|ConfiguraciÃ³n| C1["Cambiar contraseÃ±a / recuperar acceso"]
+    C1 --> A5

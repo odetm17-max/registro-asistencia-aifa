@@ -4,9 +4,16 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "dev": "vite --config vite.admin.config.mjs",
+    "dev:admin": "vite --config vite.admin.config.mjs",
+    "dev:kiosk": "vite --config vite.kiosk.config.mjs",
+    "build": "npm run build:admin && npm run build:kiosk",
+    "build:admin": "tsc -b && vite build --config vite.admin.config.mjs",
+    "build:kiosk": "tsc -b && vite build --config vite.kiosk.config.mjs",
+    "preview:admin": "vite preview --config vite.admin.config.mjs",
+    "preview:kiosk": "vite preview --config vite.kiosk.config.mjs",
+    "serve:admin": "node serve.cjs dist-admin 4173",
+    "serve:kiosk": "node serve.cjs dist-kiosk 4174",
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {

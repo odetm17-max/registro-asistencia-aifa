@@ -1,0 +1,39 @@
+﻿flowchart LR
+    P["Personal / Practicantes"]
+    A["Administrador"]
+
+    subgraph SISTEMA["Sistema Web de Registro de Asistencia AIFA"]
+        direction TB
+        UC01(["Ingresar nÃºmero de empleado"])
+        UC02(["Consultar datos y estado del empleado"])
+        UC03(["Registrar evento de la jornada"])
+        UC04(["Capturar / repetir fotografÃ­a de evidencia"])
+        UC05(["Ver jornada completada"])
+        UC06(["Iniciar sesiÃ³n (usuario y contraseÃ±a)"])
+        UC07(["Registrar empleado"])
+        UC08(["Editar empleado"])
+        UC09(["Importar empleados desde Excel"])
+        UC10(["Cambiar estado Activo / Inactivo"])
+        UC11(["Consultar reportes con filtros"])
+        UC12(["Visualizar / eliminar evidencias fotogrÃ¡ficas"])
+        UC13(["Exportar reportes a Excel (hojas por dÃ­a)"])
+        UC14(["Recuperar / cambiar contraseÃ±a"])
+    end
+
+    P --- UC01
+    P --- UC02
+    P --- UC03
+    P --- UC05
+
+    A --- UC06
+    A --- UC07
+    A --- UC08
+    A --- UC09
+    A --- UC10
+    A --- UC11
+    A --- UC12
+    A --- UC13
+    A --- UC14
+
+    UC01 -.->|Â«includeÂ»| UC02
+    UC03 -.->|Â«includeÂ»| UC04

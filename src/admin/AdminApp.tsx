@@ -1,22 +1,20 @@
 import { useMemo, useState } from 'react';
-import type { AdminTab, AppView } from './types';
-import { KioskPage } from './components/kiosk/KioskPage';
-import { AdminDashboardPage } from './components/admin/AdminDashboardPage';
-import { AdminLoginPage } from './components/admin/AdminLoginPage';
-import { ForcePasswordChangeModal } from './components/admin/ForcePasswordChangeModal';
-import { getAdminUser } from './services/mockStorageService';
+import type { AdminTab } from '../types';
+import { getAdminUser } from '../services/mockStorageService';
+import { AdminLoginPage } from '../components/admin/AdminLoginPage';
+import { AdminDashboardPage } from '../components/admin/AdminDashboardPage';
+import { ForcePasswordChangeModal } from '../components/admin/ForcePasswordChangeModal';
+import { KIOSK_URL } from './config';
 
 const SESSION_KEY = 'cargo_admin_session_v1';
 
 function hasStoredSession(): boolean {
   return !!(
-    localStorage.getItem(SESSION_KEY) ||
-    sessionStorage.getItem(SESSION_KEY)
+    localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY)
   );
 }
 
-export default function App() {
-  const [view, setView] = useState<AppView>('kiosk');
+export function AdminApp() {
   const [adminAuthed, setAdminAuthed] = useState(hasStoredSession);
   const [adminInitialTab, setAdminInitialTab] = useState<AdminTab>('dashboard');
   const [adminKey, setAdminKey] = useState(0);
@@ -27,23 +25,13 @@ export default function App() {
     [adminAuthed, pwVersion],
   );
 
-  const handleGoToAdmin = (tab?: AdminTab) => {
-    if (tab) setAdminInitialTab(tab);
-    if (adminAuthed) {
-      setView('admin');
-      setAdminKey((k) => k + 1);
-    } else {
-      setView('login');
-    }
-  };
-
   const handleLoginSuccess = (remember: boolean) => {
     (remember ? localStorage : sessionStorage).setItem(
       SESSION_KEY,
       String(Date.now()),
     );
     setAdminAuthed(true);
-    setView('admin');
+    setAdminInitialTab('dashboard');
     setAdminKey((k) => k + 1);
   };
 
@@ -51,30 +39,32 @@ export default function App() {
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
     setAdminAuthed(false);
-    setView('kiosk');
+    setAdminInitialTab('dashboard');
+  };
+
+  const handleGoToKiosk = () => {
+    window.location.assign(KIOSK_URL);
   };
 
   return (
     <>
-      {view === 'login' && (
+      {!adminAuthed && (
         <AdminLoginPage
           onSuccess={handleLoginSuccess}
-          onCancel={() => setView('kiosk')}
+          onCancel={handleLogout}
+          onGoToKiosk={handleGoToKiosk}
         />
       )}
 
-      {view === 'kiosk' && <KioskPage onGoToAdmin={handleGoToAdmin} />}
-
-      {view === 'admin' && (
+      {adminAuthed && (
         <AdminDashboardPage
           key={adminKey}
           initialTab={adminInitialTab}
-          onExitToKiosk={() => setView('kiosk')}
           onLogout={handleLogout}
         />
       )}
 
-      {view === 'admin' && adminUser?.mustChangePassword && (
+      {adminAuthed && adminUser?.mustChangePassword && (
         <ForcePasswordChangeModal
           username={adminUser.username}
           onComplete={() => setPwVersion((v) => v + 1)}

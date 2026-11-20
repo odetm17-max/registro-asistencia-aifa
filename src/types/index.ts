@@ -6,6 +6,8 @@ export type EventType =
   | 'REGRESO DE COMIDA'
   | 'SALIDA';
 
+export type PunctualityStatus = 'A TIEMPO' | 'RETARDO' | 'EN HORARIO';
+
 export interface Employee {
   id: string;
   employeeNumber: string;
@@ -14,6 +16,7 @@ export interface Employee {
   area: string;
   status: EmployeeStatus;
   registeredAt: string;
+  referencePhotoUrl?: string;
 }
 
 export interface AttendanceRecord {
@@ -25,6 +28,8 @@ export interface AttendanceRecord {
   time: string;
   timestamp: number;
   photoUrl: string;
+  punctualityStatus: PunctualityStatus;
+  lateMinutes: number;
 }
 
 export interface AttendanceFilter {
