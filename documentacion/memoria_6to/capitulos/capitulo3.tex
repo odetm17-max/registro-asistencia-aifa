@@ -1,0 +1,115 @@
+\chapter{Desarrollo e Implementación del Sistema}
+
+\section{Metodología de Desarrollo}
+Para el desarrollo del Sistema de Registro de Asistencia AIFA se adoptó un marco ágil iterativo e incremental basado en principios de Scrum y Kanban. El proyecto se estructuró en cuatro sprints principales:
+\begin{enumerate}
+    \item \textbf{Sprint 1 - Modelado y Base de Datos:} Definición de la lógica de negocio, configuración de PostgreSQL con Prisma ORM 6 y creación de endpoints base en Express 5.
+    \item \textbf{Sprint 2 - Interfaz de Marcaje y Hardware:} Construcción de la interfaz en React 19, integración con la API MediaDevices/Webcam y motor de validación de secuencia.
+    \item \textbf{Sprint 3 - Módulo Administrativo e Importación:} Autenticación con JWT/Bcrypt, gestión de personal (altas, bajas lógicas) e importador masivo de Excel con validación de no duplicidad.
+    \item \textbf{Sprint 4 - Reportador y Exportación Multi-hoja:} Desarrollo de filtros analíticos y generación de hojas de cálculo con hojas independientes por fecha calendario.
+\end{enumerate}
+
+\section{Tipos de Usuarios y Roles}
+El sistema clasifica el acceso en dos roles bien delimitados:
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\rowcolor[gray]{0.9} \textbf{Rol} & \textbf{Descripción y Permisos Principales} \\ \hline
+\textbf{Personal / Practicantes} & Autenticación mediante número de empleado (sin contraseña). Consulta de datos básicos (Nombre, Sede, Área, Estado). Visualización del único evento de asistencia habilitado según su secuencia del día. Captura y repetición de la fotografía de evidencia antes de confirmar. \\ \hline
+\textbf{Administrador} & Autenticación estricta mediante usuario y contraseña protegida por hash. Registro y edición manual de empleados. Importación masiva de personal mediante archivos Excel. Cambio de estado de empleados (Activo/Inactivo). Consulta de reportes con filtros avanzados, visualización y eliminación de fotografías. Exportación de reportes en Excel. \\ \hline
+\end{tabularx}
+\caption{Roles y permisos en el sistema.}
+\label{tab:roles}
+\end{table}
+
+\section{Estructura de Datos Requerida}
+La arquitectura de datos relacional se implementó en PostgreSQL a través de Prisma ORM 6 bajo los siguientes modelos principales:
+
+\subsection{Modelo Empleado}
+\begin{itemize}
+    \item \textbf{Número de Empleado:} Clave única primaria de identificación.
+    \item \textbf{Nombre Completo:} Nombre(s) y apellidos del trabajador.
+    \item \textbf{Sede:} Instalación o ubicación asignada (ej. AIFA, Sede Central).
+    \item \textbf{Área:} Departamento o unidad operacional.
+    \item \textbf{Estado:} Estado del empleado (\texttt{ACTIVO} o \texttt{INACTIVO}).
+    \item \textbf{Fecha de Registro:} Marca temporal de alta en el sistema.
+\end{itemize}
+
+\subsection{Modelo Asistencia}
+\begin{itemize}
+    \item \textbf{ID de Asistencia:} Identificador único numérico/UUID.
+    \item \textbf{Número de Empleado:} Clave foránea asociada al empleado correspondiente.
+    \item \textbf{Tipo de Asistencia:} Enumeración (\texttt{ENTRADA}, \texttt{SALIDA A COMIDA}, \texttt{REGRESO DE COMIDA}, \texttt{SALIDA}).
+    \item \textbf{Fecha:} Fecha generada por el servidor Express (\texttt{AAAA-MM-DD}).
+    \item \textbf{Hora:} Hora generada por el servidor Express (\texttt{HH:MM:SS}).
+    \item \textbf{Timestamp:} Marca temporal precisa de auditoría.
+\end{itemize}
+
+\subsection{Modelo Fotografía}
+\begin{itemize}
+    \item \textbf{ID de Fotografía:} Identificador único del archivo.
+    \item \textbf{ID de Asistencia:} Referencia relacional a la asistencia asociada.
+    \item \textbf{Ruta / Referencia:} Nombre y ubicación del archivo en el servidor.
+    \item \textbf{Fecha de Captura:} Marca temporal de subida.
+\end{itemize}
+
+\section{Reglas de Negocio Implementadas}
+
+\subsection{RN-01: Identificación y Alta de Empleados}
+\begin{itemize}
+    \item \textbf{RN-01.1 (Unicidad):} El número de empleado es único e irrepetible en el sistema.
+    \item \textbf{RN-01.2 (Restricción de registro público):} El personal no puede registrarse a sí mismo desde la interfaz de marcaje. Solo el Administrador realiza altas.
+    \item \textbf{RN-01.3 (Importación en Excel):} Al importar un archivo de personal, el backend evalúa el número de empleado contra la base de datos: si existe, actualiza sus datos; si no existe, crea el registro. Nunca elimina datos previos.
+    \item \textbf{RN-01.4 (Desactivación lógica):} Al dar de baja a un empleado se cambia su estado a \texttt{INACTIVO}, conservando su historial completo y bloqueando nuevos marcajes con el mensaje: \say{El empleado se encuentra inactivo y no puede registrar asistencia.}
+\end{itemize}
+
+\subsection{RN-02: Registro y Secuencia de Asistencia}
+\begin{itemize}
+    \item \textbf{RN-02.1 (Secuencia obligatoria):} La jornada laboral cumple estrictamente el orden secuencial:
+    \[
+    \text{ENTRADA} \longrightarrow \text{SALIDA A COMIDA} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}
+    \]
+    \item \textbf{RN-02.2 (Validación de orden):} No se permite registrar salida a comida sin entrada previa, ni regreso de comida sin salida a comida, ni salida final sin regreso de comida. Se prohíbe duplicar eventos en el mismo día.
+    \item \textbf{RN-02.3 (Cierre de jornada):} Tras los cuatro eventos diarios, se bloquea el marcaje con el mensaje: \say{¡Jornada completada!}.
+    \item \textbf{RN-02.4 (Hora de servidor):} La fecha y hora son generadas por Node.js/Express, imposibilitando alteraciones cliente.
+\end{itemize}
+
+\subsection{RN-03: Evidencia Fotográfica}
+\begin{itemize}
+    \item \textbf{RN-03.1 (Obligatoriedad):} Es obligatorio capturar una fotografía para guardar la asistencia.
+    \item \textbf{RN-03.2 (Validación de cámara):} Si no hay cámara o no se ha capturado foto, se bloquea la acción indicando: \say{No se puede registrar la asistencia sin fotografía.}
+    \item \textbf{RN-03.3 (Previsualización):} El empleado puede inspeccionar la fotografía capturada en React 19 y seleccionar \say{Volver a tomar} antes de confirmar.
+    \item \textbf{RN-03.4 (Almacenamiento):} Las imágenes se alojan en el sistema de archivos del servidor, guardando en la base de datos solo la ruta relativa.
+\end{itemize}
+
+\subsection{RN-04: Reportador y Exportación}
+\begin{itemize}
+    \item \textbf{RN-04.1 (Vista predeterminada):} El reporte presenta las asistencias del día actual en orden descendente.
+    \item \textbf{RN-04.2 (Acumulación):} Los registros históricos permanecen disponibles permanentemente.
+    \item \textbf{RN-04.3 (Hojas por día en Excel):} La exportación crea una hoja de cálculo independiente por cada día calendario del periodo.
+    \item \textbf{RN-04.4 (Días sin actividad):} Las fechas sin registros se incluyen automáticamente con la leyenda \say{Sin registros encontrados}.
+\end{itemize}
+
+\section{Estados del Sistema}
+La interfaz de usuario transita a través de una máquina de estados finitos que gobierna las interacciones:
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\rowcolor[gray]{0.9} \textbf{Estado} & \textbf{Tipo} & \textbf{Descripción} \\ \hline
+\textbf{ACTIVO} & Empleado & Habilitado para consultar sus datos y registrar su secuencia de asistencia. \\ \hline
+\textbf{INACTIVO} & Empleado & Deshabilitado para realizar registros; mantiene su historial de asistencias. \\ \hline
+\textbf{Esperando Identificación} & Interfaz & Formulario inicial que espera el número de empleado. \\ \hline
+\textbf{Empleado No Encontrado} & Interfaz & Alerta de error indicando que el número no existe en la base de datos. \\ \hline
+\textbf{Empleado Inactivo} & Interfaz & Mensaje de restricción recomendando contactar al Administrador. \\ \hline
+\textbf{Esperando Fotografía} & Interfaz & Mapeo del siguiente evento habilitado y activación de la cámara. \\ \hline
+\textbf{Fotografía Tomada} & Interfaz & Previsualización de la foto con opciones para repetir o guardar. \\ \hline
+\textbf{Registro Exitoso} & Interfaz & Confirmación de guardado en PostgreSQL. \\ \hline
+\textbf{Jornada Completada} & Interfaz & Estado final del día tras completar los 4 eventos correspondientes. \\ \hline
+\end{tabularx}
+\caption{Tabla de estados del sistema.}
+\label{tab:estados}
+\end{table}

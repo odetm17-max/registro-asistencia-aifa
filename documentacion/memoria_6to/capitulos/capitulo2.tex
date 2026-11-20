@@ -1,0 +1,48 @@
+\chapter{Marco Teórico y Tecnológico}
+
+\section{Arquitectura del Sistema}
+El sistema adopta el patrón arquitectónico Cliente-Servidor desacoplado, comunicándose mediante el protocolo HTTP/HTTPS bajo los principios de diseño de Interfaces de Programación de Aplicaciones basadas en Transferencia de Estado Representacional (API REST). En este modelo, el cliente frontend gestiona de manera reactiva la experiencia de usuario y la interacción de hardware (cámara web), mientras que el servidor backend asume la autoridad total sobre las reglas de negocio, validaciones y la persistencia de datos.
+
+\section{Tecnologías Frontend}
+
+\subsection{React 19}
+React es una biblioteca de JavaScript declarativa y basada en componentes para la construcción de interfaces de usuario interactivas. La versión 19 introduce optimizaciones en el renderizado concurrente y el manejo eficiente del estado, permitiendo que la interfaz de marcaje responda con latencia mínima durante la conmutación entre estados de captura, previsualización de imagen y confirmación del marcaje.
+
+\subsection{TypeScript}
+TypeScript extiende JavaScript añadiendo tipado estático y comprobación en tiempo de compilación. En el presente proyecto, TypeScript se utiliza tanto en el cliente como en el servidor, garantizando:
+\begin{itemize}
+    \item Coherencia estricta en los modelos de datos compartidos entre frontend y backend (definición de interfaces para Empleado, Asistencia, Respuestas API).
+    \item Prevención temprana de errores de tipos en tiempo de desarrollo.
+    \item Facilidad de refactorización y mantenimiento a largo plazo.
+\end{itemize}
+
+\subsection{Vite}
+Vite actúa como entorno de desarrollo rápido y empaquetador moderno para el frontend. Su arquitectura aprovecha los módulos ES nativos (ESM) del navegador para brindar reemplazo de módulos en caliente (HMR) casi instantáneo durante el desarrollo y empaquetado optimizado mediante Rollup para producción.
+
+\section{Tecnologías Backend}
+
+\subsection{Node.js y Express 5}
+Node.js proporciona el entorno de ejecución asíncrono y orientado a eventos en el servidor. Sobre este se monta el framework Express 5, el cual gestiona el enrutamiento de peticiones, middleware de seguridad, análisis de cuerpos de peticiones JSON y subida de archivos (fotografías y plantillas Excel). La ventaja primordial de ejecutar las validaciones en Express 5 radica en que la marca temporal de fecha y hora se genera en el servidor, neutralizando cualquier intento de alteración del reloj desde el cliente.
+
+\subsection{Base de Datos Relacional: PostgreSQL}
+PostgreSQL es un sistema gestor de bases de datos relacional de código abierto reconocido por su fiabilidad, soporte robusto de transacciones ACID y consistencia de datos. En el sistema de control de asistencias, garantiza la integridad referencial entre las tablas de empleados, asistencias y fotografías mediante restricciones de claves foráneas y claves únicas compuestas.
+
+\subsection{Prisma ORM 6}
+Prisma es un mapeador objeto-relacional (ORM) de nueva generación para Node.js y TypeScript. A través de su esquema declarativo (\texttt{schema.prisma}):
+\begin{itemize}
+    \item Genera migraciones automáticas y consistentes hacia PostgreSQL.
+    \item Proporciona un cliente con tipado estático (\textit{PrismaClient}) que detecta discrepancias de consulta en tiempo de compilación.
+    \item Simplifica las operaciones transaccionales complejas, como la validación de secuencias de asistencia y la actualización masiva de personal.
+\end{itemize}
+
+\section{Captura Multimedia e Interacción con Hardware}
+
+\subsection{API MediaDevices y getUserMedia}
+El estándar web MediaDevices permite acceder a los flujos de audio y vídeo de los periféricos conectados al equipo cliente. Mediante el método \texttt{navigator.mediaDevices.getUserMedia}, la interfaz solicita acceso a la cámara web en un contexto seguro (\texttt{https} o \texttt{localhost}). Los fotogramas se proyectan sobre un elemento HTML \texttt{<video>} y, al capturar el evento, se transfieren a un elemento \texttt{<canvas>} para codificar la imagen en formato comprimido y enviarla al backend mediante una petición HTTP POST.
+
+\section{Seguridad y Autenticación}
+Para el panel administrativo, la seguridad se basa en:
+\begin{itemize}
+    \item \textbf{Cifrado unidireccional con Bcrypt:} Almacenamiento seguro de contraseñas administrativas mediante funciones hash robustas con salting dinámico.
+    \item \textbf{JSON Web Tokens (JWT):} Emisión de tokens de sesión firmados criptográficamente para autorizar peticiones protegidas (altas, bajas, importación y exportación de reportes).
+\end{itemize}

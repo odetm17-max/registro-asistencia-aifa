@@ -30,5 +30,31 @@ pnpm-debug.log*
 !.vscode/extensions.json
 .idea/
 .DS_Store
+<<<<<<< HEAD
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+/src/generated/prisma
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+=======
 Thumbs.db
 *.swp
+>>>>>>> d8771f660706289a039f199cd54a856401828942

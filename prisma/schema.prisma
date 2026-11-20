@@ -1,7 +1,10 @@
-// prisma/schema.prisma — Aprobado Etapa 3
+// ============================================================
+// Sistema de Asistencia - Prisma Schema v1.0
+// Alineado con database.sql (PostgreSQL 14+)
+// ============================================================
+
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -9,119 +12,238 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ============================================================
+// ENUMS
+// ============================================================
 enum EstadoEmpleado {
   ACTIVO
   INACTIVO
 }
 
-enum EstadoSolicitudActivacion {
-  PENDIENTE
-  ATENDIDA
-  RECHAZADA
-}
-
 enum TipoAsistencia {
   ENTRADA
-  SALIDA_A_COMIDA
+  SALIDA_A_COMER
   REGRESO_DE_COMIDA
   SALIDA
 }
 
-enum TipoImportacionDetalle {
-  CREADO
-  ACTUALIZADO
+enum EstatusPuntualidad {
+  A_TIEMPO
+  RETARDO
+  SALIDA_ANTICIPADA
+  NO_APLICA
 }
 
-// Solicitud de activación enviada por un empleado INACTIVO desde el flujo público.
-// El empleado NO puede activarse a sí mismo: solo el administrador la resuelve.
-model SolicitudActivacion {
-  id             String                      @id @default(cuid())
-  empleadoId     String
-  empleado       Empleado                    @relation(fields: [empleadoId], references: [id], onDelete: Cascade)
-  estado         EstadoSolicitudActivacion   @default(PENDIENTE)
-  fechaSolicitud DateTime                    @default(now())
-  fechaAtencion  DateTime?
-  createdAt      DateTime                    @default(now())
-  updatedAt      DateTime                    @updatedAt
-
-  @@index([estado])
-  @@index([empleadoId])
+enum RolAdmin {
+  SUPERADMIN
+  ADMIN
 }
+
+enum EstadoCarga {
+  PENDIENTE
+  PROCESANDO
+  COMPLETADA
+  FALLIDA
+}
+
+// ============================================================
+// CATÁLOGOS
+// ============================================================
+
+model CatSede {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre      String   @unique @db.VarChar(150)
+  descripcion String?  @db.VarChar(255)
+  activa      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  empleados Empleado[]
+
+  @@map("cat_sedes")
+}
+
+model CatArea {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre      String   @unique @db.VarChar(150)
+  descripcion String?  @db.VarChar(255)
+  activa      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  empleados Empleado[]
+
+  @@map("cat_areas")
+}
+
+model CatTurno {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre            String   @unique @db.VarChar(100)
+  horaEntrada       DateTime @map("hora_entrada") @db.Time
+  horaSalida        DateTime @map("hora_salida") @db.Time
+  toleranciaMinutos Int      @default(0) @map("tolerancia_minutos")
+  activo            Boolean  @default(true)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  empleados   Empleado[]
+  asistencias Asistencia[]
+
+  @@map("cat_turnos")
+}
+
+// ============================================================
+// EMPLEADOS (PK = numero_empleado)
+// ============================================================
 
 model Empleado {
-  id             String       @id @default(cuid())
-  numeroEmpleado String       @unique
-  nombre         String
-  sede           String
-  area           String
+  numeroEmpleado String         @id @map("numero_empleado") @db.VarChar(50)
+  nombreCompleto String         @map("nombre_completo") @db.VarChar(200)
+  sedeId         String?        @map("sede_id") @db.Uuid
+  areaId         String?        @map("area_id") @db.Uuid
+  turnoId        String?        @map("turno_id") @db.Uuid
   estado         EstadoEmpleado @default(ACTIVO)
-  fechaRegistro  DateTime     @default(now())
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  asistencias    Asistencia[]
-  solicitudes    SolicitudActivacion[]
+  fechaRegistro  DateTime       @default(now()) @map("fecha_registro") @db.Timestamptz
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  @@index([sede])
-  @@index([area])
-  @@index([estado])
+  sede        CatSede?           @relation(fields: [sedeId],  references: [id], onDelete: Restrict)
+  area        CatArea?           @relation(fields: [areaId],  references: [id], onDelete: Restrict)
+  turno       CatTurno?          @relation(fields: [turnoId], references: [id], onDelete: Restrict)
+  biometria   BiometriaEmpleado?
+  asistencias Asistencia[]
+
+  @@index([sedeId],  map: "idx_empleados_sede")
+  @@index([areaId],  map: "idx_empleados_area")
+  @@index([turnoId], map: "idx_empleados_turno")
+  @@index([estado],  map: "idx_empleados_estado")
+  @@map("empleados")
 }
 
-model Asistencia {
-  id         String         @id @default(cuid())
-  empleadoId String
-  // Restrict evita CASCADE: no se puede borrar Empleado con historial
-  empleado   Empleado       @relation(fields: [empleadoId], references: [id], onDelete: Restrict)
-  tipo       TipoAsistencia
-  fecha      DateTime       @db.Date
-  hora       DateTime       @db.Time
-  timestamp  DateTime       @default(now())
-  fotografia Fotografia?
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
-
-  @@unique([empleadoId, fecha, tipo])
-  @@index([empleadoId, fecha])
-  @@index([fecha])
-}
-
-model Fotografia {
-  id           String     @id @default(cuid())
-  asistenciaId String     @unique
-  asistencia   Asistencia @relation(fields: [asistenciaId], references: [id], onDelete: Cascade)
-  data         String     @db.Text
-  mimeType     String     @default("image/jpeg")
-  createdAt    DateTime   @default(now())
-}
+// ============================================================
+// ADMINISTRADORES
+// ============================================================
 
 model Administrador {
-  id           String   @id @default(cuid())
-  usuario      String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now())
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username     String   @unique @db.VarChar(100)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  nombre       String   @db.VarChar(150)
+  rol          RolAdmin @default(ADMIN)
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  biometriasRegistradas BiometriaEmpleado[]
+  cargas                CargaMasiva[]
+  auditoria             AuditoriaLog[]
+
+  @@map("administradores")
 }
 
-model Importacion {
-  id           String               @id @default(cuid())
-  fecha        DateTime             @default(now())
-  adminId      String?
-  total        Int
-  creados      Int
-  actualizados Int
-  deshecha     Boolean              @default(false)
-  createdAt    DateTime             @default(now())
-  detalles     ImportacionDetalle[]
+// ============================================================
+// BIOMETRÍA (reconocimiento facial)
+// ============================================================
 
-  @@index([createdAt])
+model BiometriaEmpleado {
+  numeroEmpleado  String   @id @map("numero_empleado") @db.VarChar(50)
+  faceDescriptor  Json     @map("face_descriptor")
+  fotosReferencia Json?    @map("fotos_referencia")
+  activa          Boolean  @default(true)
+  registradaPor   String?  @map("registrada_por") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  empleado Empleado       @relation(fields: [numeroEmpleado], references: [numeroEmpleado], onDelete: Cascade)
+  admin    Administrador? @relation(fields: [registradaPor],  references: [id],             onDelete: SetNull)
+
+  @@map("biometria_empleado")
 }
 
-model ImportacionDetalle {
-  id               String                  @id @default(cuid())
-  importacionId    String
-  importacion      Importacion             @relation(fields: [importacionId], references: [id], onDelete: Cascade)
-  numeroEmpleado   String
-  empleadoId       String?
-  tipo             TipoImportacionDetalle
-  datosAnteriores  Json?
+// ============================================================
+// ASISTENCIAS
+// ============================================================
+// ⚠️ fecha y hora las calcula un TRIGGER en PostgreSQL
+//    (trigger_calc_asistencia_fecha_hora) a partir de `timestamp`.
+//    Por eso aquí usamos dbgenerated() como default, y en las
+//    inserciones se DEJAN SIN PASAR (Prisma no las enviará).
 
-  @@index([importacionId])
+model Asistencia {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  numeroEmpleado     String             @map("numero_empleado") @db.VarChar(50)
+  tipoAsistencia     TipoAsistencia     @map("tipo_asistencia")
+  estatusPuntualidad EstatusPuntualidad @default(NO_APLICA) @map("estatus_puntualidad")
+  turnoId            String?            @map("turno_id") @db.Uuid
+  fecha              DateTime           @default(dbgenerated("CURRENT_DATE"))    @db.Date
+  hora               DateTime           @default(dbgenerated("LOCALTIME(0)"))   @db.Time(0)
+  timestamp          DateTime           @default(now())                          @db.Timestamptz
+
+  empleado    Empleado     @relation(fields: [numeroEmpleado], references: [numeroEmpleado], onDelete: Restrict)
+  turno       CatTurno?    @relation(fields: [turnoId],        references: [id],             onDelete: Restrict)
+  fotografias Fotografia[]
+
+  @@unique([numeroEmpleado, fecha, tipoAsistencia], name: "uq_asistencia_dia_tipo")
+  @@index([fecha],                       map: "idx_asistencias_fecha")
+  @@index([timestamp],                   map: "idx_asistencias_timestamp")
+  @@index([numeroEmpleado, fecha(sort: Desc)], map: "idx_asistencias_empleado_fecha")
+  @@map("asistencias")
+}
+
+// ============================================================
+// FOTOGRAFÍAS
+// ============================================================
+
+model Fotografia {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  asistenciaId   String   @map("asistencia_id") @db.Uuid
+  rutaReferencia String   @map("ruta_referencia") @db.VarChar(500)
+  fechaCaptura   DateTime @default(now()) @map("fecha_captura") @db.Timestamptz
+
+  asistencia Asistencia @relation(fields: [asistenciaId], references: [id], onDelete: Cascade)
+
+  @@index([asistenciaId], map: "idx_fotografias_asistencia")
+  @@map("fotografias")
+}
+
+// ============================================================
+// CARGAS MASIVAS
+// ============================================================
+
+model CargaMasiva {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  administradorId String      @map("administrador_id") @db.Uuid
+  nombreArchivo   String      @map("nombre_archivo") @db.VarChar(255)
+  estado          EstadoCarga @default(PENDIENTE)
+  totalFilas      Int         @default(0) @map("total_filas")
+  insertados      Int         @default(0)
+  actualizados    Int         @default(0)
+  fallidos        Int         @default(0)
+  detalleErrores  Json?       @map("detalle_errores")
+  fechaCarga      DateTime    @default(now()) @map("fecha_carga") @db.Timestamptz
+
+  administrador Administrador @relation(fields: [administradorId], references: [id], onDelete: Restrict)
+
+  @@index([administradorId], map: "idx_cargas_admin")
+  @@map("cargas_masivas")
+}
+
+// ============================================================
+// AUDITORÍA
+// ============================================================
+
+model AuditoriaLog {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  administradorId String?  @map("administrador_id") @db.Uuid
+  accion          String   @db.VarChar(100)
+  entidadAfectada String   @map("entidad_afectada") @db.VarChar(50)
+  referenciaId    String?  @map("referencia_id") @db.VarChar(100)
+  detalle         Json?
+  ipOrigen        String?  @map("ip_origen") @db.VarChar(45)
+  timestamp       DateTime @default(now()) @db.Timestamptz
+
+  administrador Administrador? @relation(fields: [administradorId], references: [id], onDelete: Restrict)
+
+  @@index([administradorId], map: "idx_auditoria_admin")
+  @@index([timestamp(sort: Desc)], map: "idx_auditoria_timestamp")
+  @@index([entidadAfectada, referenciaId], map: "idx_auditoria_entidad")
+  @@map("auditoria_logs")
 }

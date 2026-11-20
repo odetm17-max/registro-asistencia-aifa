@@ -1,0 +1,67 @@
+\chapter{Marco de Referencia}
+
+\section{Introducción}
+El control de asistencia y permanencia laboral representa una de las funciones operativas primordiales en organizaciones con alta dispersión geográfica y múltiples sedes de operación. En instalaciones estratégicas como el Aeropuerto Internacional Felipe Ángeles (AIFA), la supervisión de las jornadas cumplidas tanto por el personal operativo como por practicantes y residentes de instituciones académicas, como la Universidad Politécnica de Texcoco (UPTex), requiere plataformas informáticas que aseguren fiabilidad, agilidad y estricta integridad en la recolección de los datos de asistencia.
+
+El \textbf{Sistema Web de Registro de Asistencia AIFA} se concibe como una plataforma integral concebida para solventar la gestión manual o descentralizada de checadores tradicionales, implementando un entorno web con arquitectura cliente-servidor accesible desde terminales de trabajo fijas y dispositivos con conectividad a red.
+
+\section{Antecedentes}
+Históricamente, los mecanismos de control de asistencia han evolucionado desde el firmado en bitácoras físicas de papel y tarjetas de cartón perforadas, hasta los lectores biométricos dedicados (huella dactilar, tarjetas RFID y reconocimiento facial). Si bien los dispositivos biométricos de hardware ofrecen ventajas, presentan limitaciones operativas significativas en entornos dinámicos:
+\begin{itemize}
+    \item Altos costos de adquisición, mantenimiento y reemplazo de hardware propietario.
+    \item Dificultad para centralizar y consolidar la información en tiempo real entre múltiples ubicaciones y departamentos.
+    \item Susceptibilidad a filas y cuellos de botella en horarios pico de entrada y salida.
+    \item Falta de mecanismos visuales auditables que certifiquen el momento exacto y la persona que realizó el marcaje en caso de inconsistencias.
+\end{itemize}
+
+El surgimiento de estándares web modernos (HTML5 MediaDevices, arquitecturas RESTful y frameworks reactivos) permite actualmente transformar cualquier dispositivo con navegador y cámara web en una estación de registro segura y de bajo costo.
+
+\section{Problemática}
+En la operación diaria en las diversas sedes del AIFA, la gestión de asistencias del personal y practicantes presenta desafíos particulares:
+\begin{enumerate}
+    \item \textbf{Vulnerabilidad ante suplantación y marcajes indebidos:} Sin evidencia visual inmediata, existe el riesgo de marcajes delegados a compañeros.
+    \item \textbf{Desorden en la cronología de eventos:} Marcajes inconsistentes o desordenados (por ejemplo, registrar salida sin haber marcado entrada o repetir entradas en un mismo día).
+    \item \textbf{Manipulación de estampas temporales:} Dispositivos cliente con relojes desfasados o manipulados deliberadamente.
+    \item \textbf{Procesamiento administrativo tardío e ineficiente:} Retraso en la generación de reportes y dificultad para auditar incidencias por día o por periodo, así como el manejo manual de altas mediante hojas de cálculo sin sincronización automática.
+\end{enumerate}
+
+\section{Justificación}
+El desarrollo e implantación de esta plataforma se justifica plenamente en términos técnicos, económicos y operativos:
+\begin{itemize}
+    \item \textbf{Técnica:} Utiliza tecnologías web consolidadas y de alto rendimiento como React 19, Express 5, TypeScript y PostgreSQL con Prisma ORM 6, eliminando la dependencia de servidores propietarios y asegurando código tipado, escalable y mantenible.
+    \item \textbf{Operativa:} Garantiza la inalterabilidad de los registros mediante el control de secuencia ejecutado en el servidor y la captura fotográfica obligatoria en tiempo real.
+    \item \textbf{Administrativa:} Proporciona un módulo de reportería analítica avanzada con generación automatizada de libros de Excel estructurados en hojas independientes por cada día del periodo consultado, reduciendo horas de trabajo administrativo en el área de recursos humanos.
+\end{itemize}
+
+\section{Objetivo General}
+Diseñar e implementar un sistema web seguro, automatizado e intuitivo para la gestión, control secuencial de jornada y reporte de asistencias con fotoverificación en tiempo real para el personal y practicantes del AIFA.
+
+\section{Objetivos Específicos}
+\begin{enumerate}
+    \item \textbf{Identificación Única:} Validar e identificar al personal de manera ágil a través de un número de empleado único sin requerir contraseñas para los trabajadores.
+    \item \textbf{Control Secuencial de Jornada:} Controlar de forma automatizada y desde el servidor Express 5 la secuencia fija e inalterable de los eventos de la jornada laboral:
+    \[
+    \text{ENTRADA} \longrightarrow \text{SALIDA A COMIDA} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}
+    \]
+    \item \textbf{Evidencia Fotográfica:} Garantizar la captura obligatoria de evidencia fotográfica por cada evento de asistencia a través de la cámara del dispositivo antes de autorizar el guardado.
+    \item \textbf{Gestión de Personal:} Proporcionar un módulo administrativo para el registro manual, actualización e importación masiva de empleados a partir de listados en Excel sin duplicar información existente.
+    \item \textbf{Control de Estado Operativo:} Permitir la desactivación lógica de empleados para impedir su registro sin perder su historial operativo en la base de datos.
+    \item \textbf{Módulo de Reportes:} Ofrecer un reportador con filtros por fecha exacta, rango, mes, sede, área y tipo de evento, con vista previa de fotografías.
+    \item \textbf{Exportación Consolidada:} Exportar reportes detallados en Excel por día o periodo, generando hojas independientes para cada día (incluidos días sin registros) sin saturar los archivos con imágenes.
+    \item \textbf{Estampa Temporal Segura:} Registrar la fecha y hora de cada marcaje de asistencia directamente desde el servidor central Express para evitar manipulaciones locales.
+\end{enumerate}
+
+\section{Alcance}
+El alcance del proyecto comprende:
+\begin{itemize}
+    \item Interfaz web pública para empleados/practicantes optimizada para marcaje rápido con cámara web integrada.
+    \item Panel administrativo privado protegido mediante autenticación con credenciales cifradas (JWT y bcrypt).
+    \item Motor backend API REST en Node.js/Express 5 para validación de negocio y persistencia en PostgreSQL con Prisma.
+    \item Módulo de exportación masiva y reportería analítica en Excel multi-hoja.
+\end{itemize}
+
+\section{Limitaciones}
+\begin{itemize}
+    \item Los dispositivos clientes requieren de un navegador moderno compatible con el estándar WebRTC/MediaDevices y conectividad de red con el servidor.
+    \item La captura de asistencia requiere condiciones mínimas de iluminación en el entorno del puesto de registro para garantizar la nitidez de la evidencia fotográfica.
+\end{itemize}

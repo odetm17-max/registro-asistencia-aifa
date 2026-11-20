@@ -1,0 +1,7 @@
+\section*{Abstract.}
+
+This technical internship report presents the design and implementation of the \textbf{AIFA Attendance Registration Web System}, an integrated enterprise platform designed to monitor, record, and administer the working hours of staff and student interns across various locations of the Felipe Ángeles International Airport (AIFA).
+
+The problem addressed arises from the critical necessity of an unalterable, transparent, and automated attendance control workflow capable of preventing identity impersonation and expediting administrative personnel audits. The developed system is built upon a modern full-stack web architecture leveraging React 19, Vite, and TypeScript on the frontend client, and a centralized backend powered by Node.js, Express 5, and a PostgreSQL relational database managed through Prisma ORM 6.
+
+Key technical deliverables include: (1) an authoritative server-side sequencing engine enforcing an immutable four-stage daily progression ($\text{ENTRY} \longrightarrow \text{MEAL OUT} \longrightarrow \text{MEAL RETURN} \longrightarrow \text{EXIT}$), (2) mandatory real-time photographic verification via the MediaDevices/Webcam web browser API preventing registration without visual evidence, (3) logical active/inactive personnel state control preserving audit trails, and (4) an administrative reporting suite with multi-criteria filtering, bulk Excel employee onboarding, and automated multi-sheet Excel spreadsheet generation organized by individual calendar days.

@@ -1,0 +1,40 @@
+\chapter{Resultados y Conclusiones}
+
+\section{Pruebas y Resultados Obtenidos}
+Durante la fase de integración y validación del sistema se realizaron pruebas exhaustivas de extremo a extremo, evaluando tanto la experiencia de usuario como la solidez de las validaciones en el backend:
+
+\subsection{Validación de la Secuencia Obligatoria de Jornada}
+Se simularon diferentes escenarios de marcaje en el cliente web para verificar la aplicación de la regla \texttt{RN-02}:
+\begin{itemize}
+    \item \textbf{Intento de marcaje fuera de orden:} Al intentar registrar \texttt{SALIDA A COMIDA} sin contar con un registro previo de \texttt{ENTRADA}, la API rechazó la solicitud y la interfaz deshabilitó el botón de acción correspondiente.
+    \item \textbf{Prevención de duplicidad:} Tras marcar un evento exitosamente, el sistema impidió registrar el mismo evento dos veces en una misma fecha.
+    \item \textbf{Cierre de jornada:} Al completarse el cuarto evento (\texttt{SALIDA}), el sistema cambió su estado a \texttt{Jornada Completada}, bloqueando intentos adicionales durante el resto del día.
+\end{itemize}
+
+\subsection{Validación de Fotoverificación en Tiempo Real}
+La integración con la API MediaDevices demostró una alta tasa de efectividad:
+\begin{itemize}
+    \item Se comprobó el bloqueo estricto del botón de confirmación en caso de denegación de permisos de cámara o ausencia de captura (\texttt{RN-03.2}).
+    \item El mecanismo de previsualización permitió a los usuarios verificar la calidad de la imagen capturada y repetir la toma antes de enviarla.
+    \item El almacenamiento desacoplado (imagen física en disco y referencia en PostgreSQL) mantuvo un consumo controlado y eficiente de la base de datos.
+\end{itemize}
+
+\subsection{Evaluación del Módulo de Administración y Reportes}
+\begin{itemize}
+    \item \textbf{Importación Masiva:} Se procesaron archivos de personal en formato Excel (.xlsx), confirmando que los empleados existentes actualizaron sus datos (Nombre, Sede, Área) sin sobreescribir ni eliminar los registros históricos previos (\texttt{RN-01.3}).
+    \item \textbf{Bajas Lógicas:} Al cambiar el estado de un trabajador a \texttt{INACTIVO}, se constató la conservación total de su historial en base de datos y el bloqueo inmediato de nuevos marcajes (\texttt{RN-01.4}).
+    \item \textbf{Exportación Multi-hoja:} El exportador generó correctamente libros de cálculo con hojas independientes para cada día calendario, insertando la leyenda \say{Sin registros encontrados} en las jornadas no laborables.
+\end{itemize}
+
+\section{Conclusiones}
+El Sistema de Registro de Asistencia AIFA constituye una solución integral adaptada a una arquitectura moderna basada en React 19, Express 5, PostgreSQL y Prisma ORM 6. 
+
+La combinación del control de secuencia ejecutado directamente en el servidor Node.js y la fotoverificación obligatoria en tiempo real erradica eficazmente las vulnerabilidades de suplantación de identidad y desfase horario. Asimismo, la separación estructurada entre PostgreSQL (para almacenamiento centralizado y transaccional) y los archivos de Microsoft Excel (para la carga y reportería analítica masiva) garantiza un rendimiento óptimo, alta escalabilidad y una administración eficiente para las autoridades del AIFA y la Universidad Politécnica de Texcoco.
+
+\section{Trabajo Futuro y Recomendaciones}
+Para fases posteriores de desarrollo se recomiendan las siguientes mejoras:
+\begin{itemize}
+    \item Incorporar modelos de visión por computadora ligeros en el cliente para verificación facial biométrica automática.
+    \item Implementar notificaciones automáticas vía correo electrónico o mensajería institucional ante retardos o ausencias injustificadas.
+    \item Diseñar un módulo de autoservicio para la solicitud y aprobación de justificaciones médicas e incidencias laborales.
+\end{itemize}
