@@ -30,12 +30,12 @@ pnpm-debug.log*
 !.vscode/extensions.json
 .idea/
 .DS_Store
-<<<<<<< HEAD
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+Thumbs.db
 
 /src/generated/prisma
 
@@ -54,8 +54,3 @@ pnpm-debug.log*
 *.synctex.gz
 *.synctex*
 *.toc
-
-=======
-Thumbs.db
-*.swp
->>>>>>> d8771f660706289a039f199cd54a856401828942
