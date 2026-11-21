@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  ArrowLeft,
   KeyRound,
   Lock,
   LogIn,
@@ -23,7 +22,6 @@ import { validatePasswordSecurity } from '../../utils/passwordSecurity';
 interface AdminLoginPageProps {
   onSuccess: (remember: boolean) => void;
   onCancel: () => void;
-  onGoToKiosk: () => void;
 }
 
 interface RegistrationForm {
@@ -43,7 +41,6 @@ const EMPTY_REGISTRATION: RegistrationForm = {
 export function AdminLoginPage({
   onSuccess,
   onCancel,
-  onGoToKiosk,
 }: AdminLoginPageProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [identifier, setIdentifier] = useState('');
@@ -377,14 +374,6 @@ export function AdminLoginPage({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={onGoToKiosk}
-          className="mx-auto mt-6 flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-slate-500 transition hover:text-[#1C2A52]"
-        >
-          <ArrowLeft size={16} />
-          Ir al kiosco de asistencia
-        </button>
       </div>
 
       {recoveryOpen && (

@@ -4,7 +4,6 @@ import { getAdminUser } from '../services/mockStorageService';
 import { AdminLoginPage } from '../components/admin/AdminLoginPage';
 import { AdminDashboardPage } from '../components/admin/AdminDashboardPage';
 import { ForcePasswordChangeModal } from '../components/admin/ForcePasswordChangeModal';
-import { KIOSK_URL } from './config';
 
 const SESSION_KEY = 'cargo_admin_session_v1';
 
@@ -42,9 +41,6 @@ export function AdminApp() {
     setAdminInitialTab('dashboard');
   };
 
-  const handleGoToKiosk = () => {
-    window.location.assign(KIOSK_URL);
-  };
 
   return (
     <>
@@ -52,7 +48,6 @@ export function AdminApp() {
         <AdminLoginPage
           onSuccess={handleLoginSuccess}
           onCancel={handleLogout}
-          onGoToKiosk={handleGoToKiosk}
         />
       )}
 
