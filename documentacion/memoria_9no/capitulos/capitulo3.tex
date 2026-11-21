@@ -1,10 +1,121 @@
-\chapter{Desarrollo}
-\text{Metodología}
-kaban
+\chapter{Desarrollo e Implementación del Sistema}
 
-Para el proyecto en función se agrgar el MVP, todos los diagramas, identificando las reglas de negocio, agregr al trabajo la metodología que se trabajo. bien definida.
+\section{Metodología de Desarrollo Ágil (Kanban)}
+Para la ejecución del Proyecto Integrador se adoptó la metodología ágil **Kanban**, la cual permitió gestionar el flujo de trabajo mediante visualización continua, control del trabajo en curso (\textit{Work In Progress} - WIP) y entregas incrementales. El ciclo de desarrollo se dividió en cuatro fases operativas:
+\begin{enumerate}
+    \item \textbf{Fase 1: Especificación y Modelado Conceptual/Físico:} Levantamiento de requisitos con autoridades del AIFA, formalización de la especificación v2.0, diseño entidad-relación y normalización en 3FN en PostgreSQL.
+    \item \textbf{Fase 2: Núcleo del Backend y Motor de Negocio:} Construcción de los modelos en Prisma ORM, endpoints en Express 5, motor de secuencia determinista y evaluación de puntualidad por turno.
+    \item \textbf{Fase 3: Terminal de Kiosco y Hardware WebRTC:} Maquetación ergonómica en React 19 y Tailwind CSS, integración de cámara web, previsualización y máquina de estados del marcaje.
+    \item \textbf{Fase 4: Panel Administrativo, Bitácora y Reportes:} Dashboards en tiempo real, importador masivo con resolución automática de catálogos y generador de libros Excel multi-hoja.
+\end{enumerate}
 
+\section{Matriz de Actores y Control de Acceso (RBAC)}
+El sistema implementa dos contextos de acceso mutuamente excluyentes para blindar la seguridad:
 
-Fase
-\item fases......
-Actividades y el diagrama de Gantt de trabajo. 
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\rowcolor[gray]{0.9} \textbf{Actor} & \textbf{Mecanismo de Acceso} & \textbf{Alcance y Permisos Estrictos} \\ \hline
+\textbf{Personal / Practicantes} & Sin contraseña. Identificación por \texttt{numero\_empleado} en Kiosco. & No inicia sesión ni accede a métricas globales ni historial de días anteriores. Consulta sus datos básicos y el estado de sus 4 eventos del día corriente. Captura, previsualiza y confirma su fotografía. \\ \hline
+\textbf{Administrador} & Autenticación estricta (\texttt{username} + hash Bcrypt + token JWT). & Acceso exclusivo a Dashboards y KPIs. Alta, edición y cambio de estado (\texttt{ACTIVO}/\texttt{INACTIVO}). Gestión de catálogos maestros. Importación masiva desde Excel. Consulta de bitácora y exportación multi-hoja. \\ \hline
+\end{tabularx}
+\caption{Matriz de control de acceso basado en roles (RBAC).}
+\label{tab:rbac}
+\end{table}
+
+\section{Estructura de Datos Normalizada (PostgreSQL / 3FN)}
+El esquema relacional se compone de **8 tablas** organizadas en tres capas arquitectónicas:
+
+\subsection{Capa 1: Catálogos Maestros}
+\begin{itemize}
+    \item \textbf{\texttt{cat\_sedes}:} \texttt{id} (PK, UUID), \texttt{nombre} (VARCHAR, UNIQUE), \texttt{descripcion}, \texttt{activa} (BOOLEAN), \texttt{created\_at}.
+    \item \textbf{\texttt{cat\_areas}:} \texttt{id} (PK, UUID), \texttt{nombre} (VARCHAR, UNIQUE), \texttt{descripcion}, \texttt{activa} (BOOLEAN), \texttt{created\_at}.
+    \item \textbf{\texttt{cat\_turnos}:} \texttt{id} (PK, UUID), \texttt{nombre} (VARCHAR, UNIQUE), \texttt{hora\_entrada} (TIME), \texttt{hora\_salida} (TIME), \texttt{tolerancia\_minutos} (INT), \texttt{activo} (BOOLEAN).
+\end{itemize}
+
+\subsection{Capa 2: Núcleo Operativo}
+\begin{itemize}
+    \item \textbf{\texttt{empleados}:} \texttt{numero\_empleado} (PK natural, VARCHAR(50)), \texttt{nombre\_completo}, \texttt{sede\_id} (FK a \texttt{cat\_sedes}), \texttt{area\_id} (FK a \texttt{cat\_areas}), \texttt{turno\_id} (FK a \texttt{cat\_turnos}), \texttt{estado} (ENUM: \texttt{ACTIVO}, \texttt{INACTIVO}), \texttt{fecha\_registro} (TIMESTAMPTZ).
+    \item \textbf{\texttt{asistencias}:} \texttt{id} (PK, UUID), \texttt{numero\_empleado} (FK a \texttt{empleados}), \texttt{tipo\_asistencia} (ENUM: \texttt{ENTRADA}, \texttt{SALIDA\_A\_COMIDA}, \texttt{REGRESO\_DE\_COMIDA}, \texttt{SALIDA}), \texttt{estatus\_puntualidad} (ENUM: \texttt{A\_TIEMPO}, \texttt{RETARDO}, \texttt{NO\_APLICA}), \texttt{fecha} (DATE), \texttt{hora} (TIME), \texttt{timestamp} (TIMESTAMPTZ).
+    \item \textbf{\texttt{fotografias}:} \texttt{id} (PK, UUID), \texttt{asistencia\_id} (FK/UNIQUE a \texttt{asistencias}, relación 1:1), \texttt{ruta\_referencia} (VARCHAR), \texttt{fecha\_captura} (TIMESTAMPTZ).
+\end{itemize}
+
+\subsection{Capa 3: Seguridad, Auditoría y Procesos Masivos}
+\begin{itemize}
+    \item \textbf{\texttt{administradores}:} \texttt{id} (PK, UUID), \texttt{username} (UNIQUE), \texttt{password\_hash} (VARCHAR), \texttt{nombre}, \texttt{activo} (BOOLEAN), \texttt{created\_at}.
+    \item \textbf{\texttt{cargas\_masivas}:} \texttt{id} (PK, UUID), \texttt{administrador\_id} (FK a \texttt{administradores}), \texttt{nombre\_archivo}, \texttt{total\_filas}, \texttt{insertados}, \texttt{actualizados}, \texttt{fallidos}, \texttt{detalle\_errores} (JSONB), \texttt{fecha\_carga}.
+    \item \textbf{\texttt{auditoria\_logs}:} \texttt{id} (PK, UUID), \texttt{administrador\_id} (FK a \texttt{administradores}), \texttt{accion}, \texttt{entidad\_afectada}, \texttt{referencia\_id}, \texttt{detalle} (JSONB), \texttt{ip\_origen}, \texttt{timestamp}.
+\end{itemize}
+
+\section{Reglas de Negocio Implementadas}
+
+\subsection{RN-01: Gestión y Padrón de Personal}
+\begin{itemize}
+    \item \textbf{RN-01.1 (Unicidad y Clave Primaria):} El \texttt{numero\_empleado} es único y no nulo.
+    \item \textbf{RN-01.2 (Prohibición de Auto-Registro):} El personal no puede darse de alta ni modificarse en el Kiosco público.
+    \item \textbf{RN-01.3 (Importación Masiva con Catálogos):} Procesa hojas Excel resolviendo e insertando sedes y áreas sobre la marcha sin duplicar registros y guardando bitácora de lote en \texttt{cargas\_masivas}.
+    \item \textbf{RN-01.4 (Desactivación Lógica):} El cambio a \texttt{INACTIVO} bloquea marcajes futuros manteniendo intacto el historial. Si un empleado es reactivado en el mismo día, continúa en su secuencia pendiente sin reiniciar la jornada.
+    \item \textbf{RN-01.5 (Protección Referencial):} Restricción \texttt{ON DELETE RESTRICT} que impide borrar empleados con historial de asistencias.
+\end{itemize}
+
+\subsection{RN-02: Secuencia Determinista y Evaluación de Puntualidad}
+\begin{itemize}
+    \item \textbf{RN-02.1 (Secuencia Obligatoria):} La jornada diaria se compone de 4 eventos inmutables:
+    \[
+    \text{ENTRADA} \longrightarrow \text{SALIDA A COMIDA} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}
+    \]
+    \item \textbf{RN-02.2 (Restricción Compuesta de Motor):} Blindaje en PostgreSQL mediante \texttt{UNIQUE (numero\_empleado, fecha, tipo\_asistencia)} para prevenir duplicados ante doble clic o condiciones de carrera.
+    \item \textbf{RN-02.3 (Cierre de Jornada):} Concluidos los 4 eventos, se muestra el mensaje \say{¡Jornada completada!} y se bloquea el kiosco hasta el día siguiente.
+    \item \textbf{RN-02.4 (Autoridad Temporal):} Las estampas de fecha y hora se calculan exclusivamente en el servidor central en el huso \texttt{America/Mexico\_City}.
+    \item \textbf{RN-02.5 (Algoritmo de Puntualidad por Turno):} En el evento \texttt{ENTRADA}, el backend evalúa:
+    \begin{equation}
+        \text{Estatus} = 
+        \begin{cases} 
+        \texttt{A\_TIEMPO} & \text{si } \text{hora\_marcaje} \le \text{hora\_entrada} + \text{tolerancia\_minutos} \\
+        \texttt{RETARDO} & \text{si } \text{hora\_marcaje} > \text{hora\_entrada} + \text{tolerancia\_minutos}
+        \end{cases}
+    \end{equation}
+    Para eventos intermedios y de salida, se establece como \texttt{NO\_APLICA}.
+\end{itemize}
+
+\subsection{RN-03: Evidencia Fotográfica y Transaccionalidad Atómica}
+\begin{itemize}
+    \item \textbf{RN-03.1 / RN-03.2:} Captura obligatoria mediante cámara web (límite $\le 2\text{ MB}$, formato JPEG/WEBP).
+    \item \textbf{RN-03.3:} Previsualización en React con botón para repetir toma si la foto es borrosa.
+    \item \textbf{RN-03.4 (Atomicidad):} La inserción en base de datos y la escritura del archivo en disco se ejecutan en una transacción atómica (\texttt{ROLLBACK} ante cualquier fallo). La depuración administrativa de fotos elimina el archivo pero conserva la asistencia registrando la justificación en \texttt{auditoria\_logs}.
+\end{itemize}
+
+\subsection{RN-04: Dashboards y Exportación Excel Multi-Hoja}
+\begin{itemize}
+    \item \textbf{RN-04.1 / RN-04.2:} Vista predeterminada en orden cronológico descendente (\texttt{fecha DESC, timestamp DESC}) y almacenamiento histórico permanente.
+    \item \textbf{RN-04.3 / RN-04.4:} Generación de archivos Excel estructurados en **una pestaña independiente por cada día calendario** del rango seleccionado, rotulando los días sin marcaje con la leyenda \say{Sin registros encontrados}.
+\end{itemize}
+
+\subsection{RN-05: Seguridad y Auditoría Forense}
+\begin{itemize}
+    \item \textbf{RN-05.1:} Acceso administrativo protegido mediante Bcrypt y JWT.
+    \item \textbf{RN-05.2:} Registro inmutable en bitácora (\textit{append-only}) de cualquier acción administrativa crítica con IP y metadatos JSONB.
+\end{itemize}
+
+\section{Tabla de Estados Operativos del Sistema}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\rowcolor[gray]{0.9} \textbf{Estado} & \textbf{Ámbito} & \textbf{Descripción Operativa} \\ \hline
+\textbf{\texttt{ACTIVO}} & Empleado & Habilitado para identificarse en kiosco y procesar sus 4 eventos diarios. \\ \hline
+\textbf{\texttt{INACTIVO}} & Empleado & Bloqueado para marcaje; preserva su historial completo en base de datos. \\ \hline
+\textbf{\texttt{A\_TIEMPO} / \texttt{RETARDO}} & Asistencia & Dictamen automático de puntualidad en el marcaje de Entrada según el turno. \\ \hline
+\textbf{Esperando Identificación} & Kiosco UI & Pantalla inicial receptora del número de empleado. \\ \hline
+\textbf{Empleado No Encontrado} & Kiosco UI & Mensaje de error si la clave no figura en el padrón activo. \\ \hline
+\textbf{Empleado Inactivo} & Kiosco UI & Pantalla informativa notificando consultar a Recursos Humanos / Administrador. \\ \hline
+\textbf{Esperando Fotografía} & Kiosco UI & Visualiza ficha del empleado, sus 4 etapas del día y activa el visor de cámara web. \\ \hline
+\textbf{Fotografía Tomada} & Kiosco UI & Previsualización de captura con opciones \say{Volver a tomar} o \say{Confirmar}. \\ \hline
+\textbf{Jornada Completada} & Kiosco UI & Estado de cierre al consumar los 4 eventos del día; inhabilita nuevos registros. \\ \hline
+\textbf{Sesión Administrativa} & Panel Admin & Entorno autenticado con token JWT para gestión de personal, reportes y auditoría. \\ \hline
+\end{tabularx}
+\caption{Estados del sistema y su comportamiento operativo.}
+\label{tab:estados_v2}
+\end{table}

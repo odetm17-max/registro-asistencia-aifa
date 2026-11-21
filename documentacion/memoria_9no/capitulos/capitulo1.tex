@@ -1,49 +1,64 @@
 \chapter{Marco de Referencia}
 
 \section{Introducción}
+La gestión eficiente del capital humano en infraestructuras estratégicas de transporte y logística, como el Aeropuerto Internacional Felipe Ángeles (AIFA), demanda mecanismos de control de asistencia de alta disponibilidad, precisión cronométrica e inalterabilidad probatoria. En este complejo aeroportuario convergen tanto trabajadores de base como estudiantes residentes y practicantes de instituciones de educación superior tecnológica, entre las que destaca la Universidad Politécnica de Texcoco (UPTex).
 
-\section{Antecedentes.}
+El presente Proyecto Integrador comprende el diseño y desarrollo de una plataforma web integral, modular y escalable, orientada a sustituir procesos manuales y checadores biométricos aislados. A través de una arquitectura web moderna, el sistema garantiza la captura fotográfica en tiempo real de cada marcaje, impone una secuencia determinista en el servidor y clasifica automáticamente la puntualidad de cada colaborador en función de turnos con tolerancia horaria.
 
-Los drones han atraído la atención de la comunidad investigadora que trabaja tanto en el campo militar como en el civil, con una gran cantidad de usos que han sido propuestos por los grupos de investigación, debido a sus características como capacidad y configuraciones, donde el helicóptero de cuatro rotores tiene el mayor número de citas en la literatura de control y ha sido ampliamente investigado para pruebas tanto en interiores como en exteriores . 
+\section{Antecedentes}
+El control de asistencia ha transitado por diversas generaciones tecnológicas:
+\begin{itemize}
+    \item \textbf{Sistemas Mecánicos y Manuales:} Tarjetas de cartón perforadas y libros de firmas físicas, altamente susceptibles a falsificación, pérdida documental y captura tardía de incidencias.
+    \item \textbf{Dispositivos Biométricos Propietarios:} Relojes checadores basados en huella dactilar o reconocimiento facial embebido. Aunque automatizan el marcaje, presentan graves inconvenientes: costos elevados de licencias, vulnerabilidad a desgaste de sensores en ambientes polvosos o industriales, falta de sincronización en tiempo real con bases de datos corporativas y cuellos de botella en horarios pico.
+    \item \textbf{Plataformas Web de Primera Generación:} Sistemas cliente-servidor que carecían de verificación visual obligatoria y delegaban el control horario al reloj de la computadora cliente, propiciando manipulaciones intencionadas.
+\end{itemize}
 
+Frente a este panorama, las especificaciones web contemporáneas (WebRTC, Canvas API, frameworks reactivos y ORMs fuertemente tipados) hacen posible implementar terminales de kiosco universales sobre navegadores web ordinarios con cámara integrada, respaldadas por un servidor centralizado con estampa de tiempo inviolable.
 
-\subsection{Subsección}
-El modelado y diseño de control para plataformas UAV es un trabajo difícil debido a su complicada estructura no lineal y subactuada, donde su comportamiento es función de efectos aerodinámicos, estructura mecánica, perturbaciones, incertidumbre, etc. 
- Desde finales del siglo pasado, los avances tecnológicos en la miniaturización de la electrónica y los componentes mecánicos han allanado el camino para la creación y desarrollo de objetos voladores de pequeñas dimensiones, tales como aviones y helicópteros, los cuales están adquiriendo cada vez más habilidades para realizar vuelos de forma autónoma. Estos dispositivos son popularmente conocidos como drones, un término derivado del inglés \say{abejorros}, y se consideran máquinas voladoras autónomas o semi-autónomas capaces de llevar a cabo misiones de vuelo. En el ámbito internacional, se les conoce como UAVs del ingles \say{Unmanned Aerial Vehicles}, y representan una tecnología compleja cuyo control presenta desafíos, dado que sus características aerodinámicas son similares a las de las aeronaves convencionales \cite{eisenbeiss2004mini}.
+\section{Problemática}
+En las operaciones del AIFA y su interacción con practicantes de la UPTex, se identificaron los siguientes puntos críticos:
+\begin{enumerate}
+    \item \textbf{Suplantación de Identidad:} Prácticas de marcaje delegado entre compañeros en ausencia de evidencia visual inmediata e irrepudiable.
+    \item \textbf{Inconsistencia en la Secuencia de Jornada:} Marcajes desordenados (ej. marcar salida a comer sin haber ingresado por la mañana o registrar doble salida) que corrompen el cálculo de horas efectivas.
+    \item \textbf{Falta de Evaluación de Puntualidad en Tiempo Real:} Dificultad para determinar de manera objetiva retardos o tolerancias en turnos rotativos o matutinos al momento del marcaje de entrada.
+    \item \textbf{Alteración de Marcas Temporales:} Discrepancias causadas por la manipulación horaria en estaciones clientes locales.
+    \item \textbf{Gestión Fragmentada de Bajas y Reportes:} Pérdida de trazabilidad al eliminar empleados del padrón y sobrecarga de horas-hombre al consolidar manualmente hojas de cálculo dispersas.
+\end{enumerate}
 
-El estudio de estos dispositivos despierta un gran interés debido a su versatilidad y capacidad de maniobra, lo que les permite llevar a cabo una amplia gama de tareas en diversas aplicaciones, tales como el uso civil, militar y aeroespacial \cite{nawaz2019applications, shakhatreh2019unmanned, xiaoning2020analysis}. En la figura \ref{fig1_aplicacion_UAV}, se presenta una clasificación detallada de las aplicaciones más importantes de los UAVs.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=16cm, height=7.5cm]{imagenes/Aplicaciones_UAV.png}
-    \caption{Áreas de aplicación UAVS.}
-    \label{fig1_aplicacion_UAV}
-\end{figure}
-
-
+\section{Justificación}
+El desarrollo del \textbf{Sistema Web de Registro de Asistencia AIFA (Versión 2.0)} se justifica en múltiples vertientes de la ingeniería de software:
+\begin{itemize}
+    \item \textbf{Técnica:} Implementación de una arquitectura robusta desacoplada con React 19, TypeScript, Node.js/Express 5 y PostgreSQL 16+ normalizado en Tercera Forma Normal (3FN), garantizando integridad referencial y cero redundancia.
+    \item \textbf{Operativa:} Neutralización de malas prácticas mediante la fotoverificación obligatoria transaccional y el motor secuencial en el servidor.
+    \item \textbf{Administrativa y Legal:} Provisión de un panel de control con dashboards analíticos, bitácora forense de auditoría inmutable e importación/exportación automatizada de archivos Excel multi-hoja por día.
+\end{itemize}
 
 \section{Objetivo General}
+Diseñar e implementar un sistema web seguro, automatizado e intuitivo para la gestión, control secuencial de jornada, evaluación de puntualidad y reportería auditable de asistencias con fotoverificación en tiempo real para el personal y practicantes del AIFA.
 
-El estudio de estos dispositivos despierta un gran interés debido a su versatilidad y capacidad de maniobra, lo que les permite llevar a cabo una amplia gama de tareas en diversas aplicaciones, tales como el uso civil, militar y aeroespacial \cite{nawaz2019applications, shakhatreh2019unmanned, xiaoning2020analysis}. En la figura \ref{fig1_aplicacion_UAV}, se presenta una clasificación detallada de las aplicaciones más importantes de los UAVs.
-
-\section{Objetivos Especificos}
-
+\section{Objetivos Específicos}
 \begin{enumerate}
-\item Recolectar y organizar conjuntos de datos públicos internacionales sobre calidad del aire, variables meteorológicas y factores geoespaciales. 
-\item Explorar y analizar las principales tendencias, correlaciones y patrones de comportamiento entre los contaminantes atmosféricos y las variables ambientales, utilizando técnicas de análisis exploratorio de datos.
-
+    \item \textbf{Identificación Única y Acotada:} Validar al personal mediante su número de empleado único en el kiosco público, restringiendo la vista a los cuatro eventos del día actual sin requerir contraseñas.
+    \item \textbf{Control Secuencial en Servidor:} Imponer desde el backend una secuencia inalterable de jornada diaria: $\text{ENTRADA} \longrightarrow \text{SALIDA A COMIDA} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}$.
+    \item \textbf{Evaluación de Puntualidad por Turno:} Clasificar de forma automática en el evento de entrada el estatus \texttt{A\_TIEMPO} o \texttt{RETARDO} contrastando la hora oficial contra el catálogo maestro de turnos y tolerancias.
+    \item \textbf{Evidencia Fotográfica Obligatoria y Auditada:} Asegurar la captura de fotografía válida por evento mediante WebRTC, almacenando la referencia en base de datos bajo transacción atómica.
+    \item \textbf{Gestión Normalizada de Personal e Importación Masiva:} Administrar catálogos maestros (sedes, áreas, turnos) e importar nóminas desde Excel con actualización dinámica y bitácora de lote.
+    \item \textbf{Control de Estado Operativo:} Aplicar desactivación y reactivación lógica (\texttt{ACTIVO}/\texttt{INACTIVO}) de personal protegiendo el historial íntegro contra borrados accidentales (\texttt{ON DELETE RESTRICT}).
+    \item \textbf{Módulo de Dashboards y Reportes:} Brindar métricas operativas en tiempo real y filtros multicriterio (fecha, sede, área, turno, puntualidad) exclusivamente al Administrador.
+    \item \textbf{Exportación Consolidada:} Generar libros de cálculo en Excel con hojas independientes para cada día natural consultado, rotulando los días sin registros.
 \end{enumerate}
 
 \section{Alcance}
+El proyecto abarca:
+\begin{itemize}
+    \item Terminal de marcaje tipo Kiosco responsive para cualquier dispositivo con navegador web y cámara.
+    \item Panel de administración integral con autenticación JWT, gestión de catálogos maestros y visualizador de evidencias con lightbox.
+    \item Base de datos PostgreSQL 16+ con 8 tablas normalizadas en 3FN y migraciones versionadas.
+    \item Exportador analítico de reportes en formato XLSX multi-hoja.
+\end{itemize}
 
-El estudio de estos dispositivos despierta un gran interés debido a su versatilidad y capacidad de maniobra, lo que les permite llevar a cabo una amplia gama de tareas en diversas aplicaciones, tales como el uso civil, militar y aeroespacial \cite{nawaz2019applications, shakhatreh2019unmanned, xiaoning2020analysis}. En la figura \ref{fig1_aplicacion_UAV}, se presenta una clasificación detallada de las aplicaciones más importantes de los UAVs.
-
-\section{Limitación}
-El estudio de estos dispositivos despierta un gran interés debido a su versatilidad y capacidad de maniobra, lo que les permite llevar a cabo una amplia gama de tareas en diversas aplicaciones, tales como el uso civil, militar y aeroespacial \cite{nawaz2019applications, shakhatreh2019unmanned, xiaoning2020analysis}. En la figura \ref{fig1_aplicacion_UAV}, se presenta una clasificación detallada de las aplicaciones más importantes de los UAVs.
-
-\section{Problemática}
-El estudio de estos dispositivos despierta un gran interés debido a su versatilidad y capacidad de maniobra, lo que les permite llevar a cabo una amplia gama de tareas en diversas aplicaciones, tales como el uso civil, militar y aeroespacial \cite{nawaz2019applications, shakhatreh2019unmanned, xiaoning2020analysis}. En la figura \ref{fig1_aplicacion_UAV}, se presenta una clasificación detallada de las aplicaciones más importantes de los UAVs.
-
-\section{Justificación}
-
-El estudio de estos dispositivos despierta un gran interés debido a su versatilidad y capacidad de maniobra, lo que les permite llevar a cabo una amplia gama de tareas en diversas aplicaciones, tales como el uso civil, militar y aeroespacial \cite{nawaz2019applications, shakhatreh2019unmanned, xiaoning2020analysis}. En la figura \ref{fig1_aplicacion_UAV}, se presenta una clasificación detallada de las aplicaciones más importantes de los UAVs.
+\section{Limitaciones}
+\begin{itemize}
+    \item Se requiere conectividad de red local o internet hacia el servidor centralizado de Express y la base de datos PostgreSQL.
+    \item Los dispositivos clientes deben conceder permisos de acceso al periférico de cámara web a través del protocolo seguro HTTPS o entorno localhost.
+\end{itemize}

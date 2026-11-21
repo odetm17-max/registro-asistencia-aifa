@@ -59,9 +59,6 @@
 \newenvironment{_abstract1}
   {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Abstract1\end{center}}
   {\vspace*{\stretch{2}}}
-% \makeatletter
-
-% \makeatother
 
 \begin{document}
 
@@ -82,17 +79,17 @@
 \textbf{\LARGE{UNIVERSIDAD POLIT\'{E}CNICA }}\\
 \vspace*{0.5cm}
 \textbf{\LARGE{DE TEXCOCO}} \\
-\vspace*{2.0cm}
-\large{\textbf{NOMBRE DEL PROYECTO INTEGRADOR}\\
-
+\vspace*{1.5cm}
+\large{\textbf{SISTEMA WEB DE REGISTRO Y CONTROL DE ASISTENCIA AIFA}} \\
 \vspace*{0.5cm}
+\textbf{\large{PROYECTO INTEGRADOR}} \\
 
 \vspace*{0.5cm}
 
 \vspace*{1.0cm}
 \textbf{P R E S E N T A:} \\
 \vspace*{0.5cm}
-\textbf{AUTOR(es)} \\
+\textbf{AUTOR(ES):} \\
 
 \textbf{}\\
 \vspace*{1.0cm}
@@ -100,7 +97,7 @@
 \vspace*{0.5cm}
 
 \vspace*{1.5cm}
-TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2025 \\
+TEXCOCO, EDO. MÉX. \hspace{3cm} 2026 \\
 \end{center}
 \end{minipage}
 \end{titlepage}
@@ -113,31 +110,20 @@ TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2025 \\
 \input{capitulos/_resumen2}\addcontentsline{toc}{chapter}{Abstract}
 \newpage 
 
+\tableofcontents
+\newpage
+\listoffigures
+\newpage
+\listoftables    
+\newpage
 
-%\begin{spacing}{1.5}
-    \tableofcontents
-    \newpage
-    \listoffigures
-    \newpage
-    \listoftables    
-    \newpage
-    %\input{acronimos.tex}
-%\end{spacing}
-
-
-\pagenumbering{arabic} \setcounter{page}{1} % Números arábigos para el contenido principal
-
+\pagenumbering{arabic} \setcounter{page}{1}
 
 \include{capitulos/capitulo1}
 \include{capitulos/capitulo2}
 \include{capitulos/capitulo3}
 \include{capitulos/capitulo4}
 
-
-%\bibliographystyle{IEEEtran}
-%\addcontentsline{toc}{chapter}{Referencias}
-
 \printbibliography[title = {Referencias}]
 
 \end{document}
-

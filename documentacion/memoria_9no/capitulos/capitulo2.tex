@@ -1,67 +1,65 @@
-\chapter{Marco Teórico.}
+\chapter{Marco Teórico y Tecnológico}
 
-En el desarrollo de sistemas de control para vehículos aéreos no tripulados (UAVs), los Vehículos de Despegue y Aterrizaje Vertical (VTOL, por sus siglas en inglés) y sus variantes Planas (PVTOL) han captado una atención significativa debido a sus aplicaciones en diversas áreas como la vigilancia \cite{johnson1997arti}, entrega de paquetes \cite{9129495} y exploración \cite{5278262}. Este capítulo aborda los principios teóricos que respaldan el diseño y control de estos vehículos, incluyendo modelos matemáticos y técnicas avanzadas de control.
-En primer lugar, se describen los enfoques de modelado matemático utilizados para representar el comportamiento dinámico de los VTOL y PVTOL. Estos modelos son esenciales para comprender y predecir las respuestas del sistema ante diferentes estímulos. Particularmente, se emplea el formalismo de Euler-Lagrange, un método robusto y ampliamente aceptado en la dinámica de sistemas mecánicos.
+\section{Patrón Arquitectónico del Sistema}
+El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado, empleando una Interfaz de Programación de Aplicaciones (API REST) como canal exclusivo de comunicación. Este diseño garantiza una separación rigurosa de responsabilidades:
+\begin{itemize}
+    \item \textbf{Capa de Presentación (Frontend):} Construida con React 19 y TypeScript, consume los servicios expuestos por el backend mediante peticiones HTTP asíncronas sobre formato JSON y gestiona la interacción periférica con la cámara web.
+    \item \textbf{Capa de Negocio y Servicios (Backend):} Basada en Node.js y Express 5, asume la autoridad exclusiva sobre el reloj del sistema, las validaciones de negocio, la seguridad, la evaluación de retardos y la orquestación transaccional.
+    \item \textbf{Capa de Persistencia (Base de Datos):} Implementada en PostgreSQL 16+ y gestionada mediante Prisma ORM 6, preservando la integridad referencial y las restricciones de unicidad.
+\end{itemize}
 
-\section{Sección}
+\section{Modelo Relacional y Normalización (3FN)}
+A diferencia de sistemas preliminares con tablas planas o desnormalizadas, la arquitectura de datos versión 2.0 adopta las tres formas normales de Codd:
+\begin{enumerate}
+    \item \textbf{Primera Forma Normal (1FN):} Todos los atributos son atómicos y no existen grupos repetitivos. Cada campo contiene un valor indivisible (por ejemplo, separación de fecha y hora, y eliminación de cadenas compuestas).
+    \item \textbf{Segunda Forma Normal (2FN):} Cumpliendo 1FN, todos los atributos que no forman parte de la clave primaria dependen de manera funcional completa de dicha clave, eliminando dependencias parciales.
+    \item \textbf{Tercera Forma Normal (3FN):} Cumpliendo 2FN, no existen dependencias funcionales transitivas entre atributos no clave. La información repetitiva (sedes, áreas y turnos) se desacopla en catálogos maestros independientes (\texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos}) vinculados a la entidad \texttt{empleados} mediante claves foráneas (\texttt{FOREIGN KEY}).
+\end{enumerate}
 
-La capacidad de despegue y aterrizaje vertical (VTOL) es muy apreciada en los vehículos aéreos no tripulados (UAV) y tripulados (MAV), siempre que se alcance un rendimiento de vuelo comparable. La tecnología VTOL no solo resulta muy adecuada para los UAV debido a los requisitos de misión y la necesidad de ocultación, sino que también es de gran importancia para los MAV, tanto en aplicaciones militares como civiles, debido a las ventajas que ofrece, como una menor o incluso nula dependencia de aeropuertos o campos de aviación.
+Esta normalización garantiza cero redundancia, consistencia en actualizaciones y optimización en índices de búsqueda para reportería masiva.
 
-\section{Sección 2}
+\section{Tecnologías de la Capa de Datos}
 
-El modelo PVTOL (Plataforma Vertical Despegue y Aterrizaje) describe el movimiento vertical de un objeto en un plano, caracterizado por tres grados de libertad $(x, y, \phi)$ que corresponden a la posición y la orientación del objeto en dicho plano. Este sistema incluye dos propulsores independientes que generan fuerzas y momentos en la máquina voladora, como se muestra en la figura \ref{fig1:PVTOL}. Es importante destacar que el PVTOL es un sistema subactuado, ya que aunque tiene tres grados de libertad, solo cuenta con dos entradas para su control. Debido a esta característica, el PVTOL constituye un desafío significativo en el ámbito del control no lineal \cite{lin1999robust}.
+\subsection{PostgreSQL 16+}
+PostgreSQL es un sistema gestor de bases de datos relacional y orientado a objetos de clase empresarial. Sus características técnicas aplicadas al proyecto incluyen:
+\begin{itemize}
+    \item Soporte nativo para tipos estructurados modernos: \texttt{UUID} para identificadores globales unívocos, tipos enumerados (\texttt{ENUM}) para estados cerrados (\texttt{ACTIVO}, \texttt{INACTIVO}, tipos de asistencia), y tipos nativos \texttt{DATE}, \texttt{TIME} y \texttt{TIMESTAMPTZ} para control cronométrico sin desfasamientos.
+    \item Soporte para documentos semiestructurados \texttt{JSONB} en campos de detalle de errores de importación y cargas útiles de auditoría.
+    \item Índices compuestos y restricciones únicas (\texttt{UNIQUE}) para evitar condiciones de carrera en marcajes concurrentes.
+\end{itemize}
 
+\subsection{Prisma ORM 6}
+Prisma funge como puente entre el tipado estático de TypeScript y el motor PostgreSQL. A través de su cliente generado en tiempo de compilación:
+\begin{itemize}
+    \item Asegura seguridad de tipos (\textit{Type-Safety}) de extremo a extremo en todas las consultas.
+    \item Provee control de migraciones versionadas y reproducibles (\texttt{prisma migrate}).
+    \item Ejecuta transacciones atómicas seguras (\texttt{prisma.\$transaction}), garantizando que si falla la escritura del archivo fotográfico, se revierta el registro en la base de datos (\texttt{ROLLBACK}).
+\end{itemize}
 
+\section{Tecnologías de la Capa de Negocio}
 
-\
+\subsection{Node.js y Express 5}
+Node.js ofrece el entorno de ejecución basado en el motor V8 de Google con arquitectura asíncrona no bloqueante dirigida por eventos. Express 5 actúa como enrutador y framework middleware para:
+\begin{itemize}
+    \item Filtrado y validación de cabeceras de autorización.
+    \item Recepción y almacenamiento de imágenes mediante \texttt{multer}.
+    \item Gobernanza horaria centralizada bajo el estándar de zona horaria oficial \texttt{America/Mexico\_City}, evitando que el reloj manipulado de un dispositivo cliente altere la hora de marcaje.
+\end{itemize}
 
-\section{Modelos matemáticos.}
+\section{Tecnologías de la Capa de Presentación}
 
-Para entender los sistemas, es esencial desarrollar modelos matemáticos que los representen con exactitud. Un modelo de un sistema se describe como una representación de sus características relevantes, y el proceso de abstracción necesario para crear esta representación se conoce como modelado. El modelo es una versión simplificada de una realidad compleja; el término \say{modelar}se refiere a crear una descripción que capture de manera precisa un sistema y sus actividades. Los modelos científicos se desarrollan para realizar inferencias sobre ciertos aspectos de sistemas reales previamente observados. Este proceso de creación y utilización de un modelo se ilustra en la figura \ref{fig: tipos de modelo} a).\cite{riachy2010vers} Estos modelos se pueden clasificar de acuerdo al conocimiento previo sobre el proceso ilustrados en la figura \ref{fig: tipos de modelo} b).
+\subsection{React 19 y Vite}
+React 19 proporciona el modelo declarativo basado en componentes reactivos y ganchos (\textit{hooks}). Vite ofrece un servidor de desarrollo ultra-rápido basado en ESM y empaquetado optimizado mediante Rollup para entornos productivos.
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/esquema_modelado.png}
-    \caption{Sistema de modelado.}
-    \label{fig: tipos de modelo}
-\end{figure}
+\subsection{TypeScript y Tailwind CSS}
+TypeScript añade tipado estático riguroso a toda la base de código. Por su parte, Tailwind CSS implementa un diseño basado en clases de utilidad (\textit{utility-first}) que optimiza el rendimiento y proporciona una experiencia de usuario ergonómica, limpia y adaptada a terminales fijas o móviles de marcaje.
 
-Otra forma de modelar un sistema es mediante modelos matemáticos, los cuales replican las relaciones de entrada(s) - salida(s) utilizando expresiones matemáticas. Cuando existe una relación lineal entre la entrada y la salida, el modelo matemático se expresa como:
-\begin{equation}
-     y(t) = u(t)k_{p}
-     \label{eq_modelo}
-\end{equation}
+\section{Captura Multimedia con WebRTC y Canvas API}
+La captura en tiempo real prescinde de plugins propietarios o dependencias nativas al utilizar el estándar web abierto \texttt{navigator.mediaDevices.getUserMedia}. La transmisión del flujo de vídeo se proyecta en un componente \texttt{<video>} y se rasteriza en un lienzo virtual \texttt{<canvas>} para exportar fotogramas comprimidos en formato JPEG, asegurando fidelidad visual con un peso inferior a 2 MB por captura.
 
-Donde $y(t)$ es la salida, $u(t)$ es la entrada del sistema, y $k_{p}$ es la constante de proporcionalidad. No obstante, la ecuación (\ref{eq_modelo}) implica que cualquier cambio en la entrada se reflejará instantáneamente en la salida, lo cual no es cierto en sistemas reales, ya que la salida requiere tiempo para ajustarse. Esta relación se cumple únicamente cuando se ha alcanzado un tiempo suficiente para estabilizarse, conocido como la condición de estado estable, y puede representarse como:\\
-\textit{El Valor en estado estable de $u(t)$ = $y(t)$ por el Valor en estado estable de $k_{p}$}
-\begin{equation}
-    k_{p} = \frac{y(t)}{u(t)}
-\end{equation}
-
-Donde $k_{p}$ se refiere a la ganancia del sistema o función de transferencia. Así, una función de transferencia se define como la relación entre la salida en estado estable y la entrada en estado estable de un sistema.
-
- 
-\subsection{Formalismo de Euler-Lagrange.}
-
-La formulación Lagrangiana proporciona una forma de modelar la dinámica de un robot al analizar el balance de energía. En este enfoque, el robot se conceptualiza como una entidad cerrada, y las ecuaciones derivadas se centran únicamente en la energía almacenada, representada a través de las energías cinética y potencial. Para un robot dado, los resultados obtenidos mediante esta formulación son idénticos a los obtenidos mediante la formulación de Newton-Euler.
-El Lagrangiano es una función escalar definida como la diferencia entre las energías cinética y potencial de un sistema mecánico, en función de las llamadas coordenadas generalizadas \cite{torres2002robots}. En la figura \ref{fig 2_2: Esquema de Euler_lagrange} se desarrolla en detalle la formulación Lagrangiana.
-
-
-\begin{equation}
-J_{i}=
-    \begin{bmatrix}
-        \lambda_{i} & 1           & 0      &...  & 0  \\
-        0           & \lambda_{i} & 1      & ...& 0 \\
-        \vdots      & \vdots      & \ddots & \ddots & \vdots \\
-             0   &    0    &  ... & \lambda_{i} & 1   \\
-           0 &   0   &  ...       &  0   & \lambda_{i} \\
-    \end{bmatrix}_{m \times m}
-\end{equation}
-
-Donde $J_{i}$ es el bloque de Jordan asociado al eigenvalor $\lambda_{i}$  en $A$ y $m$ es el orden del bloque de Jordan. Esta representación es útil porque simplifica el análisis de la dinámica de sistemas lineales, especialmente cuando $A$ no es diagonalizable. La solución del sistema en términos de la forma de Jordan es:
-
-\begin{equation}
-     exp(at) = P exp(Jt) P^{-1} = \sum_{i=1}^{r}\sum_{k=1}^{m_{i}}t^{k-1}exp(\lambda_{i}t)R_{ik}
-\end{equation}
-
-Donde $m_{i}$ es el orden del bloque de  Jordan asociado al eigenvalor $A$. El siguiente teorema caracteriza las propiedades de estabilidad del origen.
+\section{Seguridad y Control de Acceso Basado en Roles (RBAC)}
+El sistema implementa dos mecanismos complementarios:
+\begin{itemize}
+    \item \textbf{Criptografía y Autenticación con Bcrypt y JWT:} Las contraseñas administrativas nunca se almacenan en texto plano; se utiliza la función criptográfica unidireccional Bcrypt con salting dinámico. La sesión administrativa emite tokens JWT cifrados con clave secreta aleatoria de alta entropía.
+    \item \textbf{Bitácora Forense de Auditoría:} Toda acción crítica (cambios de estado de personal, depuración de fotografías y modificaciones de turnos) se escribe en la tabla inmutable \texttt{auditoria\_logs} con estampa temporal, dirección IP y detalle JSON.
+\end{itemize}

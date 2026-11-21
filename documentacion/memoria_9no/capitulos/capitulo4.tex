@@ -1,4 +1,48 @@
-\chapter{Resultados}
-Resultados
+\chapter{Resultados y Conclusiones}
 
-Funcionalidades del sistema..
+\section{Evaluación del Producto Mínimo Viable (MVP)}
+La puesta en marcha y validación funcional del \textbf{Sistema Web de Registro de Asistencia AIFA (Versión 2.0)} arrojó resultados altamente satisfactorios durante las pruebas de integración en laboratorio y simulación operativa:
+
+\subsection{Pruebas de la Secuencia Diaria y Concurrencia}
+Se ejecutaron matrices de prueba unitarias y de integración para validar la regla \texttt{RN-02}:
+\begin{itemize}
+    \item \textbf{Imposibilidad de saltos de secuencia:} Al intentar registrar una \texttt{SALIDA\_A\_COMIDA} sin haber registrado previamente la \texttt{ENTRADA}, la API REST devolvió un código HTTP 400 (\textit{Bad Request}), impidiendo la transacción.
+    \item \textbf{Neutralización de doble clic:} Intentos simultáneos de registro para un mismo empleado en un mismo milisegundo fueron contenidos exitosamente gracias a la restricción única compuesta \texttt{UNIQUE (numero\_empleado, fecha, tipo\_asistencia)} a nivel de base de datos.
+    \item \textbf{Cierre automático:} Al consolidarse el evento \texttt{SALIDA}, la interfaz cambió automáticamente al estado \texttt{Jornada Completada}, bloqueando intentos subsecuentes en la misma jornada.
+\end{itemize}
+
+\subsection{Validación del Algoritmo de Puntualidad y Turnos}
+Se evaluaron empleados adscritos a turnos con tolerancia de 10 y 15 minutos:
+\begin{itemize}
+    \item Marcajes efectuados dentro del margen de tolerancia asignaron correctamente el estatus \texttt{A\_TIEMPO}.
+    \item Marcajes registrados un minuto posterior a la tolerancia fueron dictaminados de manera inmediata como \texttt{RETARDO}, reflejándose automáticamente en el dashboard del Administrador.
+\end{itemize}
+
+\subsection{Fidelidad Multimedia y Transaccionalidad Atómica}
+La captura de imágenes mediante la API WebRTC/MediaDevices demostró un comportamiento ágil y confiable:
+\begin{itemize}
+    \item El botón de guardado permaneció deshabilitado hasta obtener una captura fotográfica nítida y confirmada por el usuario.
+    \item En pruebas de estrés simulando caídas de disco durante la subida, la transacción atómica con Prisma ORM ejecutó el \texttt{ROLLBACK} completo, evitando inconsistencias o registros huérfanos sin fotografía asociada.
+\end{itemize}
+
+\subsection{Carga Masiva y Reportería en Excel Multi-Hoja}
+\begin{itemize}
+    \item El procesador de nóminas en Excel leyó archivos de empleados identificando automáticamente nuevas sedes y áreas e insertándolas en los catálogos maestros sin abortar el lote.
+    \item El módulo de exportación generó archivos estructurados con hojas de cálculo independientes por cada día calendario del mes consultado, registrando los fines de semana y días inhábiles con la leyenda oficial \say{Sin registros encontrados}.
+\end{itemize}
+
+\section{Conclusiones del Proyecto Integrador}
+El desarrollo del Sistema Web de Registro de Asistencia AIFA representa una solución integral de ingeniería que cumple cabalmente con los estándares de diseño, arquitectura y seguridad exigidos para proyectos de noveno cuatrimestre:
+\begin{enumerate}
+    \item \textbf{Normalización y Calidad de Datos:} La migración a un modelo normalizado en Tercera Forma Normal (3FN) con 8 entidades elimina inconsistencias, facilita la auditoría y optimiza los tiempos de respuesta.
+    \item \textbf{Seguridad y Fiabilidad:} La combinación de una secuencia inmutable gobernada por el servidor, la evaluación de retardos y la fotoverificación en tiempo real neutraliza de raíz la suplantación de identidad y el desfase de horarios.
+    \item \textbf{Eficiencia Administrativa:} La integración de dashboards con métricas en vivo y la exportación automatizada multi-hoja reduce significativamente las horas de captura manual requeridas por el área de Recursos Humanos.
+\end{enumerate}
+
+\section{Líneas de Trabajo Futuro}
+Para etapas evolutivas posteriores del sistema se proponen las siguientes directrices:
+\begin{itemize}
+    \item Integración de modelos biométricos embebidos basados en redes neuronales convolucionales para reconocimiento facial pasivo directo en el navegador.
+    \item Módulo de justificaciones y permisos laborales con firma electrónica avanzada.
+    \item Implementación de notificaciones automáticas a supervisores vía mensajería instantánea o correo electrónico ante ausencias consecutivas o acumulación de retardos.
+\end{itemize}

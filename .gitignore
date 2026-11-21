@@ -47,6 +47,7 @@ pnpm-debug.log*
 *.out
 *.run.xml
 *.synctex.gz
+*.synctex*
 *.toc
 
 =======
