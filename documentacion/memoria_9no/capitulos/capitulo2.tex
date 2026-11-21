@@ -9,6 +9,13 @@ El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacopl
     \item \textbf{Capa de Persistencia (Base de Datos):} Implementada en PostgreSQL 16+ y gestionada mediante Prisma ORM 6, preservando la integridad referencial y las restricciones de unicidad.
 \end{itemize}
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{imagenes/05-bloques-arquitectura.png}
+    \caption{Diagrama de bloques de la arquitectura desacoplada del sistema.}
+    \label{fig:arquitectura_bloques_9no}
+\end{figure}
+
 \section{Modelo Relacional y Normalización (3FN)}
 A diferencia de sistemas preliminares con tablas planas o desnormalizadas, la arquitectura de datos versión 2.0 adopta las tres formas normales de Codd:
 \begin{enumerate}

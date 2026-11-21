@@ -25,6 +25,13 @@ El sistema clasifica el acceso en dos roles bien delimitados:
 \label{tab:roles}
 \end{table}
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{imagenes/01-casos-de-uso.png}
+    \caption{Diagrama de casos de uso del Kiosco y del Panel Administrativo.}
+    \label{fig:casos_uso_6to}
+\end{figure}
+
 \section{Estructura de Datos Requerida}
 La arquitectura de datos relacional se implementó en PostgreSQL a través de Prisma ORM 6 bajo los siguientes modelos principales:
 
@@ -55,6 +62,13 @@ La arquitectura de datos relacional se implementó en PostgreSQL a través de Pr
     \item \textbf{Ruta / Referencia:} Nombre y ubicación del archivo en el servidor.
     \item \textbf{Fecha de Captura:} Marca temporal de subida.
 \end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/02-entidad-relacion.png}
+    \caption{Diagrama Entidad-Relación de la base de datos.}
+    \label{fig:er_6to}
+\end{figure}
 
 \section{Reglas de Negocio Implementadas}
 
@@ -93,8 +107,21 @@ La arquitectura de datos relacional se implementó en PostgreSQL a través de Pr
     \item \textbf{RN-04.4 (Días sin actividad):} Las fechas sin registros se incluyen automáticamente con la leyenda \say{Sin registros encontrados}.
 \end{itemize}
 
-\section{Estados del Sistema}
-La interfaz de usuario transita a través de una máquina de estados finitos que gobierna las interacciones:
+\section{Flujos y Estados del Sistema}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\textwidth]{imagenes/04-1-flujo-kiosco.png}
+    \caption{Diagrama de flujo de registro en la Terminal de Kiosco.}
+    \label{fig:flujo_kiosco_6to}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\textwidth]{imagenes/04-2-flujo-admin.png}
+    \caption{Diagrama de flujo del módulo administrativo.}
+    \label{fig:flujo_admin_6to}
+\end{figure}
 
 \begin{table}[H]
 \centering

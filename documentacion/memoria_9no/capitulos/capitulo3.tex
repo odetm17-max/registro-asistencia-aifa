@@ -25,6 +25,13 @@ El sistema implementa dos contextos de acceso mutuamente excluyentes para blinda
 \label{tab:rbac}
 \end{table}
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{imagenes/01-casos-de-uso.png}
+    \caption{Diagrama de casos de uso y matriz de actores del sistema.}
+    \label{fig:casos_uso_9no}
+\end{figure}
+
 \section{Estructura de Datos Normalizada (PostgreSQL / 3FN)}
 El esquema relacional se compone de **8 tablas** organizadas en tres capas arquitectónicas:
 
@@ -48,6 +55,20 @@ El esquema relacional se compone de **8 tablas** organizadas en tres capas arqui
     \item \textbf{\texttt{cargas\_masivas}:} \texttt{id} (PK, UUID), \texttt{administrador\_id} (FK a \texttt{administradores}), \texttt{nombre\_archivo}, \texttt{total\_filas}, \texttt{insertados}, \texttt{actualizados}, \texttt{fallidos}, \texttt{detalle\_errores} (JSONB), \texttt{fecha\_carga}.
     \item \textbf{\texttt{auditoria\_logs}:} \texttt{id} (PK, UUID), \texttt{administrador\_id} (FK a \texttt{administradores}), \texttt{accion}, \texttt{entidad\_afectada}, \texttt{referencia\_id}, \texttt{detalle} (JSONB), \texttt{ip\_origen}, \texttt{timestamp}.
 \end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/02-entidad-relacion.png}
+    \caption{Diagrama Entidad-Relación de la base de datos (PostgreSQL 3FN).}
+    \label{fig:er_9no}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{imagenes/03-uml-clases.png}
+    \caption{Diagrama de clases y modelos de datos del sistema.}
+    \label{fig:uml_clases_9no}
+\end{figure}
 
 \section{Reglas de Negocio Implementadas}
 
@@ -99,7 +120,23 @@ El esquema relacional se compone de **8 tablas** organizadas en tres capas arqui
     \item \textbf{RN-05.2:} Registro inmutable en bitácora (\textit{append-only}) de cualquier acción administrativa crítica con IP y metadatos JSONB.
 \end{itemize}
 
-\section{Tabla de Estados Operativos del Sistema}
+\section{Flujos y Estados del Sistema}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\textwidth]{imagenes/04-1-flujo-kiosco.png}
+    \caption{Diagrama de flujo operativo de la Terminal de Kiosco.}
+    \label{fig:flujo_kiosco_9no}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\textwidth]{imagenes/04-2-flujo-admin.png}
+    \caption{Diagrama de flujo operativo del Panel de Administración.}
+    \label{fig:flujo_admin_9no}
+\end{figure}
+
+\subsection{Tabla de Estados Operativos del Sistema}
 
 \begin{table}[H]
 \centering
