@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   addAttendanceRecord,
   evaluatePunctuality,
   getDailyLogs,
   getEmployees,
   getNextEventType,
+  syncActiveEmployeesFromBackend,
+  syncDailyLogsFromBackend,
 } from '../../services/mockStorageService';
 import type { Employee, EventType } from '../../types';
 import { useServerClock } from '../../hooks/useServerClock';
@@ -15,12 +17,30 @@ import { ShiftCompletedView } from './ShiftCompletedView';
 
 export function KioskPage() {
   const clock = useServerClock();
-  const [employees] = useState(getEmployees);
+  const [employees, setEmployees] = useState(getEmployees);
   const [stage, setStage] = useState<'camera' | 'completed'>('camera');
   const [capturedEmployee, setCapturedEmployee] = useState<Employee | null>(null);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [captureMissed, setCaptureMissed] = useState(false);
   const [logsVersion, setLogsVersion] = useState(0);
+
+  // Sincronizar empleados activos del servidor al montar el kiosco
+  useEffect(() => {
+    void syncActiveEmployeesFromBackend().then((active) => {
+      if (active && active.length > 0) {
+        setEmployees(getEmployees());
+      }
+    });
+  }, []);
+
+  // Al seleccionar un empleado, consultar sus eventos reales del servidor para el día de hoy
+  useEffect(() => {
+    if (capturedEmployee) {
+      void syncDailyLogsFromBackend(capturedEmployee.employeeNumber).then(() => {
+        setLogsVersion((v) => v + 1);
+      });
+    }
+  }, [capturedEmployee]);
 
   const dailyLogs = useMemo(
     () =>
@@ -50,13 +70,13 @@ export function KioskPage() {
     setCaptureMissed(false);
   };
 
-  const handleSave = (photoUrl: string, eventType: EventType) => {
+  const handleSave = async (photoUrl: string, eventType: EventType) => {
     if (!capturedEmployee || capturedEmployee.status !== 'ACTIVO' || captureMissed) {
       return;
     }
 
     const punctuality = evaluatePunctuality(eventType, clock.timeStr);
-    addAttendanceRecord({
+    await addAttendanceRecord({
       id: createRecordId(clock.dateStr, clock.timeStr),
       employeeNumber: capturedEmployee.employeeNumber,
       employeeName: capturedEmployee.fullName,

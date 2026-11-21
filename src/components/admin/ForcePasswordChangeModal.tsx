@@ -23,10 +23,10 @@ export function ForcePasswordChangeModal({
   const matches = newPassword.length > 0 && newPassword === confirmPassword;
   const canSubmit = validation.isValid && matches;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
-    updateAdminPassword(newPassword);
+    await updateAdminPassword(newPassword);
     onComplete();
   };
 

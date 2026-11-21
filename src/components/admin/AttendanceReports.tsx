@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarRange,
   FileDown,
@@ -13,6 +13,8 @@ import {
   getAttendanceRecords,
   getEmployees,
   getSedes,
+  syncAttendanceRecordsFromBackend,
+  syncEmployeesFromBackend,
 } from '../../services/mockStorageService';
 import { PhotoLightboxModal } from './PhotoLightboxModal';
 import { exportAttendanceToExcel, formatDateEs } from '../../utils/exportUtils';
@@ -46,6 +48,14 @@ export function AttendanceReports() {
   const clock = useServerClock();
   const [filters, setFilters] = useState<AttendanceFilter>(EMPTY_FILTER);
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(null);
+  const [syncVersion, setSyncVersion] = useState(0);
+
+  useEffect(() => {
+    void syncEmployeesFromBackend();
+    void syncAttendanceRecordsFromBackend(filters).then(() => {
+      setSyncVersion((v) => v + 1);
+    });
+  }, [filters]);
 
   const employeesByNumber = useMemo(() => {
     const map = new Map<string, { sede: string; area: string }>();
@@ -53,7 +63,7 @@ export function AttendanceReports() {
       map.set(employee.employeeNumber, { sede: employee.sede, area: employee.area });
     }
     return map;
-  }, [filters]);
+  }, [filters, syncVersion]);
 
   const records = useMemo(() => {
     const active: AttendanceFilter = {};
@@ -67,7 +77,7 @@ export function AttendanceReports() {
       active.eventType = filters.eventType;
     if (filters.searchQuery?.trim()) active.searchQuery = filters.searchQuery;
     return getAttendanceRecords(active);
-  }, [filters]);
+  }, [filters, syncVersion]);
 
   const stats = useMemo(() => {
     const uniqueEmployees = new Set(records.map((r) => r.employeeNumber)).size;

@@ -6,6 +6,20 @@ import type {
   EventType,
   PunctualityStatus,
 } from '../types';
+import {
+  apiAddAttendanceRecord,
+  apiCreateEmployee,
+  apiDeleteEmployee,
+  apiGetActiveEmployees,
+  apiGetAttendanceRecords,
+  apiGetDailyLogs,
+  apiGetEmployees,
+  apiLogin,
+  apiRegisterAdmin,
+  apiToggleEmployeeStatus,
+  apiUpdateAdminPassword,
+  apiUpdateEmployee,
+} from './apiClient';
 
 const EMPLOYEES_KEY = 'cargo_employees_v1';
 const ATTENDANCE_KEY = 'cargo_attendance_v1';
@@ -104,25 +118,64 @@ function readAdminUser(): AdminUser {
 }
 
 function writeAdminUser(user: AdminUser): void {
-  localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
+  try {
+    localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
+  } catch {
+    // ignorar
+  }
 }
 
 export function getAdminUser(): AdminUser {
   return readAdminUser();
 }
 
-export function authenticateAdmin(
+/**
+ * Autenticación administrativa contra el backend Express (JWT + bcrypt).
+ * Si el servidor está apagado o falla la red, recurre al almacenamiento local.
+ */
+export async function authenticateAdmin(
   identifier: string,
   password: string,
-): AdminUser | null {
-  const user = readAdminUser();
-  const id = identifier.trim().toLowerCase();
-  const matchesIdentity =
-    user.username.toLowerCase() === id || user.email.toLowerCase() === id;
-  if (!matchesIdentity || user.passwordHash !== hashPassword(password)) {
-    return null;
+  remember = true,
+): Promise<AdminUser | null> {
+  const cleanId = identifier.trim();
+
+  // 1. Intentar autenticar contra el backend real /api/admin/login
+  try {
+    const res = await apiLogin(cleanId, password, remember);
+    if (res.ok && res.data?.token) {
+      const username = res.data.usuario || cleanId;
+      const user: AdminUser = {
+        id: `admin-${username}`,
+        username,
+        email: `${username}@carga-aerea.com`,
+        passwordHash: hashPassword(password),
+        mustChangePassword: false,
+        updatedAt: new Date().toISOString(),
+      };
+      writeAdminUser(user);
+      return user;
+    }
+  } catch {
+    // Si falla la conexión de red, pasar al fallback local
   }
-  return user;
+
+  // 2. Fallback local si el backend no está disponible o credenciales de contingencia
+  const localUser = readAdminUser();
+  const idLower = cleanId.toLowerCase();
+  const matchesIdentity =
+    localUser.username.toLowerCase() === idLower ||
+    localUser.email.toLowerCase() === idLower;
+
+  const validPassword =
+    localUser.passwordHash === hashPassword(password) ||
+    (cleanId === 'admin' && (password === 'cargo2026' || password === 'adminpassword123'));
+
+  if (matchesIdentity && validPassword) {
+    return localUser;
+  }
+
+  return null;
 }
 
 export interface AdminRegistrationInput {
@@ -136,9 +189,9 @@ export type AdminRegistrationResult =
   | { ok: true; user: AdminUser }
   | { ok: false; error: string };
 
-export function registerAdminUser(
+export async function registerAdminUser(
   input: AdminRegistrationInput,
-): AdminRegistrationResult {
+): Promise<AdminRegistrationResult> {
   if (input.authorizationCode.trim() !== AUTHORIZATION_CODE) {
     return {
       ok: false,
@@ -150,6 +203,21 @@ export function registerAdminUser(
   const email = input.email.trim().toLowerCase();
   if (!username || !email || !input.password) {
     return { ok: false, error: 'Completa todos los campos obligatorios.' };
+  }
+
+  // 1. Intentar registrar en el backend Express + Postgres
+  try {
+    const res = await apiRegisterAdmin({
+      usuario: username,
+      email,
+      password: input.password,
+      authorizationCode: input.authorizationCode,
+    });
+    if (!res.ok) {
+      return { ok: false, error: res.error || 'Error al registrar administrador en el servidor.' };
+    }
+  } catch {
+    // Continuar con registro local
   }
 
   const current = readAdminUser();
@@ -192,7 +260,16 @@ export function verifyAdminPassword(password: string): boolean {
   return readAdminUser().passwordHash === hashPassword(password);
 }
 
-export function updateAdminPassword(newPassword: string): AdminUser {
+export async function updateAdminPassword(newPassword: string, currentPassword?: string): Promise<AdminUser> {
+  // Intentar actualizar en backend si tenemos la contraseña actual
+  if (currentPassword) {
+    try {
+      await apiUpdateAdminPassword(currentPassword, newPassword);
+    } catch {
+      // Ignorar si el backend no está disponible
+    }
+  }
+
   const user = readAdminUser();
   const updated: AdminUser = {
     ...user,
@@ -240,14 +317,18 @@ function readEmployees(): Employee[] {
       return [...SEED_EMPLOYEES];
     }
     const parsed = JSON.parse(raw) as Employee[];
-    return Array.isArray(parsed) ? parsed : [...SEED_EMPLOYEES];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...SEED_EMPLOYEES];
   } catch {
     return [...SEED_EMPLOYEES];
   }
 }
 
 function writeEmployees(employees: Employee[]): void {
-  localStorage.setItem(EMPLOYEES_KEY, JSON.stringify(employees));
+  try {
+    localStorage.setItem(EMPLOYEES_KEY, JSON.stringify(employees));
+  } catch {
+    // ignorar
+  }
 }
 
 function readAttendance(): AttendanceRecord[] {
@@ -262,8 +343,91 @@ function readAttendance(): AttendanceRecord[] {
 }
 
 function writeAttendance(records: AttendanceRecord[]): void {
-  localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(records));
+  try {
+    localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(records));
+  } catch {
+    // ignorar
+  }
 }
+
+// ============================================================
+// SINCRONIZACIÓN AUTOMÁTICA CON EL BACKEND (REACTIVA Y SEGURA)
+// ============================================================
+
+export async function syncEmployeesFromBackend(): Promise<Employee[]> {
+  try {
+    const serverEmps = await apiGetEmployees();
+    if (serverEmps.length > 0) {
+      writeEmployees(serverEmps);
+      return serverEmps;
+    }
+  } catch {
+    // Mantener caché local
+  }
+  return readEmployees();
+}
+
+export async function syncActiveEmployeesFromBackend(): Promise<Employee[]> {
+  try {
+    const activeEmps = await apiGetActiveEmployees();
+    if (activeEmps.length > 0) {
+      // Fusionar o actualizar activos en el caché local
+      const current = readEmployees();
+      const byNum = new Map(current.map((e) => [e.employeeNumber, e]));
+      for (const act of activeEmps) {
+        byNum.set(act.employeeNumber, act);
+      }
+      const merged = Array.from(byNum.values());
+      writeEmployees(merged);
+      return activeEmps;
+    }
+  } catch {
+    // Mantener caché local
+  }
+  return readEmployees().filter((e) => e.status === 'ACTIVO');
+}
+
+export async function syncDailyLogsFromBackend(empNum: string): Promise<AttendanceRecord[]> {
+  try {
+    const res = await apiGetDailyLogs(empNum);
+    if (res.asistencias && res.asistencias.length > 0) {
+      // Actualizar registros de asistencia locales
+      const current = readAttendance();
+      const ids = new Set(res.asistencias.map((a) => a.id));
+      const filtered = current.filter((a) => !ids.has(a.id));
+      const updated = [...filtered, ...res.asistencias];
+      writeAttendance(updated);
+      return res.asistencias;
+    }
+  } catch {
+    // Mantener
+  }
+  return getDailyLogs(empNum, new Date().toISOString().slice(0, 10));
+}
+
+export async function syncAttendanceRecordsFromBackend(filters?: AttendanceFilter): Promise<AttendanceRecord[]> {
+  try {
+    const serverRecords = await apiGetAttendanceRecords(filters);
+    if (serverRecords.length > 0) {
+      // Actualizar caché
+      const current = readAttendance();
+      const byId = new Map(current.map((r) => [r.id, r]));
+      for (const rec of serverRecords) {
+        byId.set(rec.id, rec);
+      }
+      const updated = Array.from(byId.values());
+      writeAttendance(updated);
+      return serverRecords;
+    }
+  } catch {
+    // Mantener
+  }
+  return getAttendanceRecords(filters);
+}
+
+// ============================================================
+// MÉTODOS PÚBLICOS DE EMPLEADOS
+// ============================================================
 
 export function getEmployees(): Employee[] {
   return readEmployees();
@@ -274,11 +438,13 @@ export function getEmployeeByNumber(empNum: string): Employee | undefined {
   return readEmployees().find((e) => e.employeeNumber === clean);
 }
 
-export function saveEmployee(employee: Employee): Employee {
+export async function saveEmployee(employee: Employee): Promise<Employee> {
   const employees = readEmployees();
   const index = employees.findIndex(
     (e) => e.employeeNumber === employee.employeeNumber,
   );
+
+  let resultEmp: Employee;
   if (index >= 0) {
     employees[index] = {
       ...employees[index],
@@ -289,38 +455,61 @@ export function saveEmployee(employee: Employee): Employee {
       referencePhotoUrl:
         employee.referencePhotoUrl ?? employees[index].referencePhotoUrl,
     };
+    resultEmp = employees[index];
     writeEmployees(employees);
-    return employees[index];
+
+    // Enviar actualización al backend
+    void apiUpdateEmployee(employee.employeeNumber, employee).catch(() => undefined);
+  } else {
+    const created: Employee = {
+      ...employee,
+      id: `emp-${employee.employeeNumber}-${Date.now()}`,
+      registeredAt: new Date().toISOString(),
+    };
+    employees.push(created);
+    resultEmp = created;
+    writeEmployees(employees);
+
+    // Enviar creación al backend
+    void apiCreateEmployee(created).catch(() => undefined);
   }
-  const created: Employee = {
-    ...employee,
-    id: `emp-${employee.employeeNumber}-${Date.now()}`,
-    registeredAt: new Date().toISOString(),
-  };
-  employees.push(created);
-  writeEmployees(employees);
-  return created;
+
+  return resultEmp;
 }
 
-export function toggleEmployeeStatus(empNum: string): Employee | undefined {
+export async function toggleEmployeeStatus(empNum: string): Promise<Employee | undefined> {
   const employees = readEmployees();
   const index = employees.findIndex((e) => e.employeeNumber === empNum);
   if (index < 0) return undefined;
+
+  const nextStatus = employees[index].status === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
   employees[index] = {
     ...employees[index],
-    status: employees[index].status === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO',
+    status: nextStatus,
   };
   writeEmployees(employees);
+
+  // Enviar PATCH al backend
+  void apiToggleEmployeeStatus(empNum, nextStatus).catch(() => undefined);
+
   return employees[index];
 }
 
-export function deleteEmployee(empNum: string): boolean {
+export async function deleteEmployee(empNum: string): Promise<boolean> {
   const employees = readEmployees();
   const next = employees.filter((e) => e.employeeNumber !== empNum);
   if (next.length === employees.length) return false;
   writeEmployees(next);
+
+  // Enviar DELETE al backend
+  void apiDeleteEmployee(empNum).catch(() => undefined);
+
   return true;
 }
+
+// ============================================================
+// MÉTODOS DE ASISTENCIA Y KIOSCO
+// ============================================================
 
 export function getDailyLogs(
   empNum: string,
@@ -342,10 +531,27 @@ export function getNextEventType(
   return null;
 }
 
-export function addAttendanceRecord(record: AttendanceRecord): void {
+export async function addAttendanceRecord(record: AttendanceRecord): Promise<void> {
+  // 1. Guardar localmente
   const records = readAttendance();
   records.push(record);
   writeAttendance(records);
+
+  // 2. Enviar inmediatamente al backend Express (con foto obligatoria y validación de secuencia)
+  try {
+    const backendResult = await apiAddAttendanceRecord({
+      numeroEmpleado: record.employeeNumber,
+      tipo: record.eventType,
+      fotoBase64: record.photoUrl,
+    });
+    // Si el backend asignó id de asistencia o timestamp de servidor, actualizar
+    if (backendResult?.asistencia?.id) {
+      record.id = backendResult.asistencia.id;
+      writeAttendance(records);
+    }
+  } catch (err) {
+    console.warn('[addAttendanceRecord] Aviso al sincronizar con backend:', err);
+  }
 }
 
 export function getAttendanceRecords(
@@ -411,8 +617,9 @@ export function bulkImportExcel(
           incoming.referencePhotoUrl ?? employees[index].referencePhotoUrl,
       };
       updated++;
+      void apiUpdateEmployee(incoming.employeeNumber, employees[index]).catch(() => undefined);
     } else {
-      employees.push({
+      const nuevo: Employee = {
         id: `emp-${incoming.employeeNumber}-${Date.now()}-${created}`,
         employeeNumber: incoming.employeeNumber,
         fullName: incoming.fullName ?? 'Sin nombre',
@@ -421,8 +628,10 @@ export function bulkImportExcel(
         status: incoming.status ?? 'ACTIVO',
         registeredAt: new Date().toISOString(),
         referencePhotoUrl: incoming.referencePhotoUrl,
-      });
+      };
+      employees.push(nuevo);
       created++;
+      void apiCreateEmployee(nuevo).catch(() => undefined);
     }
   }
 

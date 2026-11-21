@@ -339,6 +339,55 @@ app.patch('/api/empleados/:numero/estado', autenticarAdmin, async (req, res) => 
   return res.status(r.status).json(r.body)
 })
 
+// GET /api/empleados-activos — lista pública de empleados activos para el Kiosco
+app.get('/api/empleados-activos', async (_req, res) => {
+  try {
+    const empleados = await prisma.empleado.findMany({
+      where: { estado: 'ACTIVO' as any },
+      orderBy: { numeroEmpleado: 'asc' },
+      select: {
+        numeroEmpleado: true,
+        nombre: true,
+        sede: true,
+        area: true,
+        estado: true,
+        fechaRegistro: true,
+      },
+    })
+    return res.json(empleados)
+  } catch (error) {
+    console.error('[GET /api/empleados-activos] error:', error)
+    return res.status(500).json({ mensaje: 'Error al listar empleados activos.' })
+  }
+})
+
+// DELETE /api/empleados/:numero — eliminación o baja lógica según historial (protegido)
+app.delete('/api/empleados/:numero', autenticarAdmin, async (req, res) => {
+  const numero = (req.params.numero || '').trim()
+  if (!numero) return res.status(400).json({ mensaje: 'Número de empleado requerido.' })
+
+  try {
+    const emp = await prisma.empleado.findUnique({ where: { numeroEmpleado: numero } })
+    if (!emp) return res.status(404).json({ mensaje: 'Empleado no encontrado.' })
+
+    const asistenciasCount = await prisma.asistencia.count({ where: { empleadoId: emp.id } })
+    if (asistenciasCount > 0) {
+      // RN-01.4 / RN-01.5: Desactivación lógica si tiene registros históricos
+      const desactivado = await prisma.empleado.update({
+        where: { numeroEmpleado: numero },
+        data: { estado: 'INACTIVO' as any },
+      })
+      return res.json({ mensaje: 'Empleado con historial: se realizó baja lógica (INACTIVO).', empleado: desactivado })
+    }
+
+    await prisma.empleado.delete({ where: { numeroEmpleado: numero } })
+    return res.json({ mensaje: 'Empleado eliminado del padrón correctamente.' })
+  } catch (error) {
+    console.error('[DELETE /api/empleados/:numero] error:', error)
+    return res.status(500).json({ mensaje: 'Error al eliminar empleado.' })
+  }
+})
+
 // POST /api/solicitudes-activacion — solicitud pública de un empleado INACTIVO
 // El empleado NO puede activarse a sí mismo: solo deja la solicitud.
 app.post('/api/solicitudes-activacion', async (req, res) => {
@@ -1293,6 +1342,82 @@ function autenticarAdmin(req: any, res: any, next: any) {
 // GET /api/admin/me — verifica sesión
 app.get('/api/admin/me', autenticarAdmin, (req, res) => {
   return res.json({ admin: (req as any).admin })
+})
+
+// POST /api/admin/registro — alta de nuevo administrador con código de autorización
+app.post('/api/admin/registro', async (req, res) => {
+  const { usuario, email, password, authorizationCode } = req.body as {
+    usuario?: string
+    email?: string
+    password?: string
+    authorizationCode?: string
+  }
+
+  if (authorizationCode?.trim() !== 'CARGA-AEREA-2026') {
+    return res.status(403).json({ mensaje: 'Código Identificador de Autorización inválido. No se permitió el alta.' })
+  }
+
+  const u = (usuario || '').trim()
+  const p = (password || '').trim()
+  if (!u || !p) {
+    return res.status(400).json({ mensaje: 'Usuario y contraseña son requeridos.' })
+  }
+
+  try {
+    const existe = await prisma.administrador.findUnique({ where: { usuario: u } })
+    if (existe) {
+      return res.status(409).json({ mensaje: 'El usuario ya se encuentra registrado.' })
+    }
+
+    const hash = await bcrypt.hash(p, 10)
+    const nuevo = await prisma.administrador.create({
+      data: {
+        usuario: u,
+        passwordHash: hash,
+        nombre: u,
+        rol: 'ADMIN',
+      },
+      select: { id: true, usuario: true, rol: true },
+    })
+    return res.status(201).json(nuevo)
+  } catch (error) {
+    console.error('[POST /api/admin/registro] error:', error)
+    return res.status(500).json({ mensaje: 'Error al registrar administrador.' })
+  }
+})
+
+// PUT /api/admin/password — cambio de contraseña para el administrador autenticado
+app.put('/api/admin/password', autenticarAdmin, async (req, res) => {
+  const { currentPassword, newPassword } = req.body as {
+    currentPassword?: string
+    newPassword?: string
+  }
+
+  const adminId = (req as any).admin?.id
+  if (!adminId) return res.status(401).json({ mensaje: 'No autenticado.' })
+
+  if (!currentPassword?.trim() || !newPassword?.trim()) {
+    return res.status(400).json({ mensaje: 'Contraseña actual y nueva son requeridas.' })
+  }
+
+  try {
+    const admin = await prisma.administrador.findUnique({ where: { id: adminId } })
+    if (!admin) return res.status(404).json({ mensaje: 'Administrador no encontrado.' })
+
+    const ok = await bcrypt.compare(currentPassword, admin.passwordHash)
+    if (!ok) return res.status(400).json({ mensaje: 'La contraseña actual es incorrecta.' })
+
+    const hash = await bcrypt.hash(newPassword, 10)
+    await prisma.administrador.update({
+      where: { id: adminId },
+      data: { passwordHash: hash },
+    })
+
+    return res.json({ mensaje: 'Contraseña actualizada correctamente.' })
+  } catch (error) {
+    console.error('[PUT /api/admin/password] error:', error)
+    return res.status(500).json({ mensaje: 'Error al actualizar contraseña.' })
+  }
 })
 
 // Health check

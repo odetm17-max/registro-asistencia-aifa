@@ -35,7 +35,7 @@ export function ChangePasswordSettings() {
   const canSubmit =
     validation.isValid && matches && currentPassword.length > 0;
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
     if (!verifyAdminPassword(currentPassword)) {
@@ -46,7 +46,7 @@ export function ChangePasswordSettings() {
       setError('La nueva contraseña debe ser diferente a la actual.');
       return;
     }
-    updateAdminPassword(newPassword);
+    await updateAdminPassword(newPassword, currentPassword);
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');

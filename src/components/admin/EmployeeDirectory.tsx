@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, FileSpreadsheet, Filter, Search, UserPlus } from 'lucide-react';
 import type { Employee } from '../../types';
 import {
@@ -8,6 +8,7 @@ import {
   getEmployees,
   getSedes,
   saveEmployee,
+  syncEmployeesFromBackend,
   toggleEmployeeStatus,
 } from '../../services/mockStorageService';
 import { EmployeeCrudTable } from './EmployeeCrudTable';
@@ -48,6 +49,10 @@ export function EmployeeDirectory() {
 
   const refresh = () => setVersion((v) => v + 1);
 
+  useEffect(() => {
+    void syncEmployeesFromBackend().then(() => refresh());
+  }, []);
+
   const filteredEmployees = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return employees
@@ -64,10 +69,10 @@ export function EmployeeDirectory() {
       .sort((a, b) => a.fullName.localeCompare(b.fullName));
   }, [employees, searchQuery, sedeFilter, areaFilter, statusFilter]);
 
-  const handleSave = (draft: EmployeeDraft) => {
+  const handleSave = async (draft: EmployeeDraft) => {
     const mode = formState.mode;
     const original = employees.find((e) => e.employeeNumber === draft.employeeNumber);
-    saveEmployee({
+    await saveEmployee({
       id: original?.id ?? '',
       registeredAt: original?.registeredAt ?? new Date().toISOString(),
       ...draft,
@@ -82,8 +87,8 @@ export function EmployeeDirectory() {
     );
   };
 
-  const handleToggleStatus = (employeeNumber: string) => {
-    const updated = toggleEmployeeStatus(employeeNumber);
+  const handleToggleStatus = async (employeeNumber: string) => {
+    const updated = await toggleEmployeeStatus(employeeNumber);
     refresh();
     if (updated) {
       notify(
@@ -95,13 +100,14 @@ export function EmployeeDirectory() {
     }
   };
 
-  const handleDelete = (employee: Employee) => {
+  const handleDelete = async (employee: Employee) => {
     const confirmed = window.confirm(
       `¿Eliminar a ${employee.fullName} (${employee.employeeNumber}) del directorio?\n\n` +
         'Sus marcajes históricos se conservarán en Reportes para auditoría.',
     );
     if (!confirmed) return;
-    if (deleteEmployee(employee.employeeNumber)) {
+    const ok = await deleteEmployee(employee.employeeNumber);
+    if (ok) {
       refresh();
       notify(
         true,

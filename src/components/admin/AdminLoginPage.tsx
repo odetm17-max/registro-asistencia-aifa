@@ -60,9 +60,9 @@ export function AdminLoginPage({
 
   const passwordValidation = validatePasswordSecurity(registration.password);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const user = authenticateAdmin(identifier, password);
+    const user = await authenticateAdmin(identifier, password, remember);
     if (!user) {
       setError(true);
       return;
@@ -74,7 +74,7 @@ export function AdminLoginPage({
     onSuccess(remember);
   };
 
-  const handleRegistration = (event: FormEvent<HTMLFormElement>) => {
+  const handleRegistration = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setRegistrationError('');
     setRegistrationSuccess('');
@@ -82,7 +82,7 @@ export function AdminLoginPage({
       setRegistrationError('La contraseña no cumple con las reglas de seguridad.');
       return;
     }
-    const result = registerAdminUser(registration);
+    const result = await registerAdminUser(registration);
     if (!result.ok) {
       setRegistrationError(result.error);
       return;
