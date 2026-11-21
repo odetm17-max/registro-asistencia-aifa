@@ -2,7 +2,7 @@
 // INACTIVO -> Solicitar -> PENDIENTE -> admin activa -> ACTIVO -> ATENDIDA
 // Además: no se pueden duplicar solicitudes PENDIENTE, y seguridad.
 import 'dotenv/config'
-import { PrismaClient } from '../src/generated/prisma/client.js'
+import { PrismaClient } from '../generated/prisma/client.js'
 
 type Solicitud = {
   id: string

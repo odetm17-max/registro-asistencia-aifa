@@ -5,12 +5,11 @@
 -- Ejecutar como superusuario o con permisos de CREATE EXTENSION
 -- ============================================================
 
-BEGIN;
-
 -- ============================================================
 -- 0. EXTENSIONES
 -- ============================================================
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- NOTA: gen_random_uuid() es nativa en PostgreSQL 14+ (pgcrypto no requerida).
+-- En AWS RDS con PostgreSQL 14+ esta función está disponible sin extensión adicional.
 
 -- ============================================================
 -- 1. ENUMS
@@ -238,8 +237,6 @@ CREATE TABLE auditoria_logs (
 CREATE INDEX idx_auditoria_admin     ON auditoria_logs(administrador_id);
 CREATE INDEX idx_auditoria_timestamp ON auditoria_logs(timestamp DESC);
 CREATE INDEX idx_auditoria_entidad   ON auditoria_logs(entidad_afectada, referencia_id);
-
-COMMIT;
 
 -- ============================================================
 -- FIN

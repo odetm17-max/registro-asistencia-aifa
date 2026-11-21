@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import * as XLSX from 'xlsx'
-import { PrismaClient } from '../src/generated/prisma/client.js'
+import { PrismaClient } from '../generated/prisma/client.js'
 
 const BASE = 'http://localhost:3001'
 const prisma = new PrismaClient()

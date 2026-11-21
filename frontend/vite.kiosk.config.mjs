@@ -27,10 +27,10 @@ const kioskEntry = {
   configurePreviewServer: rewriteRoot,
   closeBundle() {
     const built = fileURLToPath(
-      new URL('./dist-kiosk/kiosk.html', import.meta.url),
+      new URL('../dist-kiosk/kiosk.html', import.meta.url),
     );
     const root = fileURLToPath(
-      new URL('./dist-kiosk/index.html', import.meta.url),
+      new URL('../dist-kiosk/index.html', import.meta.url),
     );
     if (existsSync(built)) copyFileSync(built, root);
   },
@@ -40,7 +40,7 @@ export default defineConfig({
   plugins: [react(), kioskEntry],
   base: './',
   build: {
-    outDir: 'dist-kiosk',
+    outDir: '../dist-kiosk',
     rollupOptions: {
       input: fileURLToPath(new URL('./kiosk.html', import.meta.url)),
     },

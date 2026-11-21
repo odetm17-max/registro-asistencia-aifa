@@ -1,58 +1,49 @@
 import type {
   AttendanceFilter,
   AttendanceRecord,
+  Catalogo,
   Employee,
   EventType,
+  PunctualityStatus,
 } from '../types';
 
 const API_BASE = '/api';
 const TOKEN_KEY = 'cargo_jwt_token';
 
 // ============================================================
-// CONVERSIÓN DE EVENTOS (Frontend con espacios <-> Backend con guiones)
+// CONVERSIÓN DE EVENTOS
 // ============================================================
-export function toBackendEventType(tipo: EventType | string): string {
+
+export function toFrontendEventType(tipo: string): EventType {
+  // Backend v1.0 usa SALIDA_A_COMER
   switch (tipo) {
-    case 'SALIDA A COMIDA':
-    case 'SALIDA_A_COMIDA':
-      return 'SALIDA_A_COMIDA';
-    case 'REGRESO DE COMIDA':
+    case 'SALIDA_A_COMER':
+    case 'SALIDA A COMER':
+      return 'SALIDA_A_COMER';
     case 'REGRESO_DE_COMIDA':
+    case 'REGRESO DE COMIDA':
       return 'REGRESO_DE_COMIDA';
     case 'ENTRADA':
       return 'ENTRADA';
     case 'SALIDA':
       return 'SALIDA';
     default:
-      return tipo.replace(/\s+/g, '_');
+      return (tipo.replace(/\s+/g, '_') as EventType) || 'ENTRADA';
   }
 }
 
-export function toFrontendEventType(tipo: string): EventType {
-  switch (tipo) {
-    case 'SALIDA_A_COMIDA':
-    case 'SALIDA A COMIDA':
-      return 'SALIDA A COMIDA';
-    case 'REGRESO_DE_COMIDA':
-    case 'REGRESO DE COMIDA':
-      return 'REGRESO DE COMIDA';
-    case 'ENTRADA':
-      return 'ENTRADA';
-    case 'SALIDA':
-      return 'SALIDA';
-    default:
-      return (tipo.replace(/_/g, ' ') as EventType) || 'ENTRADA';
-  }
+export function toBackendEventType(tipo: EventType | string): string {
+  // Ya está en formato correcto para el backend v1.0
+  return String(tipo).replace(/\s+/g, '_');
 }
 
 // ============================================================
 // GESTIÓN DE TOKENS JWT
 // ============================================================
+
 export function getStoredToken(): string | null {
   try {
-    return (
-      localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY)
-    );
+    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
   } catch {
     return null;
   }
@@ -60,28 +51,22 @@ export function getStoredToken(): string | null {
 
 export function setStoredToken(token: string, remember = true): void {
   try {
-    if (remember) {
-      localStorage.setItem(TOKEN_KEY, token);
-    } else {
-      sessionStorage.setItem(TOKEN_KEY, token);
-    }
-  } catch {
-    // ignorar fallo de almacenamiento
-  }
+    if (remember) localStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.setItem(TOKEN_KEY, token);
+  } catch { /* ignorar */ }
 }
 
 export function removeStoredToken(): void {
   try {
     localStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // ignorar fallo
-  }
+  } catch { /* ignorar */ }
 }
 
 // ============================================================
-// CLIENTE HTTP CON FETCH Y AUTENTICACIÓN
+// CLIENTE HTTP BASE
 // ============================================================
+
 interface RequestOptions extends RequestInit {
   timeoutMs?: number;
 }
@@ -97,16 +82,8 @@ export async function apiRequest<T = any>(
     Accept: 'application/json',
     ...(headers as Record<string, string>),
   };
-
-  if (token) {
-    reqHeaders['Authorization'] = `Bearer ${token}`;
-  }
-
-  if (
-    rest.body &&
-    typeof rest.body === 'string' &&
-    !reqHeaders['Content-Type']
-  ) {
+  if (token) reqHeaders['Authorization'] = `Bearer ${token}`;
+  if (rest.body && typeof rest.body === 'string' && !reqHeaders['Content-Type']) {
     reqHeaders['Content-Type'] = 'application/json';
   }
 
@@ -115,11 +92,7 @@ export async function apiRequest<T = any>(
 
   try {
     const url = path.startsWith('/') ? path : `${API_BASE}/${path}`;
-    const response = await fetch(url, {
-      ...rest,
-      headers: reqHeaders,
-      signal: controller.signal,
-    });
+    const response = await fetch(url, { ...rest, headers: reqHeaders, signal: controller.signal });
     clearTimeout(timer);
 
     const contentType = response.headers.get('content-type') || '';
@@ -136,7 +109,6 @@ export async function apiRequest<T = any>(
         `Error HTTP ${response.status}`;
       return { ok: false, status: response.status, error: errorMsg, data: parsedData };
     }
-
     return { ok: true, status: response.status, data: parsedData };
   } catch (err: any) {
     clearTimeout(timer);
@@ -144,66 +116,90 @@ export async function apiRequest<T = any>(
     return {
       ok: false,
       status: 0,
-      error: isAbort ? 'Tiempo de espera agotado con el servidor' : 'No se pudo conectar con el servidor backend',
+      error: isAbort ? 'Tiempo de espera agotado' : 'No se pudo conectar con el servidor',
     };
   }
 }
 
 // ============================================================
-// VERIFICAR DISPONIBILIDAD DEL BACKEND
+// HEALTH CHECK
 // ============================================================
+
 export async function checkBackendHealth(): Promise<boolean> {
   const res = await apiRequest('/api/health', { timeoutMs: 2000 });
   return res.ok && res.data?.ok === true;
 }
 
 // ============================================================
-// MAPEO DE DATOS BACKEND <-> FRONTEND
+// MAPEO BACKEND → FRONTEND
 // ============================================================
+
 export function mapBackendEmployee(b: any): Employee {
   return {
-    id: b.id || `emp-${b.numeroEmpleado}`,
+    numeroEmpleado: String(b.numeroEmpleado || '').trim(),
+    nombreCompleto: String(b.nombreCompleto || '').trim(),
+    sedeId: b.sedeId ?? null,
+    areaId: b.areaId ?? null,
+    turnoId: b.turnoId ?? null,
+    sede: b.sede ?? null,
+    area: b.area ?? null,
+    turno: b.turno ?? null,
+    estado: (b.estado === 'INACTIVO' ? 'INACTIVO' : 'ACTIVO') as 'ACTIVO' | 'INACTIVO',
+    fechaRegistro: b.fechaRegistro ? new Date(b.fechaRegistro).toISOString() : new Date().toISOString(),
+    // Aliases de compatibilidad UI
     employeeNumber: String(b.numeroEmpleado || '').trim(),
-    fullName: String(b.nombre || '').trim(),
-    sede: String(b.sede || 'Sede Central').trim(),
-    area: String(b.area || 'General').trim(),
+    fullName: String(b.nombreCompleto || '').trim(),
     status: (b.estado === 'INACTIVO' ? 'INACTIVO' : 'ACTIVO') as 'ACTIVO' | 'INACTIVO',
-    registeredAt: b.fechaRegistro ? new Date(b.fechaRegistro).toISOString() : new Date().toISOString(),
-    referencePhotoUrl: b.fotoReferenciaUrl || undefined,
   };
 }
 
 export function mapBackendAttendanceRecord(b: any): AttendanceRecord {
-  const eventType = toFrontendEventType(b.tipo);
+  const eventType = toFrontendEventType(b.tipo || b.tipoAsistencia || '');
   return {
-    id: String(b.id || `rec-${Date.now()}`),
+    id: String(b.id || ''),
     employeeNumber: String(b.numeroEmpleado || (b.empleado?.numeroEmpleado ?? '')),
-    employeeName: String(b.nombre || (b.empleado?.nombre ?? '')),
+    employeeName: String(b.nombre || (b.empleado?.nombreCompleto ?? '')),
     eventType,
+    punctualityStatus: (b.estatusPuntualidad || 'NO_APLICA') as PunctualityStatus,
     date: String(b.fecha || ''),
     time: String(b.hora || '').slice(0, 8),
     timestamp: b.timestamp ? new Date(b.timestamp).getTime() : Date.now(),
-    photoUrl: b.fotografiaId
-      ? `/api/asistencias/${b.id}/fotografia`
-      : b.fotoUrl || '',
-    punctualityStatus: b.estatusPuntualidad || 'A TIEMPO',
-    lateMinutes: Number(b.minutosRetardo || 0),
+    sede: b.sede ?? null,
+    area: b.area ?? null,
+    fotografiaId: b.fotografiaId ?? null,
+    photoUrl: b.fotografiaId ? `/api/asistencias/${b.id}/fotografia` : '',
   };
 }
 
 // ============================================================
-// MÉTODOS DE LA API REST
+// CATÁLOGOS
 // ============================================================
 
-// Autenticación Administrador
+export async function apiGetSedes(): Promise<Catalogo[]> {
+  const res = await apiRequest('/api/catalogos/sedes');
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+
+export async function apiGetAreas(): Promise<Catalogo[]> {
+  const res = await apiRequest('/api/catalogos/areas');
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+
+export async function apiGetTurnos(): Promise<Catalogo[]> {
+  const res = await apiRequest('/api/catalogos/turnos');
+  return res.ok && Array.isArray(res.data) ? res.data : [];
+}
+
+// ============================================================
+// AUTENTICACIÓN
+// ============================================================
+
 export async function apiLogin(usuario: string, password: string, remember = true) {
   const res = await apiRequest('/api/admin/login', {
     method: 'POST',
     body: JSON.stringify({ usuario, password }),
   });
-  if (res.ok && res.data?.token) {
-    setStoredToken(res.data.token, remember);
-  }
+  if (res.ok && res.data?.token) setStoredToken(res.data.token, remember);
   return res;
 }
 
@@ -220,7 +216,6 @@ export async function apiUpdateAdminPassword(currentPassword: string, newPasswor
 
 export async function apiRegisterAdmin(data: {
   usuario: string;
-  email: string;
   password: string;
   authorizationCode: string;
 }) {
@@ -230,84 +225,84 @@ export async function apiRegisterAdmin(data: {
   });
 }
 
-// Empleados
+// ============================================================
+// EMPLEADOS
+// ============================================================
+
 export async function apiGetEmployees(params?: { q?: string }): Promise<Employee[]> {
   const query = params?.q ? `?q=${encodeURIComponent(params.q)}` : '';
   const res = await apiRequest(`/api/empleados${query}`);
-  if (res.ok && Array.isArray(res.data)) {
-    return res.data.map(mapBackendEmployee);
-  }
+  if (res.ok && Array.isArray(res.data)) return res.data.map(mapBackendEmployee);
   return [];
 }
 
 export async function apiGetActiveEmployees(): Promise<Employee[]> {
   const res = await apiRequest('/api/empleados-activos');
-  if (res.ok && Array.isArray(res.data)) {
-    return res.data.map(mapBackendEmployee);
-  }
+  if (res.ok && Array.isArray(res.data)) return res.data.map(mapBackendEmployee);
   return [];
 }
 
 export async function apiGetEmployeeByNumber(numero: string): Promise<Employee | null> {
   const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`);
-  if (res.ok && res.data) {
-    return mapBackendEmployee(res.data);
-  }
+  if (res.ok && res.data) return mapBackendEmployee(res.data);
   return null;
 }
 
-export async function apiCreateEmployee(employee: Partial<Employee>): Promise<Employee | null> {
+export async function apiCreateEmployee(employee: {
+  numeroEmpleado: string;
+  nombreCompleto: string;
+  sedeId?: string | null;
+  areaId?: string | null;
+  turnoId?: string | null;
+  estado?: 'ACTIVO' | 'INACTIVO';
+}): Promise<Employee | null> {
   const res = await apiRequest('/api/empleados', {
     method: 'POST',
-    body: JSON.stringify({
-      numeroEmpleado: employee.employeeNumber,
-      nombre: employee.fullName,
-      sede: employee.sede,
-      area: employee.area,
-      estado: employee.status ?? 'ACTIVO',
-    }),
+    body: JSON.stringify(employee),
   });
-  if (res.ok && res.data) {
-    return mapBackendEmployee(res.data);
-  }
-  throw new Error(res.error || 'Error al crear empleado en el backend');
+  if (res.ok && res.data) return mapBackendEmployee(res.data);
+  throw new Error(res.error || 'Error al crear empleado');
 }
 
-export async function apiUpdateEmployee(numero: string, employee: Partial<Employee>): Promise<Employee | null> {
+export async function apiUpdateEmployee(
+  numero: string,
+  employee: {
+    nombreCompleto?: string;
+    sedeId?: string | null;
+    areaId?: string | null;
+    turnoId?: string | null;
+    estado?: 'ACTIVO' | 'INACTIVO';
+  },
+): Promise<Employee | null> {
   const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`, {
     method: 'PUT',
-    body: JSON.stringify({
-      nombre: employee.fullName,
-      sede: employee.sede,
-      area: employee.area,
-      estado: employee.status,
-    }),
+    body: JSON.stringify(employee),
   });
-  if (res.ok && res.data) {
-    return mapBackendEmployee(res.data);
-  }
-  throw new Error(res.error || 'Error al actualizar empleado en el backend');
+  if (res.ok && res.data) return mapBackendEmployee(res.data);
+  throw new Error(res.error || 'Error al actualizar empleado');
 }
 
-export async function apiToggleEmployeeStatus(numero: string, estado: 'ACTIVO' | 'INACTIVO'): Promise<Employee | null> {
+export async function apiToggleEmployeeStatus(
+  numero: string,
+  estado: 'ACTIVO' | 'INACTIVO',
+): Promise<Employee | null> {
   const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}/estado`, {
     method: 'PATCH',
     body: JSON.stringify({ estado }),
   });
-  if (res.ok && res.data) {
-    return mapBackendEmployee(res.data);
-  }
+  if (res.ok && res.data) return mapBackendEmployee(res.data);
   throw new Error(res.error || 'Error al cambiar estado del empleado');
 }
 
 export async function apiDeleteEmployee(numero: string): Promise<{ ok: boolean; mensaje: string }> {
-  const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`, {
-    method: 'DELETE',
-  });
+  const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`, { method: 'DELETE' });
   return { ok: res.ok, mensaje: res.data?.mensaje || res.error || '' };
 }
 
-// Asistencias Kiosco & Servidor
+// ============================================================
+// ASISTENCIAS — KIOSCO
+// ============================================================
+
 export async function apiGetDailyLogs(numero: string): Promise<{
   eventos: EventType[];
   siguiente: EventType | null;
@@ -341,14 +336,17 @@ export async function apiAddAttendanceRecord(record: {
       fotoBase64: record.fotoBase64,
     }),
   });
-  if (!res.ok) {
-    throw new Error(res.error || 'Error al registrar asistencia en el servidor');
-  }
+  if (!res.ok) throw new Error(res.error || 'Error al registrar asistencia');
   return res.data;
 }
 
-// Reportes Administrativos de Asistencia
-export async function apiGetAttendanceRecords(filters?: AttendanceFilter): Promise<AttendanceRecord[]> {
+// ============================================================
+// ASISTENCIAS — REPORTES ADMIN
+// ============================================================
+
+export async function apiGetAttendanceRecords(
+  filters?: AttendanceFilter,
+): Promise<AttendanceRecord[]> {
   const params = new URLSearchParams();
   if (filters?.dateExact) params.append('fecha', filters.dateExact);
   if (filters?.dateFrom) params.append('desde', filters.dateFrom);

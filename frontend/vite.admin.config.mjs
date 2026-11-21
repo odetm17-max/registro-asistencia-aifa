@@ -12,7 +12,7 @@ const https =
 export default defineConfig({
   plugins: [react()],
   base: './',
-  build: { outDir: 'dist-admin' },
+  build: { outDir: '../dist-admin' },
   server: {
     host: '0.0.0.0',
     port: 5173,

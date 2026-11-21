@@ -18,6 +18,8 @@ datasource db {
 enum EstadoEmpleado {
   ACTIVO
   INACTIVO
+
+  @@map("estado_empleado")
 }
 
 enum TipoAsistencia {
@@ -25,6 +27,8 @@ enum TipoAsistencia {
   SALIDA_A_COMER
   REGRESO_DE_COMIDA
   SALIDA
+
+  @@map("tipo_asistencia")
 }
 
 enum EstatusPuntualidad {
@@ -32,11 +36,15 @@ enum EstatusPuntualidad {
   RETARDO
   SALIDA_ANTICIPADA
   NO_APLICA
+
+  @@map("estatus_puntualidad")
 }
 
 enum RolAdmin {
   SUPERADMIN
   ADMIN
+
+  @@map("rol_admin")
 }
 
 enum EstadoCarga {
@@ -44,6 +52,8 @@ enum EstadoCarga {
   PROCESANDO
   COMPLETADA
   FALLIDA
+
+  @@map("estado_carga")
 }
 
 // ============================================================
