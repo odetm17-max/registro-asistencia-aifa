@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertTriangle, Save, UserPlus, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Camera,
+  RotateCcw,
+  Save,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import type { Employee, EmployeeStatus } from '../../types';
+import { generateDemoPhoto } from '../../utils/exportUtils';
 
 export interface EmployeeDraft {
   employeeNumber: string;
@@ -9,6 +17,7 @@ export interface EmployeeDraft {
   sede: string;
   area: string;
   status: EmployeeStatus;
+  referencePhotoUrl?: string;
 }
 
 interface EmployeeFormModalProps {
@@ -37,12 +46,57 @@ export function EmployeeFormModal({
   onSave,
 }: EmployeeFormModalProps) {
   const [draft, setDraft] = useState<EmployeeDraft>(EMPTY_DRAFT);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }, []);
 
   useEffect(() => {
     if (open) {
       setDraft(initialDraft ?? EMPTY_DRAFT);
+      setCameraError(null);
     }
   }, [open, initialDraft]);
+
+  useEffect(() => {
+    if (!open) {
+      stopStream();
+      return;
+    }
+
+    let cancelled = false;
+    const startStream = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480, facingMode: 'user' },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => undefined);
+        }
+      } catch {
+        setCameraError('Sin cámara disponible. Puede usar la captura simulada.');
+      }
+    };
+
+    void startStream();
+    return () => {
+      cancelled = true;
+      stopStream();
+    };
+  }, [open, stopStream]);
 
   if (!open) return null;
 
@@ -51,6 +105,55 @@ export function EmployeeFormModal({
       e.employeeNumber === draft.employeeNumber.trim() &&
       mode === 'create',
   );
+
+  const captureSimulated = () => {
+    setDraft({
+      ...draft,
+      referencePhotoUrl: generateDemoPhoto(
+        draft.fullName.trim() || 'Foto base',
+        'Captura simulada · lista para el registro biométrico',
+      ),
+    });
+  };
+
+  const captureReference = () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas || !video.videoWidth) {
+      captureSimulated();
+      return;
+    }
+
+    const targetWidth = 400;
+    const targetHeight = 300;
+    const sourceWidth = video.videoWidth;
+    const sourceHeight = video.videoHeight;
+    const cropWidth = Math.min(sourceWidth, (sourceHeight * 4) / 3);
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.save();
+    ctx.translate(targetWidth, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(
+      video,
+      (sourceWidth - cropWidth) / 2,
+      0,
+      cropWidth,
+      sourceHeight,
+      0,
+      0,
+      targetWidth,
+      targetHeight,
+    );
+    ctx.restore();
+    setDraft({
+      ...draft,
+      referencePhotoUrl: canvas.toDataURL('image/jpeg', 0.85),
+    });
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -180,6 +283,74 @@ export function EmployeeFormModal({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-sm font-bold text-slate-700">
+                <Camera size={17} className="text-cargo-navy" />
+                Capturar fotografía base del empleado
+              </p>
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                Opcional
+              </span>
+            </div>
+            <div className="relative mt-3 h-36 overflow-hidden rounded-lg bg-[#0D1428]">
+              <video
+                ref={videoRef}
+                muted
+                playsInline
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{ transform: 'scaleX(-1)' }}
+              />
+              <canvas ref={canvasRef} className="hidden" />
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="h-24 w-20 rounded-[50%] border-2 border-dashed border-white/60" />
+              </div>
+              {draft.referencePhotoUrl && (
+                <img
+                  src={draft.referencePhotoUrl}
+                  alt="Fotografía base del empleado"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              )}
+              {cameraError && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/60 px-4 text-center text-xs font-semibold text-white">
+                  {cameraError}
+                </div>
+              )}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={captureReference}
+                className="btn btn-outline btn-sm flex-1"
+              >
+                <Camera size={14} />
+                Capturar foto
+              </button>
+              <button
+                type="button"
+                onClick={captureSimulated}
+                className="btn btn-ghost btn-sm"
+              >
+                Captura simulada
+              </button>
+              {draft.referencePhotoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setDraft({ ...draft, referencePhotoUrl: undefined })}
+                  className="btn btn-ghost btn-sm"
+                >
+                  <RotateCcw size={14} />
+                  Quitar
+                </button>
+              )}
+            </div>
+            <p className="mt-2 text-xs font-semibold text-slate-500">
+              La fotografía se guarda con el empleado para preparar el registro
+              biométrico en una fase posterior.
+            </p>
           </div>
 
           <div className="flex gap-3 pt-2">

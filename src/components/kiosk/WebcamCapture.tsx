@@ -4,40 +4,61 @@ import {
   Camera,
   CheckCircle2,
   Clock,
+  Focus,
   RotateCcw,
   Save,
   Video,
   VideoOff,
-  X,
 } from 'lucide-react';
 import type { AttendanceRecord, Employee, EventType } from '../../types';
-import { EVENT_SEQUENCE } from '../../services/mockStorageService';
+import {
+  EVENT_SEQUENCE,
+  evaluatePunctuality,
+} from '../../services/mockStorageService';
 import { generateDemoPhoto } from '../../utils/exportUtils';
 import type { ServerClock } from '../../hooks/useServerClock';
 
 interface WebcamCaptureProps {
-  employee: Employee;
-  nextEvent: EventType | null;
-  dailyLogs: AttendanceRecord[];
+  employees: Employee[];
   clock: ServerClock;
+  capturedEmployee: Employee | null;
+  capturedPhoto: string | null;
+  captureMissed: boolean;
+  dailyLogs: AttendanceRecord[];
+  nextEvent: EventType | null;
+  onCapture: (employee: Employee | null, photoUrl: string) => void;
+  onRetake: () => void;
   onSave: (photoUrl: string, eventType: EventType) => void;
-  onCancel: () => void;
+}
+
+const NOT_FOUND = '__not_found__';
+
+function punctualityLabel(status: string, lateMinutes: number): string {
+  if (status === 'RETARDO') return `Retardo (+${lateMinutes} min)`;
+  if (status === 'A TIEMPO') return 'A tiempo';
+  return 'En horario';
 }
 
 export function WebcamCapture({
-  employee,
-  nextEvent,
-  dailyLogs,
+  employees,
   clock,
+  capturedEmployee,
+  capturedPhoto,
+  captureMissed,
+  dailyLogs,
+  nextEvent,
+  onCapture,
+  onRetake,
   onSave,
-  onCancel,
 }: WebcamCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const [photoData, setPhotoData] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [simulationId, setSimulationId] = useState(
+    () => employees.find((employee) => employee.status === 'ACTIVO')?.employeeNumber ?? NOT_FOUND,
+  );
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -67,32 +88,50 @@ export function WebcamCapture({
         }
       } catch {
         setCameraError(
-          'No se detectó cámara disponible. Active los permisos del navegador o utilice la captura simulada para continuar.',
+          'No se detectó cámara disponible. Active los permisos o use la captura simulada.',
         );
       }
     };
 
-    if (!photoData) {
-      void startStream();
-    }
+    if (!capturedPhoto && !cameraError) void startStream();
 
     return () => {
       cancelled = true;
       stopStream();
     };
-  }, [photoData, stopStream]);
+  }, [capturedPhoto, cameraError, stopStream]);
+
+  const selectedEmployee =
+    simulationId === NOT_FOUND
+      ? null
+      : employees.find((employee) => employee.employeeNumber === simulationId) ?? null;
+
+  const commitCapture = (photoUrl: string) => {
+    stopStream();
+    onCapture(selectedEmployee, photoUrl);
+  };
+
+  const takeSimulatedPhoto = () => {
+    const label = selectedEmployee?.fullName ?? 'No encontrado';
+    const subtitle = selectedEmployee
+      ? `Empleado ${selectedEmployee.employeeNumber} · ${clock.time12}`
+      : 'Identidad no reconocida · captura de prueba';
+    commitCapture(generateDemoPhoto(label, subtitle));
+  };
 
   const takePhoto = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (!video || !canvas || !video.videoWidth) return;
+    if (!video || !canvas || !video.videoWidth) {
+      takeSimulatedPhoto();
+      return;
+    }
 
     const targetWidth = 400;
     const targetHeight = 300;
     const sourceWidth = video.videoWidth;
     const sourceHeight = video.videoHeight;
     const cropWidth = Math.min(sourceWidth, (sourceHeight * 4) / 3);
-
     canvas.width = targetWidth;
     canvas.height = targetHeight;
     const ctx = canvas.getContext('2d');
@@ -113,96 +152,177 @@ export function WebcamCapture({
       targetHeight,
     );
     ctx.restore();
-    setPhotoData(canvas.toDataURL('image/jpeg', 0.85));
-  };
-
-  const takeSimulatedPhoto = () => {
-    setPhotoData(
-      generateDemoPhoto(employee.fullName, `Empleado ${employee.employeeNumber} · ${clock.time12}`),
-    );
-  };
-
-  const retakePhoto = () => {
-    setPhotoData(null);
+    commitCapture(canvas.toDataURL('image/jpeg', 0.85));
   };
 
   const completedEvents = new Set(dailyLogs.map((log) => log.eventType));
+  const punctuality = nextEvent
+    ? evaluatePunctuality(nextEvent, clock.timeStr)
+    : null;
+  const punctualityStyle =
+    punctuality?.status === 'RETARDO'
+      ? { backgroundColor: '#FBEAEC', color: '#C82333' }
+      : punctuality?.status === 'A TIEMPO'
+        ? { backgroundColor: '#E6F6F0', color: '#0E9F6E' }
+        : { backgroundColor: '#EDF0F7', color: '#1C2A52' };
 
   return (
     <div className="kiosk-stage animate-fade-in">
-      <div className="capture-context">
-        <div>
-          <p className="capture-eyebrow">Registrando asistencia para</p>
-          <h2 className="capture-name">{employee.fullName}</h2>
-          <p className="capture-meta">
-            No. <span className="mono">{employee.employeeNumber}</span> ·{' '}
-            {employee.sede} · {employee.area}
-          </p>
-        </div>
-        <div className="capture-context-actions">
-          <span className="chip chip-navy">
-            <Clock size={14} />
-            {clock.time12}
-          </span>
-          <button type="button" onClick={onCancel} className="btn btn-ghost btn-md">
-            <X size={16} />
-            Cancelar
-          </button>
-        </div>
-      </div>
+      {capturedPhoto && (
+        <>
+          {captureMissed || capturedEmployee?.status === 'INACTIVO' ? (
+            <div className="inactive-card animate-scale-in">
+              <div className="inactive-row">
+                <div className="inactive-icon">
+                  <AlertTriangle size={28} />
+                </div>
+                <div className="inactive-body">
+                  <p className="inactive-kicker">
+                    {captureMissed
+                      ? 'Identidad no reconocida'
+                      : `Registro bloqueado · Empleado ${capturedEmployee?.employeeNumber}`}
+                  </p>
+                  <h3 className="inactive-name">
+                    {captureMissed
+                      ? 'No se encontró un empleado registrado'
+                      : capturedEmployee?.fullName}
+                  </h3>
+                  <div className="alert-banner">
+                    <AlertTriangle size={18} className="shrink-0" />
+                    {captureMissed
+                      ? 'La fotografía de prueba no corresponde a un empleado registrado. Ajuste el selector de simulación e intente de nuevo.'
+                      : 'El empleado se encuentra INACTIVO y no puede registrar asistencia.'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onRetake}
+                    className="btn btn-wine btn-lg inactive-btn"
+                  >
+                    <RotateCcw size={20} />
+                    Volver a tomar / Reintentar
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="capture-context">
+              <div>
+                <p className="capture-eyebrow">Empleado identificado</p>
+                <h2 className="capture-name">{capturedEmployee?.fullName}</h2>
+                <p className="capture-meta">
+                  No. <span className="mono">{capturedEmployee?.employeeNumber}</span> ·{' '}
+                  {capturedEmployee?.sede} · {capturedEmployee?.area}
+                </p>
+              </div>
+              <div className="capture-context-actions">
+                {punctuality && (
+                  <span
+                    className="chip"
+                    style={punctualityStyle}
+                  >
+                    {punctualityLabel(punctuality.status, punctuality.lateMinutes)}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       <div className="capture-card">
         <div className="capture-head">
           <p className="capture-next">
             <Camera size={20} />
-            Siguiente evento: <strong>{nextEvent ?? 'Jornada completada'}</strong>
+            {capturedPhoto
+              ? `Siguiente evento: ${nextEvent ?? 'Jornada completada'}`
+              : 'Registro fotográfico'}
           </p>
-          <div className="sequence-progress">
-            {EVENT_SEQUENCE.map((event) => {
-              const done = completedEvents.has(event);
-              const isNext = event === nextEvent;
-              return (
-                <span
-                  key={event}
-                  title={event}
-                  className={`seq-dot ${done ? 'done' : isNext ? 'next' : ''}`}
-                >
-                  {done ? (
-                    <CheckCircle2 size={15} />
-                  ) : (
-                    EVENT_SEQUENCE.indexOf(event) + 1
-                  )}
-                </span>
-              );
-            })}
-          </div>
+          {capturedPhoto && (
+            <div className="sequence-progress">
+              {EVENT_SEQUENCE.map((event) => {
+                const done = completedEvents.has(event);
+                const isNext = event === nextEvent;
+                return (
+                  <span
+                    key={event}
+                    title={event}
+                    className={`seq-dot ${done ? 'done' : isNext ? 'next' : ''}`}
+                  >
+                    {done ? (
+                      <CheckCircle2 size={15} />
+                    ) : (
+                      EVENT_SEQUENCE.indexOf(event) + 1
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          {!capturedPhoto && (
+            <span className="chip chip-navy">
+              <Clock size={14} />
+              {clock.time12}
+            </span>
+          )}
         </div>
 
         <div className="webcam">
-          {photoData ? (
+          {capturedPhoto ? (
             <img
-              src={photoData}
-              alt={`Fotografía capturada de ${employee.fullName}`}
+              src={capturedPhoto}
+              alt="Fotografía capturada del evento"
               className="webcam-photo"
             />
           ) : (
             <>
               <video ref={videoRef} muted playsInline />
               <canvas ref={canvasRef} className="hidden" />
-              <div className="webcam-frame" />
+              <div className="webcam-frame">
+                <div className="flex h-56 w-40 flex-col items-center justify-end rounded-[50%] border-2 border-dashed border-white/60">
+                  <span className="-mb-5 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white">
+                    Rostro
+                  </span>
+                </div>
+              </div>
               {cameraError && (
                 <div className="webcam-overlay">
                   <VideoOff size={34} className="webcam-overlay-icon" />
                   <p className="webcam-overlay-text">{cameraError}</p>
-                  <button
-                    type="button"
-                    onClick={takeSimulatedPhoto}
-                    className="btn btn-primary btn-md"
-                  >
-                    Generar captura simulada
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCameraError(null)}
+                      className="btn btn-outline btn-md"
+                    >
+                      <Video size={16} />
+                      Reintentar cámara
+                    </button>
+                    <button
+                      type="button"
+                      onClick={takeSimulatedPhoto}
+                      className="btn btn-primary btn-md"
+                    >
+                      Generar captura simulada
+                    </button>
+                  </div>
                 </div>
               )}
+              <label className="absolute bottom-3 right-3 max-w-[72%] rounded-lg border border-white/20 bg-black/55 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
+                <span className="sr-only">Simulación de identidad</span>
+                <select
+                  value={simulationId}
+                  onChange={(event) => setSimulationId(event.target.value)}
+                  className="w-full bg-transparent text-[11px] font-semibold normal-case tracking-normal text-white outline-none"
+                >
+                  <option value={NOT_FOUND}>No encontrado</option>
+                  {employees.map((employee) => (
+                    <option key={employee.id} value={employee.employeeNumber}>
+                      {employee.fullName} · {employee.employeeNumber}
+                      {employee.status === 'INACTIVO' ? ' (inactivo)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </>
           )}
           <span className="webcam-stamp">
@@ -210,25 +330,27 @@ export function WebcamCapture({
           </span>
         </div>
 
-        {photoData ? (
+        {capturedPhoto ? (
           <div className="photo-actions">
             <button
               type="button"
-              onClick={retakePhoto}
+              onClick={onRetake}
               className="btn btn-outline btn-lg photo-btn"
             >
               <RotateCcw size={20} />
               Volver a tomar
             </button>
-            <button
-              type="button"
-              onClick={() => nextEvent && onSave(photoData, nextEvent)}
-              disabled={!nextEvent}
-              className="btn btn-primary btn-lg photo-btn"
-            >
-              <Save size={20} />
-              Guardar {nextEvent}
-            </button>
+            {!captureMissed && capturedEmployee?.status === 'ACTIVO' && (
+              <button
+                type="button"
+                onClick={() => capturedPhoto && nextEvent && onSave(capturedPhoto, nextEvent)}
+                disabled={!nextEvent}
+                className="btn btn-primary btn-lg photo-btn"
+              >
+                <Save size={20} />
+                Confirmar {nextEvent}
+              </button>
+            )}
           </div>
         ) : (
           <div>
@@ -236,39 +358,51 @@ export function WebcamCapture({
               <button
                 type="button"
                 onClick={takePhoto}
-                disabled={!!cameraError}
                 className="btn btn-primary btn-lg photo-btn"
               >
                 <Video size={20} />
                 Capturar fotografía
               </button>
             </div>
+            <div className="mt-3 flex justify-center">
+              <button
+                type="button"
+                onClick={takeSimulatedPhoto}
+                className="btn btn-ghost btn-sm"
+              >
+                <Focus size={14} />
+                Generar captura simulada
+              </button>
+            </div>
             <p className="capture-note warn">
               <AlertTriangle size={18} />
-              No se puede registrar la asistencia sin fotografía.
+              Se requiere 1 fotografía por evento · 4 al día.
             </p>
           </div>
         )}
-      </div>
 
-      {dailyLogs.length > 0 && (
-        <div className="kiosk-logs">
-          <h3 className="kiosk-logs-title">
-            Eventos registrados hoy ({dailyLogs.length}/4)
-          </h3>
-          <ul className="kiosk-logs-list">
-            {dailyLogs.map((log) => (
-              <li key={log.id} className="kiosk-log-item">
-                <span className="kiosk-log-event">
-                  <CheckCircle2 size={18} className="kiosk-log-check" />
-                  {log.eventType}
-                </span>
-                <span className="kiosk-log-time">{log.time}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        {capturedPhoto && dailyLogs.length > 0 && (
+          <div className="kiosk-logs">
+            <h3 className="kiosk-logs-title">
+              Historial de hoy ({dailyLogs.length}/4)
+            </h3>
+            <ul className="kiosk-logs-list">
+              {dailyLogs.map((log) => (
+                <li key={log.id} className="kiosk-log-item">
+                  <span className="kiosk-log-event">
+                    <CheckCircle2 size={18} className="kiosk-log-check" />
+                    {log.eventType}
+                  </span>
+                  <span className="kiosk-log-time">
+                    {log.time} ·{' '}
+                    {punctualityLabel(log.punctualityStatus, log.lateMinutes)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

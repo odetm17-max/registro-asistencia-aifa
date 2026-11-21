@@ -1,0 +1,45 @@
+﻿flowchart TB
+    subgraph CLIENTE["Capa de PresentaciÃ³n Â· Navegador (PC / Tablet / MÃ³vil)"]
+        KIOSCO["MÃ³dulo Kiosco<br/>Personal / Practicantes"]
+        ADMIN["Panel de AdministraciÃ³n<br/>Administrador"]
+        CAM["API MediaDevices<br/>CÃ¡mara Web"]
+    end
+
+    subgraph FRONT["Frontend Â· Next.js / React + TypeScript + Vite"]
+        UI["Componentes de interfaz<br/>CSS / Bootstrap"]
+        RUTAS["GestiÃ³n de estado y rutas"]
+    end
+
+    subgraph BACK["Backend Â· Next.js API Routes / Node.js"]
+        API_ASIS["API Asistencias<br/>Secuencia y validaciÃ³n"]
+        API_EMP["API Empleados<br/>CRUD + importaciÃ³n"]
+        API_REP["API Reportes<br/>Filtros + exportaciÃ³n"]
+        API_AUTH["API AutenticaciÃ³n<br/>Hash de contraseÃ±a"]
+        SVC_FOTO["Servicio de Evidencias<br/>Subida de fotografÃ­as"]
+        XLS["Procesador Excel<br/>ImportaciÃ³n / ExportaciÃ³n"]
+    end
+
+    subgraph DATOS["Capa de Persistencia"]
+        ORM["Prisma ORM"]
+        PG[("PostgreSQL<br/>Empleado Â· Asistencia<br/>FotografÃ­a Â· Administrador")]
+        FS[("Sistema de Archivos<br/>Fotos de evidencia")]
+    end
+
+    KIOSCO --> UI
+    ADMIN --> UI
+    CAM --> KIOSCO
+    UI --> RUTAS
+    RUTAS --> API_ASIS
+    RUTAS --> API_EMP
+    RUTAS --> API_REP
+    RUTAS --> API_AUTH
+    KIOSCO --> SVC_FOTO
+    API_ASIS --> ORM
+    API_EMP --> ORM
+    API_REP --> ORM
+    API_AUTH --> ORM
+    API_EMP --> XLS
+    API_REP --> XLS
+    SVC_FOTO --> FS
+    SVC_FOTO --> ORM
+    ORM --> PG

@@ -1,4 +1,4 @@
-import type { AttendanceRecord } from '../types';
+import type { AttendanceRecord, Employee } from '../types';
 
 function pad(value: number): string {
   return String(value).padStart(2, '0');
@@ -9,97 +9,367 @@ export function formatDateEs(dateStr: string): string {
   return `${pad(d)}/${pad(m)}/${y}`;
 }
 
-export function createRecordId(dateStr: string, timeStr: string): string {
-  return `ASIS-${dateStr.replace(/-/g, '')}-${timeStr.replace(/:/g, '')}`;
-}
-
 function xmlEscape(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }
 
-function worksheetCell(value: string | number, styleId = 'Default'): string {
-  const type = typeof value === 'number' ? 'Number' : 'String';
-  return `<Cell ss:StyleID="${styleId}"><Data ss:Type="${type}">${xmlEscape(
-    String(value),
+interface SpreadsheetCell {
+  value: string | number;
+  style?: string;
+  mergeAcross?: number;
+}
+
+type CellInput = string | number | SpreadsheetCell;
+
+function isSpreadsheetCell(input: CellInput): input is SpreadsheetCell {
+  return typeof input === 'object';
+}
+
+function worksheetCell(input: CellInput, fallbackStyle = 'Default'): string {
+  const cell: SpreadsheetCell = isSpreadsheetCell(input)
+    ? input
+    : { value: input };
+  const style = cell.style ?? fallbackStyle;
+  const merge = cell.mergeAcross ? ` ss:MergeAcross="${cell.mergeAcross}"` : '';
+  const type = typeof cell.value === 'number' ? 'Number' : 'String';
+  return `<Cell ss:StyleID="${style}"${merge}><Data ss:Type="${type}">${xmlEscape(
+    String(cell.value),
   )}</Data></Cell>`;
 }
 
-function worksheetRow(cells: Array<string | number>, styleId?: string): string {
+function worksheetRow(cells: CellInput[], fallbackStyle?: string): string {
   return `<Row>${cells
-    .map((c) => worksheetCell(c, styleId))
+    .map((cell) => worksheetCell(cell, fallbackStyle))
     .join('')}</Row>`;
 }
+
+function punctualityLabel(status: string, lateMinutes: number): string {
+  if (status === 'RETARDO') return `Retardo (+${lateMinutes} min)`;
+  if (status === 'A TIEMPO') return 'A tiempo';
+  return 'En horario';
+}
+
+function punctualityStyle(status: string): string {
+  if (status === 'RETARDO') return 'StatusLate';
+  if (status === 'A TIEMPO') return 'StatusOk';
+  return 'StatusNeutral';
+}
+
+const GRID_BORDERS = `
+    <Borders>
+      <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D7DEEA"/>
+      <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D7DEEA"/>
+      <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D7DEEA"/>
+      <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D7DEEA"/>
+    </Borders>`;
 
 const WORKBOOK_STYLES = `
 <Styles>
   <Style ss:ID="Default" ss:Name="Normal">
     <Font ss:FontName="Calibri" ss:Size="11" ss:Color="#1F2937"/>
+    <Alignment ss:Vertical="Center" ss:WrapText="1"/>
+  </Style>
+  <Style ss:ID="Title">
+    <Font ss:FontName="Manrope" ss:Size="17" ss:Bold="1" ss:Color="#1C2A52"/>
+    <Interior ss:Color="#EDF0F7" ss:Pattern="Solid"/>
     <Alignment ss:Vertical="Center"/>
+  </Style>
+  <Style ss:ID="Subtitle">
+    <Font ss:FontName="DM Sans" ss:Size="11" ss:Color="#5C677F"/>
+    <Alignment ss:Vertical="Center"/>
+  </Style>
+  <Style ss:ID="Schedule">
+    <Font ss:FontName="DM Sans" ss:Size="11" ss:Bold="1" ss:Color="#C82333"/>
+    <Interior ss:Color="#FBEAEC" ss:Pattern="Solid"/>
+    <Alignment ss:Vertical="Center"/>
+    ${GRID_BORDERS}
+  </Style>
+  <Style ss:ID="Section">
+    <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#1C2A52"/>
+    <Interior ss:Color="#EDF0F7" ss:Pattern="Solid"/>
+    <Alignment ss:Vertical="Center"/>
+    ${GRID_BORDERS}
   </Style>
   <Style ss:ID="Header">
     <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
-    <Interior ss:Color="#1D2659" ss:Pattern="Solid"/>
+    <Interior ss:Color="#1C2A52" ss:Pattern="Solid"/>
+    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+    ${GRID_BORDERS}
+  </Style>
+  <Style ss:ID="RowOdd">
+    <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#1C2438"/>
+    <Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/>
+    <Alignment ss:Vertical="Center" ss:WrapText="1"/>
+    ${GRID_BORDERS}
+  </Style>
+  <Style ss:ID="RowEven">
+    <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#1C2438"/>
+    <Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/>
+    <Alignment ss:Vertical="Center" ss:WrapText="1"/>
+    ${GRID_BORDERS}
+  </Style>
+  <Style ss:ID="StatusOk">
+    <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0E9F6E"/>
+    <Interior ss:Color="#E6F6F0" ss:Pattern="Solid"/>
     <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
-    <Borders>
-      <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#141A40"/>
-    </Borders>
+    ${GRID_BORDERS}
+  </Style>
+  <Style ss:ID="StatusLate">
+    <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#C82333"/>
+    <Interior ss:Color="#FBEAEC" ss:Pattern="Solid"/>
+    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+    ${GRID_BORDERS}
+  </Style>
+  <Style ss:ID="StatusNeutral">
+    <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#1C2A52"/>
+    <Interior ss:Color="#EDF0F7" ss:Pattern="Solid"/>
+    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+    ${GRID_BORDERS}
+  </Style>
+  <Style ss:ID="Evidence">
+    <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0E9F6E"/>
+    <Interior ss:Color="#E6F6F0" ss:Pattern="Solid"/>
+    <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+    ${GRID_BORDERS}
+  </Style>
+  <Style ss:ID="Total">
+    <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>
+    <Interior ss:Color="#1C2A52" ss:Pattern="Solid"/>
+    <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+    ${GRID_BORDERS}
   </Style>
 </Styles>`;
+
+interface EmployeeSummary {
+  number: string;
+  name: string;
+  sede: string;
+  area: string;
+  total: number;
+  onTimeEntries: number;
+  delays: number;
+  lateMinutes: number;
+}
+
+function buildSummaryWorksheet(
+  records: AttendanceRecord[],
+  employees: Employee[],
+): string {
+  const employeesByNumber = new Map(
+    employees.map((employee) => [employee.employeeNumber, employee]),
+  );
+  const summaries = new Map<string, EmployeeSummary>();
+
+  for (const record of records) {
+    let summary = summaries.get(record.employeeNumber);
+    if (!summary) {
+      const employee = employeesByNumber.get(record.employeeNumber);
+      summary = {
+        number: record.employeeNumber,
+        name: employee?.fullName ?? record.employeeName,
+        sede: employee?.sede ?? '—',
+        area: employee?.area ?? '—',
+        total: 0,
+        onTimeEntries: 0,
+        delays: 0,
+        lateMinutes: 0,
+      };
+      summaries.set(record.employeeNumber, summary);
+    }
+    summary.total += 1;
+    if (
+      record.eventType === 'ENTRADA' &&
+      record.punctualityStatus === 'A TIEMPO'
+    ) {
+      summary.onTimeEntries += 1;
+    }
+    if (record.punctualityStatus === 'RETARDO') {
+      summary.delays += 1;
+      summary.lateMinutes += record.lateMinutes;
+    }
+  }
+
+  const rows = [...summaries.values()]
+    .sort((a, b) => a.number.localeCompare(b.number))
+    .map((summary, index) => {
+      const rowStyle = index % 2 === 0 ? 'RowOdd' : 'RowEven';
+      return worksheetRow([
+        { value: summary.number, style: rowStyle },
+        { value: summary.name, style: rowStyle },
+        { value: summary.sede, style: rowStyle },
+        { value: summary.area, style: rowStyle },
+        { value: summary.total, style: rowStyle },
+        { value: summary.onTimeEntries, style: rowStyle },
+        {
+          value: summary.delays,
+          style: summary.delays > 0 ? 'StatusLate' : 'StatusOk',
+        },
+        {
+          value: summary.lateMinutes,
+          style: summary.lateMinutes > 0 ? 'StatusLate' : rowStyle,
+        },
+      ]);
+    })
+    .join('');
+
+  const totals = [...summaries.values()].reduce(
+    (acc, summary) => ({
+      total: acc.total + summary.total,
+      onTimeEntries: acc.onTimeEntries + summary.onTimeEntries,
+      delays: acc.delays + summary.delays,
+      lateMinutes: acc.lateMinutes + summary.lateMinutes,
+    }),
+    { total: 0, onTimeEntries: 0, delays: 0, lateMinutes: 0 },
+  );
+
+  return `
+<Worksheet ss:Name="Resumen Quincenal">
+  <Table>
+    <Column ss:Width="260"/>
+    <Column ss:Width="230"/>
+    <Column ss:Width="150"/>
+    <Column ss:Width="160"/>
+    <Column ss:Width="120"/>
+    <Column ss:Width="150"/>
+    <Column ss:Width="100"/>
+    <Column ss:Width="210"/>
+    ${worksheetRow([
+      {
+        value:
+          'CARGA-AEREA.COM · REPORTE QUINCENAL DE ASISTENCIA Y RETARDOS',
+        style: 'Title',
+        mergeAcross: 7,
+      },
+    ])}
+    ${worksheetRow([
+      {
+        value: '09:00 - 18:00 | Comida 15:00 - 16:00 | Tolerancia 15 min',
+        style: 'Schedule',
+        mergeAcross: 7,
+      },
+    ])}
+    ${worksheetRow([
+      { value: 'Resumen por empleado', style: 'Section', mergeAcross: 7 },
+    ])}
+    ${worksheetRow([
+      'No. Empleado',
+      'Nombre',
+      'Sede',
+      'Área',
+      'Total Marcajes',
+      'Entradas a Tiempo',
+      'Retardos',
+      'Minutos Acumulados de Retardo',
+    ].map((value) => ({ value, style: 'Header' })))}
+    ${rows || worksheetRow([{ value: 'SIN REGISTROS', style: 'RowOdd', mergeAcross: 7 }])}
+    ${worksheetRow([
+      { value: 'TOTAL', style: 'Total' },
+      { value: summaries.size, style: 'Total' },
+      { value: '', style: 'Total' },
+      { value: '', style: 'Total' },
+      { value: totals.total, style: 'Total' },
+      { value: totals.onTimeEntries, style: 'Total' },
+      { value: totals.delays, style: 'Total' },
+      { value: totals.lateMinutes, style: 'Total' },
+    ])}
+  </Table>
+</Worksheet>`;
+}
 
 function buildDayWorksheet(
   dayKey: string,
   records: AttendanceRecord[],
+  employees: Employee[],
 ): string {
-  const rows = records
-    .map((r) =>
-      worksheetRow([
-        r.employeeNumber,
-        r.employeeName,
-        r.eventType,
-        formatDateEs(r.date),
-        r.time,
-        r.id,
-      ]),
-    )
-    .join('');
-
-  const totalRow = worksheetRow(
-    [`TOTAL DE MARCAJES: ${records.length}`],
-    'Default',
+  const employeesByNumber = new Map(
+    employees.map((employee) => [employee.employeeNumber, employee]),
   );
+  const onTime = records.filter(
+    (record) => record.punctualityStatus === 'A TIEMPO',
+  ).length;
+  const delays = records.filter(
+    (record) => record.punctualityStatus === 'RETARDO',
+  ).length;
+  const lateMinutes = records.reduce(
+    (total, record) => total + record.lateMinutes,
+    0,
+  );
+
+  const rows = records
+    .map((record, index) => {
+      const employee = employeesByNumber.get(record.employeeNumber);
+      const rowStyle = index % 2 === 0 ? 'RowOdd' : 'RowEven';
+      return worksheetRow([
+        { value: record.employeeNumber, style: rowStyle },
+        { value: record.employeeName, style: rowStyle },
+        { value: employee?.sede ?? '—', style: rowStyle },
+        { value: employee?.area ?? '—', style: rowStyle },
+        { value: record.eventType, style: rowStyle },
+        { value: formatDateEs(record.date), style: rowStyle },
+        { value: record.time, style: rowStyle },
+        {
+          value: punctualityLabel(
+            record.punctualityStatus,
+            record.lateMinutes,
+          ),
+          style: punctualityStyle(record.punctualityStatus),
+        },
+        { value: 'Capturada', style: 'Evidence' },
+        { value: record.id, style: rowStyle },
+      ]);
+    })
+    .join('');
 
   return `
 <Worksheet ss:Name="${xmlEscape(dayKey)}">
   <Table>
     <Column ss:Width="110"/>
     <Column ss:Width="220"/>
+    <Column ss:Width="150"/>
+    <Column ss:Width="160"/>
     <Column ss:Width="170"/>
-    <Column ss:Width="110"/>
+    <Column ss:Width="120"/>
     <Column ss:Width="100"/>
-    <Column ss:Width="190"/>
-    ${worksheetRow(
-      [
-        'No. EMPLEADO',
-        'NOMBRE',
-        'EVENTO',
-        'FECHA SERVIDOR',
-        'HORA SERVIDOR',
-        'ID ASISTENCIA',
-      ],
-      'Header',
-    )}
-    ${rows}
-    ${totalRow}
+    <Column ss:Width="170"/>
+    <Column ss:Width="150"/>
+    <Column ss:Width="200"/>
+    ${worksheetRow([
+      'No. EMPLEADO',
+      'NOMBRE',
+      'SEDE',
+      'ÁREA',
+      'EVENTO',
+      'FECHA SERVIDOR',
+      'HORA SERVIDOR',
+      'ESTATUS / PUNTUALIDAD',
+      'EVIDENCIA FOTOGRÁFICA',
+      'ID ASISTENCIA',
+    ].map((value) => ({ value, style: 'Header' })))}
+    ${rows || worksheetRow([{ value: 'SIN MARCAJES', style: 'RowOdd', mergeAcross: 9 }])}
+    ${worksheetRow([
+      { value: 'TOTAL DEL DÍA', style: 'Total' },
+      { value: records.length, style: 'Total' },
+      { value: 'A tiempo', style: 'Total' },
+      { value: onTime, style: 'Total' },
+      { value: 'Retardos', style: 'Total' },
+      { value: delays, style: 'Total' },
+      { value: 'Min. retardo', style: 'Total' },
+      { value: lateMinutes, style: 'Total' },
+      { value: 'Capturada', style: 'Total' },
+      { value: '', style: 'Total' },
+    ])}
   </Table>
 </Worksheet>`;
 }
 
 export function exportAttendanceToExcel(
   records: AttendanceRecord[],
+  employees: Employee[] = [],
   filename = 'reporte-asistencia-carga-aerea',
 ): void {
   const byDay = new Map<string, AttendanceRecord[]>();
@@ -109,9 +379,17 @@ export function exportAttendanceToExcel(
     byDay.set(record.date, bucket);
   }
 
-  const worksheets = [...byDay.entries()]
+  const summaryWorksheet = buildSummaryWorksheet(records, employees);
+  const dayWorksheets = [...byDay.entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([day, dayRecords]) => buildDayWorksheet(day, dayRecords))
+    .map(([day, dayRecords]) => {
+      const [year, month, dayNumber] = day.split('-');
+      return buildDayWorksheet(
+        `${dayNumber}-${month}-${year}`,
+        dayRecords,
+        employees,
+      );
+    })
     .join('');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -120,7 +398,8 @@ export function exportAttendanceToExcel(
   xmlns="urn:schemas-microsoft-com:office:spreadsheet"
   xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
   ${WORKBOOK_STYLES}
-  ${worksheets}
+  ${summaryWorksheet}
+  ${dayWorksheets}
 </Workbook>`;
 
   const blob = new Blob([xml], {
@@ -144,8 +423,8 @@ export function generateDemoPhoto(label: string, subtitle: string): string {
   if (!ctx) return '';
 
   const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-  gradient.addColorStop(0, '#1D2659');
-  gradient.addColorStop(1, '#0F172A');
+  gradient.addColorStop(0, '#1C2A52');
+  gradient.addColorStop(1, '#0D1428');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 400, 300);
 
@@ -158,12 +437,12 @@ export function generateDemoPhoto(label: string, subtitle: string): string {
   }
 
   ctx.fillStyle = '#F8FAFC';
-  ctx.font = 'bold 26px "Plus Jakarta Sans", sans-serif';
+  ctx.font = 'bold 26px "Manrope", sans-serif';
   ctx.fillText(label.slice(0, 18), 24, 150);
   ctx.fillStyle = '#A7C4B5';
-  ctx.font = '15px "Inter", sans-serif';
+  ctx.font = '15px "DM Sans", sans-serif';
   ctx.fillText(subtitle.slice(0, 42), 24, 180);
-  ctx.fillStyle = '#BD2537';
+  ctx.fillStyle = '#C82333';
   ctx.fillRect(24, 196, 120, 4);
 
   return canvas.toDataURL('image/jpeg', 0.85);

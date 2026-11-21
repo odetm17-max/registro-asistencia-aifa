@@ -36,6 +36,12 @@ const EMPTY_FILTER: AttendanceFilter = {
   searchQuery: '',
 };
 
+function punctualityLabel(status: string, lateMinutes: number): string {
+  if (status === 'RETARDO') return `Retardo (+${lateMinutes} min)`;
+  if (status === 'A TIEMPO') return 'A tiempo';
+  return 'En horario';
+}
+
 export function AttendanceReports() {
   const clock = useServerClock();
   const [filters, setFilters] = useState<AttendanceFilter>(EMPTY_FILTER);
@@ -251,7 +257,7 @@ export function AttendanceReports() {
         <button
           type="button"
           disabled={records.length === 0}
-          onClick={() => exportAttendanceToExcel(records)}
+          onClick={() => exportAttendanceToExcel(records, getEmployees())}
           className="btn btn-primary btn-md"
         >
           <FileDown size={15} />
@@ -261,7 +267,7 @@ export function AttendanceReports() {
 
       <div className="table-wrap">
         <div className="table-scroll scrollbar-thin">
-          <table style={{ minWidth: 920 }}>
+          <table style={{ minWidth: 1040 }}>
             <thead>
               <tr>
                 <th>Fecha</th>
@@ -270,6 +276,7 @@ export function AttendanceReports() {
                 <th>Empleado</th>
                 <th>Sede / Área</th>
                 <th>Evento</th>
+                <th>Estatus / Puntualidad</th>
                 <th>Evidencia</th>
                 <th>ID Asistencia</th>
               </tr>
@@ -277,7 +284,7 @@ export function AttendanceReports() {
             <tbody>
               {records.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="empty-cell">
+                    <td colSpan={9} className="empty-cell">
                     No hay marcajes que coincidan con los filtros seleccionados.
                     Registra asistencia desde el Módulo Kiosco.
                   </td>
@@ -303,6 +310,23 @@ export function AttendanceReports() {
                     <td>
                       <span className={`event-badge ${EVENT_BADGE_CLASS[record.eventType]}`}>
                         {record.eventType}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        className="inline-flex rounded-full px-2.5 py-1 text-xs font-bold"
+                        style={
+                          record.punctualityStatus === 'RETARDO'
+                            ? { backgroundColor: '#FBEAEC', color: '#C82333' }
+                            : record.punctualityStatus === 'A TIEMPO'
+                              ? { backgroundColor: '#E6F6F0', color: '#0E9F6E' }
+                              : { backgroundColor: '#EDF0F7', color: '#1C2A52' }
+                        }
+                      >
+                        {punctualityLabel(
+                          record.punctualityStatus,
+                          record.lateMinutes,
+                        )}
                       </span>
                     </td>
                     <td>
