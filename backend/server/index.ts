@@ -8,6 +8,8 @@ import jwt from 'jsonwebtoken'
 import multer from 'multer'
 import * as XLSX from 'xlsx'
 import { PrismaClient, Prisma } from '@prisma/client'
+import swaggerUi from 'swagger-ui-express'
+import { swaggerDocument } from './swagger.js'
 import {
   getTodayDate,
   horaLocalMexico,
@@ -38,6 +40,12 @@ app.use(cors())
 app.use(express.json({ limit: '10mb' }))
 // Servir fotos guardadas en disco
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')))
+
+// Swagger UI - Documentación interactiva
+app.get('/', (_req, res) => res.redirect('/api/docs'))
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))
+app.get('/docs', (_req, res) => res.redirect('/api/docs'))
+app.get('/api/docs.json', (_req, res) => res.json(swaggerDocument))
 
 // ============================================================
 // TIPOS Y CONSTANTES
@@ -1203,6 +1211,7 @@ app.get('/api/health', (_req, res) => res.json({ ok: true }))
 
 const server = app.listen(PORT, () => {
   console.log(`API escuchando en http://localhost:${PORT}`)
+  console.log(`Swagger UI disponible en http://localhost:${PORT}/api/docs`)
 })
 
 server.on('error', (e: NodeJS.ErrnoException) => {
