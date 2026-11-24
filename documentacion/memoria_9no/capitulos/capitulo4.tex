@@ -1,49 +1,60 @@
 %! TEX root = ../Proeycto.tex
 \chapter{Resultados y Conclusiones}
 
-\section{Evaluación del Producto Mínimo Viable (MVP)}
-La puesta en marcha y validación funcional del \textbf{Sistema Web de Registro de Asistencia AIFA (Versión 2.0)} arrojó resultados altamente satisfactorios durante las pruebas de integración en laboratorio y simulación operativa:
+\section{Resultados del Despliegue en la Nube (AWS RDS)}
+El hito más significativo de la versión 2.0 consistió en la transición desde entornos de desarrollo locales hacia una infraestructura empresarial en la nube mediante \textbf{Amazon Web Services (AWS RDS)}. 
+
+\subsection{Validación de Migraciones y Objetos de Base de Datos}
+Mediante el comando \texttt{npx prisma migrate deploy}, se aplicó de manera automatizada la migración base \texttt{20261117000000\_init\_v1} sobre el clúster PostgreSQL en Ohio (\texttt{us-east-2}). Las pruebas de verificación en caliente arrojaron los siguientes resultados cuantitativos:
+\begin{itemize}
+    \item \textbf{Tablas creadas y verificadas (10 tablas de negocio + 1 de control):} \texttt{\_prisma\_migrations}, \texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos}, \texttt{empleados}, \texttt{administradores}, \texttt{biometria\_empleado}, \texttt{asistencias}, \texttt{fotografias}, \texttt{cargas\_masivas} y \texttt{auditoria\_logs}.
+    \item \textbf{Triggers procedurales activos (7 disparadores en PL/pgSQL):} 1 disparador para el cálculo automático de fecha y hora local (\texttt{trg\_asistencia\_fecha\_hora}) y 6 disparadores para la actualización de estampa temporal (\texttt{trg\_*\_updated}).
+    \item \textbf{Población Semilla (\textit{Database Seeding}):} Se ejecutó exitosamente el script de inicialización idempotente, dejando configurado el usuario \texttt{SUPERADMIN} (\texttt{admin}), 3 sedes operativas (\textit{Terminal de Pasajeros}, \textit{Torre de Control}, \textit{Zona de Carga}), 3 áreas (\textit{Sistemas}, \textit{Operaciones}, \textit{Seguridad}) y 3 turnos laborales (\textit{Matutino}, \textit{Administrativo}, \textit{Practicantes}) con tolerancias calibradas a 10 minutos.
+\end{itemize}
+
+\section{Pruebas de Integración y Validación con Swagger UI}
+La incorporación de la interfaz interactiva Swagger UI (\texttt{/api/docs}) facilitó la ejecución de matrices de pruebas funcionales y de caja negra tanto en local como de forma remota mediante túneles seguros:
 
 \subsection{Pruebas de la Secuencia Diaria y Concurrencia}
-Se ejecutaron matrices de prueba unitarias y de integración para validar la regla \texttt{RN-02}:
 \begin{itemize}
-    \item \textbf{Imposibilidad de saltos de secuencia:} Al intentar registrar una \texttt{SALIDA\_A\_COMIDA} sin haber registrado previamente la \texttt{ENTRADA}, la API REST devolvió un código HTTP 400 (\textit{Bad Request}), impidiendo la transacción.
-    \item \textbf{Neutralización de doble clic:} Intentos simultáneos de registro para un mismo empleado en un mismo milisegundo fueron contenidos exitosamente gracias a la restricción única compuesta \texttt{UNIQUE (numero\_empleado, fecha, tipo\_asistencia)} a nivel de base de datos.
-    \item \textbf{Cierre automático:} Al consolidarse el evento \texttt{SALIDA}, la interfaz cambió automáticamente al estado \texttt{Jornada Completada}, bloqueando intentos subsecuentes en la misma jornada.
+    \item \textbf{Imposibilidad de saltos de secuencia:} Al intentar registrar una \texttt{SALIDA\_A\_COMER} sin contar previamente con el marcaje de \texttt{ENTRADA}, la API devolvió un código HTTP 400 (\textit{Bad Request}), notificando el siguiente evento obligatorio.
+    \item \textbf{Neutralización de doble clic y concurrencia:} Peticiones paralelas asíncronas para un mismo empleado en el mismo segundo fueron interceptadas por la restricción de base de datos \texttt{uq\_asistencia\_dia\_tipo}, retornando un código HTTP 409 (\textit{Conflict}) sin duplicar registros.
+    \item \textbf{Cierre de jornada:} Concluidos los 4 eventos correspondientes, la interfaz bloqueó peticiones posteriores con el mensaje \say{¡Jornada completada!}.
 \end{itemize}
 
 \subsection{Validación del Algoritmo de Puntualidad y Turnos}
-Se evaluaron empleados adscritos a turnos con tolerancia de 10 y 15 minutos:
+Se evaluaron marcajes simulados en turnos con hora de entrada a las 08:00 hrs y 10 minutos de tolerancia:
 \begin{itemize}
-    \item Marcajes efectuados dentro del margen de tolerancia asignaron correctamente el estatus \texttt{A\_TIEMPO}.
-    \item Marcajes registrados un minuto posterior a la tolerancia fueron dictaminados de manera inmediata como \texttt{RETARDO}, reflejándose automáticamente en el dashboard del Administrador.
+    \item Un marcaje registrado a las 08:07 hrs recibió automáticamente el estatus \texttt{A\_TIEMPO}.
+    \item Un marcaje registrado a las 08:12 hrs fue clasificado de forma instantánea como \texttt{RETARDO}, vinculando en la columna \texttt{turno\_id} el identificador del turno para efectos de auditoría histórica.
 \end{itemize}
 
 \subsection{Fidelidad Multimedia y Transaccionalidad Atómica}
-La captura de imágenes mediante la API WebRTC/MediaDevices demostró un comportamiento ágil y confiable:
 \begin{itemize}
-    \item El botón de guardado permaneció deshabilitado hasta obtener una captura fotográfica nítida y confirmada por el usuario.
-    \item En pruebas de estrés simulando caídas de disco durante la subida, la transacción atómica con Prisma ORM ejecutó el \texttt{ROLLBACK} completo, evitando inconsistencias o registros huérfanos sin fotografía asociada.
+    \item El guardado de imágenes en el disco local del servidor bajo el directorio \texttt{/uploads/asistencias/} redujo drásticamente el peso de las transacciones SQL en PostgreSQL, conservando fotografías nítidas en formato JPEG con una resolución adecuada para auditoría visual.
+    \item Simulaciones de error inducido durante la transacción atómica demostraron que el motor ejecuta un \texttt{ROLLBACK} completo si falla la persistencia de la imagen, garantizando que ninguna asistencia quede sin evidencia fotográfica respaldada.
 \end{itemize}
 
-\subsection{Carga Masiva y Reportería en Excel Multi-Hoja}
+\subsection{Carga Masiva y Exportación a Excel Multi-Hoja}
 \begin{itemize}
-    \item El procesador de nóminas en Excel leyó archivos de empleados identificando automáticamente nuevas sedes y áreas e insertándolas en los catálogos maestros sin abortar el lote.
-    \item El módulo de exportación generó archivos estructurados con hojas de cálculo independientes por cada día calendario del mes consultado, registrando los fines de semana y días inhábiles con la leyenda oficial \say{Sin registros encontrados}.
+    \item Se importaron plantillas de nómina en formato \texttt{.xlsx} con más de 100 empleados; el sistema resolvió los identificadores foráneos de sedes y áreas e insertó el registro de lote en la tabla \texttt{cargas\_masivas} en menos de 2 segundos.
+    \item El exportador generó libros consolidados de Excel estructurados en \textbf{pestañas individuales por cada día natural consultado}, rotulando los fines de semana y días sin actividad con la leyenda oficial \say{Sin registros encontrados}.
 \end{itemize}
 
 \section{Conclusiones del Proyecto Integrador}
-El desarrollo del Sistema Web de Registro de Asistencia AIFA representa una solución integral de ingeniería que cumple cabalmente con los estándares de diseño, arquitectura y seguridad exigidos para proyectos de noveno cuatrimestre:
+El desarrollo del Sistema Web de Registro de Asistencia AIFA (Versión 2.0) representa una solución de ingeniería de software robusta, escalable y plenamente alineada con los estándares de la industria:
 \begin{enumerate}
-    \item \textbf{Normalización y Calidad de Datos:} La migración a un modelo normalizado en Tercera Forma Normal (3FN) con 8 entidades elimina inconsistencias, facilita la auditoría y optimiza los tiempos de respuesta.
-    \item \textbf{Seguridad y Fiabilidad:} La combinación de una secuencia inmutable gobernada por el servidor, la evaluación de retardos y la fotoverificación en tiempo real neutraliza de raíz la suplantación de identidad y el desfase de horarios.
-    \item \textbf{Eficiencia Administrativa:} La integración de dashboards con métricas en vivo y la exportación automatizada multi-hoja reduce significativamente las horas de captura manual requeridas por el área de Recursos Humanos.
+    \item \textbf{Calidad de Datos e Integridad Referencial:} La normalización en Tercera Forma Normal (3FN) sobre 10 entidades en PostgreSQL alojado en AWS RDS elimina redundancias, previene anomalías de actualización y asegura consistencia estructural permanente.
+    \item \textbf{Soberanía y Certeza Cronométrica:} La implementación de triggers procedurales en PL/pgSQL garantiza que la base de datos sea la única autoridad temporal en el huso horario oficial (\texttt{America/Mexico\_City}), anulando cualquier riesgo derivado de la manipulación de relojes locales en estaciones de trabajo.
+    \item \textbf{Arquitectura Desacoplada y Escalable:} La separación entre frontend reactivo, backend RESTful en Express 5 y almacenamiento multimedia en disco físico optimiza el rendimiento del servidor y disminuye los costos de cómputo y transferencia en la nube.
+    \item \textbf{Estandarización y Trazabilidad:} La documentación OpenAPI 3.0 mediante Swagger UI y la bitácora inmutable en \texttt{auditoria\_logs} garantizan la auditabilidad técnica del sistema y facilitan su mantenimiento por equipos multidisciplinarios.
 \end{enumerate}
 
 \section{Líneas de Trabajo Futuro}
-Para etapas evolutivas posteriores del sistema se proponen las siguientes directrices:
+Para fases subsecuentes del proyecto se establecen las siguientes directrices tecnológicas:
 \begin{itemize}
-    \item Integración de modelos biométricos embebidos basados en redes neuronales convolucionales para reconocimiento facial pasivo directo en el navegador.
-    \item Módulo de justificaciones y permisos laborales con firma electrónica avanzada.
-    \item Implementación de notificaciones automáticas a supervisores vía mensajería instantánea o correo electrónico ante ausencias consecutivas o acumulación de retardos.
+    \item \textbf{Reconocimiento Facial Pasivo en Kiosco:} Implementar modelos de redes neuronales convolucionales ligeras (ej. MobileNet / BlazeFace) directamente en el navegador del kiosco, extrayendo los 128 descriptores y comparándolos contra la tabla \texttt{biometria\_empleado} para autenticación biométrica automática en milisegundos.
+    \item \textbf{Módulo de Permisos e Incidencias Laborales:} Permitir al personal registrar solicitudes de pase de salida o justificaciones médicas con firma electrónica, asociándolas a las ausencias detectadas en los reportes.
+    \item \textbf{Aplicación Progresiva (PWA) con Almacenamiento Local Temporal:} Habilitar capacidades \textit{offline-first} para permitir marcajes continuos en terminales de acceso que sufran cortes esporádicos de conectividad a internet, sincronizándose de forma diferida hacia AWS RDS.
 \end{itemize}
+

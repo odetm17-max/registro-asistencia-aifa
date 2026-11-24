@@ -2,11 +2,11 @@
 \chapter{Marco Teórico y Tecnológico}
 
 \section{Patrón Arquitectónico del Sistema}
-El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado, empleando una Interfaz de Programación de Aplicaciones (API REST) como canal exclusivo de comunicación. Este diseño garantiza una separación rigurosa de responsabilidades:
+El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado, empleando una Interfaz de Programación de Aplicaciones (API REST) como canal exclusivo de comunicación entre capas. Este diseño modular garantiza una separación rigurosa de responsabilidades:
 \begin{itemize}
-    \item \textbf{Capa de Presentación (Frontend):} Construida con React 19 y TypeScript, consume los servicios expuestos por el backend mediante peticiones HTTP asíncronas sobre formato JSON y gestiona la interacción periférica con la cámara web.
-    \item \textbf{Capa de Negocio y Servicios (Backend):} Basada en Node.js y Express 5, asume la autoridad exclusiva sobre el reloj del sistema, las validaciones de negocio, la seguridad, la evaluación de retardos y la orquestación transaccional.
-    \item \textbf{Capa de Persistencia (Base de Datos):} Implementada en PostgreSQL 16+ y gestionada mediante Prisma ORM 6, preservando la integridad referencial y las restricciones de unicidad.
+    \item \textbf{Capa de Presentación (Frontend):} Construida con React 19 y TypeScript, consume los servicios expuestos por el backend mediante peticiones HTTP asíncronas sobre formato JSON y gestiona la interacción periférica con la cámara web mediante APIs estándar del navegador.
+    \item \textbf{Capa de Negocio y Servicios (Backend):} Basada en Node.js y Express 5, asume la autoridad sobre la autenticación JWT, las validaciones de negocio, la seguridad, la evaluación de retardos contra turnos y la orquestación transaccional con la persistencia.
+    \item \textbf{Capa de Persistencia y Gobernanza en la Nube (AWS RDS):} Implementada en un clúster de base de datos relacional gestionado en Amazon Web Services (AWS RDS) con PostgreSQL 16+, asegurando alta disponibilidad, cifrado en tránsito SSL/TLS y ejecución de lógica procedural en base de datos.
 \end{itemize}
 
 \begin{figure}[H]
@@ -16,58 +16,80 @@ El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacopl
     \label{fig:arquitectura_bloques_9no}
 \end{figure}
 
+\section{Infraestructura en la Nube: Amazon Web Services (AWS RDS)}
+Para responder a las exigencias operativas de un aeropuerto internacional, se descartó el alojamiento de la base de datos en servidores locales o instancias compartidas sin respaldo automatizado. Se adoptó \textbf{Amazon Relational Database Service (AWS RDS)} configurado con el motor PostgreSQL 16.
+
+\subsection{Ventajas Operativas y Arquitectónicas de AWS RDS}
+\begin{itemize}
+    \item \textbf{Disponibilidad y Resiliencia Empresarial:} AWS RDS gestiona el aprovisionamiento de hardware, la aplicación automática de parches del sistema operativo y mecanismos de respaldo continuo con recuperación puntual en el tiempo (\textit{Point-In-Time Recovery}).
+    \item \textbf{Aislamiento de Red y Grupos de Seguridad (\textit{Security Groups}):} La instancia se encuentra protegida dentro de una Virtual Private Cloud (VPC), con reglas de filtrado que admiten tráfico TCP exclusivamente en el puerto estándar 5432 desde direcciones IP autorizadas.
+    \item \textbf{Cifrado Obligatorio en Tránsito (SSL/TLS):} La conexión entre el servidor Express y el endpoint \texttt{aifa-asistencia-db.czy2a68u6j87.us-east-2.rds.amazonaws.com} exige el parámetro \texttt{?sslmode=require}. Todo paquete de datos que viaje por la red pública viaja encriptado, neutralizando ataques de intercepción (\textit{Man-In-The-Middle}).
+\end{itemize}
+
+\section{Lógica Procedural en Base de Datos: Triggers en PL/pgSQL}
+Un principio cardinal de la arquitectura v2.0 es la \textbf{soberanía temporal del motor de datos}. En arquitecturas convencionales, el cálculo de la fecha y hora suele delegarse al servidor de aplicaciones o, peor aún, al cliente web. Esto introduce riesgos graves de desincronización por desfases de reloj o manipulación intencionada.
+
+En este proyecto, se implementó un disparador procedural (\textit{Trigger}) nativo en lenguaje \textbf{PL/pgSQL}: \texttt{trigger\_calc\_asistencia\_fecha\_hora()}. Cada vez que una tupla de asistencia es insertada o actualizada, el motor PostgreSQL intercepta la estampa universal \texttt{timestamp} y deriva de forma determinista y atómica las columnas \texttt{fecha} (tipo \texttt{DATE}) y \texttt{hora} (tipo \texttt{TIME(0)}) aplicando la conversión explícita:
+\begin{equation}
+    \text{columna} = \left(\text{NEW.timestamp} \text{ AT TIME ZONE } \texttt{'America/Mexico\_City'}\right)::\text{tipo}
+\end{equation}
+De esta forma, la base de datos se constituye como la única fuente de verdad cronológica inmutable, eximiendo al código del backend de calcular o forzar fechas locales.
+
 \section{Modelo Relacional y Normalización (3FN)}
-A diferencia de sistemas preliminares con tablas planas o desnormalizadas, la arquitectura de datos versión 2.0 adopta las tres formas normales de Codd:
+La base de datos se reestructuró a partir de las tres formas normales de Edgar F. Codd:
 \begin{enumerate}
-    \item \textbf{Primera Forma Normal (1FN):} Todos los atributos son atómicos y no existen grupos repetitivos. Cada campo contiene un valor indivisible (por ejemplo, separación de fecha y hora, y eliminación de cadenas compuestas).
-    \item \textbf{Segunda Forma Normal (2FN):} Cumpliendo 1FN, todos los atributos que no forman parte de la clave primaria dependen de manera funcional completa de dicha clave, eliminando dependencias parciales.
-    \item \textbf{Tercera Forma Normal (3FN):} Cumpliendo 2FN, no existen dependencias funcionales transitivas entre atributos no clave. La información repetitiva (sedes, áreas y turnos) se desacopla en catálogos maestros independientes (\texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos}) vinculados a la entidad \texttt{empleados} mediante claves foráneas (\texttt{FOREIGN KEY}).
+    \item \textbf{Primera Forma Normal (1FN):} Todos los atributos son atómicos. Se eliminaron cadenas compuestas y listas separadas por comas, asignando tipos de datos unívocos (\texttt{UUID}, \texttt{VARCHAR}, \texttt{TIMESTAMPTZ}).
+    \item \textbf{Segunda Forma Normal (2FN):} Cumpliendo 1FN, todos los atributos no clave dependen en su totalidad de la clave primaria. En la entidad \texttt{empleados}, la clave primaria natural es \texttt{numero\_empleado}, y todos sus datos personales dependen directamente de ella.
+    \item \textbf{Tercera Forma Normal (3FN):} Cumpliendo 2FN, se eliminan dependencias transitivas. Los nombres y descripciones de sedes, áreas y turnos se extrajeron hacia catálogos maestros independientes (\texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos}), relacionándose con los empleados a través de identificadores \texttt{UUID} (\texttt{sede\_id}, \texttt{area\_id}, \texttt{turno\_id}) con integridad foránea (\texttt{FOREIGN KEY}).
 \end{enumerate}
 
-Esta normalización garantiza cero redundancia, consistencia en actualizaciones y optimización en índices de búsqueda para reportería masiva.
+\section{Estrategia de Persistencia Multimedia: Disco vs. Base de Datos}
+Un dilema clásico en ingeniería de software consiste en definir el almacenamiento de imágenes: inserción directa en base de datos como tipos binarios (\texttt{BLOB} / \texttt{BYTEA} o Base64) versus almacenamiento en el sistema de archivos con referencia unívoca en la base de datos.
+
+En el sistema AIFA se adoptó de manera justificada el almacenamiento en \textbf{disco físico con referencia URL}:
+\begin{itemize}
+    \item Almacenar cadenas Base64 o binarios directamente en tablas PostgreSQL satura el tamaño de la base de datos (un incremento del 33\% en tamaño por codificación Base64), degrada los respaldos automáticos y eleva el consumo de memoria RAM en el \textit{buffer pool} de PostgreSQL.
+    \item En la arquitectura implementada, las fotografías capturadas en el kiosco se decodifican y guardan en el volumen de servidor bajo el directorio \texttt{/uploads/asistencias/numero\_timestamp.jpg}.
+    \item En la tabla \texttt{fotografias}, únicamente se persiste la clave foránea hacia la asistencia y la cadena de ruta relativa (\texttt{ruta\_referencia}), asegurando transacciones hiper-ligeras de pocos bytes.
+\end{itemize}
+
+\section{Fundamento de Biometría Facial Vectorizada}
+Para preparar el sistema hacia el reconocimiento biométrico automático continuo, el esquema de datos incorpora la entidad \texttt{biometria\_empleado}. Los algoritmos modernos de reconocimiento facial (basados en modelos como FaceNet o ResNet) transforman la región facial de una imagen en un \textbf{vector de características (embedding)} en un espacio euclidiano de \textbf{128 dimensiones}:
+\begin{equation}
+    \mathbf{v} = \begin{bmatrix} x_1, x_2, \dots, x_{128} \end{bmatrix} \in \mathbb{R}^{128}, \quad \|\mathbf{v}\|_2 = 1
+\end{equation}
+El cotejo biométrico entre dos capturas se determina calculando la distancia euclidiana cuadrática $d(\mathbf{v}_a, \mathbf{v}_b) = \|\mathbf{v}_a - \mathbf{v}_b\|_2$. Si la distancia es menor a un umbral predeterminado (típicamente $\approx 0.6$), se valida la identidad del colaborador. En el esquema implementado, dicho vector se almacena eficientemente mediante el tipo de datos nativo \texttt{JSONB} en PostgreSQL, permitiendo indexación y comparaciones vectoriales eficientes sin almacenar imágenes completas en la tabla biométrica.
+
+\section{Estandarización Contractual con OpenAPI 3.0 y Swagger UI}
+El desarrollo moderno de microservicios y APIs REST requiere contratos formales independientes del código de implementación. Se integró la especificación \textbf{OpenAPI 3.0} a través de \textbf{Swagger UI} en el backend Express:
+\begin{itemize}
+    \item \textbf{Diseño por Contrato:} Cada ruta, método HTTP, esquema de solicitud (\textit{requestBody}), código de respuesta y formato de error se encuentra documentado bajo un esquema canónico.
+    \item \textbf{Consola de Pruebas Interactiva:} Swagger UI (\texttt{/api/docs}) permite a desarrolladores y auditores ejecutar peticiones en tiempo real contra AWS RDS, ensayar autenticaciones JWT con el botón \textit{Authorize} y verificar las respuestas HTTP (200, 201, 400, 403, 404, 409).
+    \item \textbf{Compatibilidad con Túneles de Exposición:} Al configurar rutas relativas (\texttt{url: '/'}), la documentación opera fluidamente tanto en entornos de laboratorio local (\texttt{localhost:3001}) como en despliegues distribuidos expuestos vía HTTPS mediante herramientas de túnel (\texttt{localtunnel} y \texttt{ngrok}).
+\end{itemize}
 
 \section{Tecnologías de la Capa de Datos}
 
-\subsection{PostgreSQL 16+}
-PostgreSQL es un sistema gestor de bases de datos relacional y orientado a objetos de clase empresarial. Sus características técnicas aplicadas al proyecto incluyen:
+\subsection{PostgreSQL 16 en AWS RDS}
+PostgreSQL se distingue por su robustez, fidelidad a los estándares ANSI SQL y extensibilidad:
 \begin{itemize}
-    \item Soporte nativo para tipos estructurados modernos: \texttt{UUID} para identificadores globales unívocos, tipos enumerados (\texttt{ENUM}) para estados cerrados (\texttt{ACTIVO}, \texttt{INACTIVO}, tipos de asistencia), y tipos nativos \texttt{DATE}, \texttt{TIME} y \texttt{TIMESTAMPTZ} para control cronométrico sin desfasamientos.
-    \item Soporte para documentos semiestructurados \texttt{JSONB} en campos de detalle de errores de importación y cargas útiles de auditoría.
-    \item Índices compuestos y restricciones únicas (\texttt{UNIQUE}) para evitar condiciones de carrera en marcajes concurrentes.
+    \item Tipos enumerados (\texttt{ENUM}) gestionados a nivel de catálogo para estados cerrados (\texttt{estado\_empleado}, \texttt{tipo\_asistencia}, \texttt{estatus\_puntualidad}, \texttt{rol\_admin}, \texttt{estado\_carga}).
+    \item Tipos estructurados \texttt{JSONB} para detalle de errores de carga masiva y cargas forenses de auditoría.
+    \item Claves foráneas con integridad referencial (\texttt{ON DELETE RESTRICT} para proteger asistencias y empleados, y \texttt{ON DELETE CASCADE} para fotografías vinculadas).
 \end{itemize}
 
 \subsection{Prisma ORM 6}
-Prisma funge como puente entre el tipado estático de TypeScript y el motor PostgreSQL. A través de su cliente generado en tiempo de compilación:
+Prisma funge como la capa de abstracción de datos con seguridad de tipos (\textit{Type-Safety}):
 \begin{itemize}
-    \item Asegura seguridad de tipos (\textit{Type-Safety}) de extremo a extremo en todas las consultas.
-    \item Provee control de migraciones versionadas y reproducibles (\texttt{prisma migrate}).
-    \item Ejecuta transacciones atómicas seguras (\texttt{prisma.\$transaction}), garantizando que si falla la escritura del archivo fotográfico, se revierta el registro en la base de datos (\texttt{ROLLBACK}).
+    \item Genera un cliente tipado a partir del archivo \texttt{schema.prisma}, sincronizado con la base de datos AWS RDS.
+    \item Control estricto de migraciones reproducibles (\texttt{prisma migrate deploy}) con tabla interna de seguimiento \texttt{\_prisma\_migrations}.
+    \item Orquestación de transacciones atómicas (\texttt{prisma.\$transaction}), asegurando que las operaciones compuestas (creación de asistencia y fotografía) se consoliden en una sola unidad lógica (\texttt{COMMIT}) o se reviertan íntegramente ante cualquier fallo (\texttt{ROLLBACK}).
 \end{itemize}
 
-\section{Tecnologías de la Capa de Negocio}
-
-\subsection{Node.js y Express 5}
-Node.js ofrece el entorno de ejecución basado en el motor V8 de Google con arquitectura asíncrona no bloqueante dirigida por eventos. Express 5 actúa como enrutador y framework middleware para:
+\section{Tecnologías de la Capa de Negocio y Presentación}
 \begin{itemize}
-    \item Filtrado y validación de cabeceras de autorización.
-    \item Recepción y almacenamiento de imágenes mediante \texttt{multer}.
-    \item Gobernanza horaria centralizada bajo el estándar de zona horaria oficial \texttt{America/Mexico\_City}, evitando que el reloj manipulado de un dispositivo cliente altere la hora de marcaje.
+    \item \textbf{Node.js y Express 5:} Entorno de ejecución asíncrono no bloqueante con middleware de autenticación JWT, manejo de subida de archivos multipart con \texttt{multer} y procesamiento de hojas de cálculo con la biblioteca \texttt{xlsx}.
+    \item \textbf{React 19, TypeScript y Tailwind CSS:} Capa cliente reactiva con tipado estricto, gestión de estado local y maquetación responsiva con estilos utilitarios optimizados.
+    \item \textbf{WebRTC y Canvas API:} Acceso directo y seguro al periférico de cámara mediante \texttt{navigator.mediaDevices.getUserMedia}, proyectando el fotograma en un canvas para compresión instantánea en JPEG.
 \end{itemize}
 
-\section{Tecnologías de la Capa de Presentación}
-
-\subsection{React 19 y Vite}
-React 19 proporciona el modelo declarativo basado en componentes reactivos y ganchos (\textit{hooks}). Vite ofrece un servidor de desarrollo ultra-rápido basado en ESM y empaquetado optimizado mediante Rollup para entornos productivos.
-
-\subsection{TypeScript y Tailwind CSS}
-TypeScript añade tipado estático riguroso a toda la base de código. Por su parte, Tailwind CSS implementa un diseño basado en clases de utilidad (\textit{utility-first}) que optimiza el rendimiento y proporciona una experiencia de usuario ergonómica, limpia y adaptada a terminales fijas o móviles de marcaje.
-
-\section{Captura Multimedia con WebRTC y Canvas API}
-La captura en tiempo real prescinde de plugins propietarios o dependencias nativas al utilizar el estándar web abierto \texttt{navigator.mediaDevices.getUserMedia}. La transmisión del flujo de vídeo se proyecta en un componente \texttt{<video>} y se rasteriza en un lienzo virtual \texttt{<canvas>} para exportar fotogramas comprimidos en formato JPEG, asegurando fidelidad visual con un peso inferior a 2 MB por captura.
-
-\section{Seguridad y Control de Acceso Basado en Roles (RBAC)}
-El sistema implementa dos mecanismos complementarios:
-\begin{itemize}
-    \item \textbf{Criptografía y Autenticación con Bcrypt y JWT:} Las contraseñas administrativas nunca se almacenan en texto plano; se utiliza la función criptográfica unidireccional Bcrypt con salting dinámico. La sesión administrativa emite tokens JWT cifrados con clave secreta aleatoria de alta entropía.
-    \item \textbf{Bitácora Forense de Auditoría:} Toda acción crítica (cambios de estado de personal, depuración de fotografías y modificaciones de turnos) se escribe en la tabla inmutable \texttt{auditoria\_logs} con estampa temporal, dirección IP y detalle JSON.
-\end{itemize}

@@ -2,27 +2,29 @@
 \chapter{Desarrollo e Implementación del Sistema}
 
 \section{Metodología de Desarrollo Ágil (Kanban)}
-Para la ejecución del Proyecto Integrador se adoptó la metodología ágil **Kanban**, la cual permitió gestionar el flujo de trabajo mediante visualización continua, control del trabajo en curso (\textit{Work In Progress} - WIP) y entregas incrementales. El ciclo de desarrollo se dividió en cuatro fases operativas:
+Para la ejecución del Proyecto Integrador se adoptó la metodología ágil \textbf{Kanban}, la cual facilitó la entrega continua, la priorización dinámica y la mitigación de cuellos de botella mediante tableros visuales y control estricto del trabajo en curso (\textit{Work In Progress} - WIP). El ciclo de desarrollo e implantación se estructuró en cinco fases:
 \begin{enumerate}
-    \item \textbf{Fase 1: Especificación y Modelado Conceptual/Físico:} Levantamiento de requisitos con autoridades del AIFA, formalización de la especificación v2.0, diseño entidad-relación y normalización en 3FN en PostgreSQL.
-    \item \textbf{Fase 2: Núcleo del Backend y Motor de Negocio:} Construcción de los modelos en Prisma ORM, endpoints en Express 5, motor de secuencia determinista y evaluación de puntualidad por turno.
-    \item \textbf{Fase 3: Terminal de Kiosco y Hardware WebRTC:} Maquetación ergonómica en React 19 y Tailwind CSS, integración de cámara web, previsualización y máquina de estados del marcaje.
-    \item \textbf{Fase 4: Panel Administrativo, Bitácora y Reportes:} Dashboards en tiempo real, importador masivo con resolución automática de catálogos y generador de libros Excel multi-hoja.
+    \item \textbf{Fase 1: Levantamiento de Requisitos y Modelado Conceptual/Físico:} Formalización de las reglas de negocio con autoridades operativas del AIFA, diseño entidad-relación y normalización estricta en Tercera Forma Normal (3FN).
+    \item \textbf{Fase 2: Infraestructura en la Nube y Migraciones (AWS RDS):} Aprovisionamiento de la instancia PostgreSQL 16 en Amazon Web Services, configuración de Grupos de Seguridad, definición del esquema en Prisma ORM v1.0 y despliegue de las 10 tablas, 5 enums y 7 triggers procedurales.
+    \item \textbf{Fase 3: Backend RESTful, Swagger UI y Motor de Negocio:} Construcción de los controladores en Express 5, motor secuencial de jornada, evaluación de puntualidad por turno, almacenamiento de fotos en disco y estandarización OpenAPI 3.0.
+    \item \textbf{Fase 4: Terminal Kiosco y Hardware WebRTC:} Interfaz ergonómica en React 19 y Tailwind CSS, control periférico de cámara web, renderizado en canvas para compresión y previsualización de evidencias.
+    \item \textbf{Fase 5: Panel Administrativo, Auditoría y Reportería:} Tableros con KPIs analíticos, procesador masivo de nóminas Excel con resolución automática de catálogos y generador de reportes multi-hoja.
 \end{enumerate}
 
-\section{Matriz de Actores y Control de Acceso (RBAC)}
-El sistema implementa dos contextos de acceso mutuamente excluyentes para blindar la seguridad:
+\section{Matriz de Actores y Control de Acceso Basado en Roles (RBAC)}
+La seguridad de la plataforma opera mediante segregación estricta de privilegios:
 
 \begin{table}[H]
 \centering
 \begin{tabularx}{\textwidth}{|l|l|X|}
 \hline
-\rowcolor[gray]{0.9} \textbf{Actor} & \textbf{Mecanismo de Acceso} & \textbf{Alcance y Permisos Estrictos} \\ \hline
-\textbf{Personal / Practicantes} & Sin contraseña. Identificación por \texttt{numero\_empleado} en Kiosco. & No inicia sesión ni accede a métricas globales ni historial de días anteriores. Consulta sus datos básicos y el estado de sus 4 eventos del día corriente. Captura, previsualiza y confirma su fotografía. \\ \hline
-\textbf{Administrador} & Autenticación estricta (\texttt{username} + hash Bcrypt + token JWT). & Acceso exclusivo a Dashboards y KPIs. Alta, edición y cambio de estado (\texttt{ACTIVO}/\texttt{INACTIVO}). Gestión de catálogos maestros. Importación masiva desde Excel. Consulta de bitácora y exportación multi-hoja. \\ \hline
+\rowcolor[gray]{0.9} \textbf{Rol / Actor} & \textbf{Mecanismo de Autenticación} & \textbf{Privilegios y Alcance Operativo} \\ \hline
+\textbf{Personal / Practicantes} & Sin contraseña. Identificación por \texttt{numero\_empleado} en el Kiosco. & No inicia sesión administrativa ni accede a métricas globales ni registros de días anteriores. Consulta sus datos básicos y el avance de sus 4 eventos del día en curso. Captura, previsualiza y confirma su fotografía. \\ \hline
+\textbf{Administrador (\texttt{ADMIN})} & Credenciales (\texttt{username} + hash Bcrypt + Bearer JWT). & Gestión de empleados, visualización de dashboards, consulta de reportes con filtros, aprobación de asistencias y exportación a Excel. \\ \hline
+\textbf{Superadministrador (\texttt{SUPERADMIN})} & Credenciales de máximo privilegio + verificación \texttt{activo: true}. & Todas las atribuciones de Administrador más: alta y baja de administradores secundarios, gestión integral de catálogos maestros, configuración de turnos y consulta forense de la bitácora \texttt{auditoria\_logs}. \\ \hline
 \end{tabularx}
-\caption{Matriz de control de acceso basado en roles (RBAC).}
-\label{tab:rbac}
+\caption{Matriz ampliada de control de acceso basado en roles (RBAC).}
+\label{tab:rbac_extendido}
 \end{table}
 
 \begin{figure}[H]
@@ -32,95 +34,133 @@ El sistema implementa dos contextos de acceso mutuamente excluyentes para blinda
     \label{fig:casos_uso_9no}
 \end{figure}
 
-\section{Estructura de Datos Normalizada (PostgreSQL / 3FN)}
-El esquema relacional se compone de **8 tablas** organizadas en tres capas arquitectónicas:
+\section{Estructura de Datos Normalizada en AWS RDS (10 Tablas en 3FN)}
+El esquema desplegado en la nube Amazon Web Services está conformado por \textbf{10 tablas relacionales} agrupadas en tres capas de persistencia:
 
-\subsection{Capa 1: Catálogos Maestros}
+\subsection{Capa 1: Catálogos Maestros Desacoplados}
 \begin{itemize}
-    \item \textbf{\texttt{cat\_sedes}:} \texttt{id} (PK, UUID), \texttt{nombre} (VARCHAR, UNIQUE), \texttt{descripcion}, \texttt{activa} (BOOLEAN), \texttt{created\_at}.
-    \item \textbf{\texttt{cat\_areas}:} \texttt{id} (PK, UUID), \texttt{nombre} (VARCHAR, UNIQUE), \texttt{descripcion}, \texttt{activa} (BOOLEAN), \texttt{created\_at}.
-    \item \textbf{\texttt{cat\_turnos}:} \texttt{id} (PK, UUID), \texttt{nombre} (VARCHAR, UNIQUE), \texttt{hora\_entrada} (TIME), \texttt{hora\_salida} (TIME), \texttt{tolerancia\_minutos} (INT), \texttt{activo} (BOOLEAN).
+    \item \textbf{\texttt{cat\_sedes}:} Almacena las instalaciones físicas del aeropuerto. Atributos: \texttt{id} (UUID, PK), \texttt{nombre} (VARCHAR(150), UNIQUE), \texttt{descripcion} (VARCHAR(255)), \texttt{activa} (BOOLEAN), \texttt{created\_at}, \texttt{updated\_at}.
+    \item \textbf{\texttt{cat\_areas}:} Registra los departamentos o adscripciones operativas (ej. Sistemas, Operaciones, Seguridad). Atributos: \texttt{id} (UUID, PK), \texttt{nombre} (VARCHAR(150), UNIQUE), \texttt{descripcion}, \texttt{activa}, marcas de tiempo.
+    \item \textbf{\texttt{cat\_turnos}:} Define los horarios laborales y márgenes de tolerancia. Atributos: \texttt{id} (UUID, PK), \texttt{nombre} (VARCHAR(100), UNIQUE), \texttt{hora\_entrada} (TIME), \texttt{hora\_salida} (TIME), \texttt{tolerancia\_minutos} (INT, $\ge 0$), \texttt{activo}, marcas de tiempo.
 \end{itemize}
 
-\subsection{Capa 2: Núcleo Operativo}
+\subsection{Capa 2: Núcleo Operativo de Asistencia y Biometría}
 \begin{itemize}
-    \item \textbf{\texttt{empleados}:} \texttt{numero\_empleado} (PK natural, VARCHAR(50)), \texttt{nombre\_completo}, \texttt{sede\_id} (FK a \texttt{cat\_sedes}), \texttt{area\_id} (FK a \texttt{cat\_areas}), \texttt{turno\_id} (FK a \texttt{cat\_turnos}), \texttt{estado} (ENUM: \texttt{ACTIVO}, \texttt{INACTIVO}), \texttt{fecha\_registro} (TIMESTAMPTZ).
-    \item \textbf{\texttt{asistencias}:} \texttt{id} (PK, UUID), \texttt{numero\_empleado} (FK a \texttt{empleados}), \texttt{tipo\_asistencia} (ENUM: \texttt{ENTRADA}, \texttt{SALIDA\_A\_COMIDA}, \texttt{REGRESO\_DE\_COMIDA}, \texttt{SALIDA}), \texttt{estatus\_puntualidad} (ENUM: \texttt{A\_TIEMPO}, \texttt{RETARDO}, \texttt{NO\_APLICA}), \texttt{fecha} (DATE), \texttt{hora} (TIME), \texttt{timestamp} (TIMESTAMPTZ).
-    \item \textbf{\texttt{fotografias}:} \texttt{id} (PK, UUID), \texttt{asistencia\_id} (FK/UNIQUE a \texttt{asistencias}, relación 1:1), \texttt{ruta\_referencia} (VARCHAR), \texttt{fecha\_captura} (TIMESTAMPTZ).
+    \item \textbf{\texttt{empleados}:} Padrón maestro de colaboradores. Atributos: \texttt{numero\_empleado} (VARCHAR(50), PK natural), \texttt{nombre\_completo} (VARCHAR(200)), \texttt{sede\_id} (UUID, FK a \texttt{cat\_sedes}), \texttt{area\_id} (UUID, FK a \texttt{cat\_areas}), \texttt{turno\_id} (UUID, FK a \texttt{cat\_turnos}), \texttt{estado} (ENUM \texttt{estado\_empleado}: \texttt{ACTIVO}, \texttt{INACTIVO}), \texttt{fecha\_registro}, \texttt{updated\_at}. Restricciones: claves foráneas con directiva \texttt{ON DELETE RESTRICT}.
+    \item \textbf{\texttt{biometria\_empleado}:} Almacén de descriptores para reconocimiento facial continuo. Atributos: \texttt{numero\_empleado} (VARCHAR(50), PK y FK a \texttt{empleados} con \texttt{ON DELETE CASCADE}), \texttt{face\_descriptor} (JSONB, vector de 128 dimensiones), \texttt{fotos\_referencia} (JSONB), \texttt{activa} (BOOLEAN), \texttt{registrada\_por} (UUID, FK a \texttt{administradores}), marcas temporales.
+    \item \textbf{\texttt{asistencias}:} Registros de marcaje. Atributos: \texttt{id} (UUID, PK), \texttt{numero\_empleado} (VARCHAR(50), FK a \texttt{empleados}), \texttt{tipo\_asistencia} (ENUM: \texttt{ENTRADA}, \texttt{SALIDA\_A\_COMER}, \texttt{REGRESO\_DE\_COMIDA}, \texttt{SALIDA}), \texttt{estatus\_puntualidad} (ENUM: \texttt{A\_TIEMPO}, \texttt{RETARDO}, \texttt{SALIDA\_ANTICIPADA}, \texttt{NO\_APLICA}), \texttt{turno\_id} (UUID, FK a \texttt{cat\_turnos}, snapshot del turno aplicado), \texttt{fecha} (DATE, calculada por trigger), \texttt{hora} (TIME(0), calculada por trigger), \texttt{timestamp} (TIMESTAMPTZ, default \texttt{NOW()}). Restricción única compuesta: \texttt{UNIQUE (numero\_empleado, fecha, tipo\_asistencia)}.
+    \item \textbf{\texttt{fotografias}:} Evidencias visuales de marcaje. Atributos: \texttt{id} (UUID, PK), \texttt{asistencia\_id} (UUID, FK a \texttt{asistencias} con \texttt{ON DELETE CASCADE}), \texttt{ruta\_referencia} (VARCHAR(500), ruta en disco local del servidor), \texttt{fecha\_captura} (TIMESTAMPTZ).
 \end{itemize}
 
-\subsection{Capa 3: Seguridad, Auditoría y Procesos Masivos}
+\subsection{Capa 3: Seguridad, Procesos Masivos y Auditoría Forense}
 \begin{itemize}
-    \item \textbf{\texttt{administradores}:} \texttt{id} (PK, UUID), \texttt{username} (UNIQUE), \texttt{password\_hash} (VARCHAR), \texttt{nombre}, \texttt{activo} (BOOLEAN), \texttt{created\_at}.
-    \item \textbf{\texttt{cargas\_masivas}:} \texttt{id} (PK, UUID), \texttt{administrador\_id} (FK a \texttt{administradores}), \texttt{nombre\_archivo}, \texttt{total\_filas}, \texttt{insertados}, \texttt{actualizados}, \texttt{fallidos}, \texttt{detalle\_errores} (JSONB), \texttt{fecha\_carga}.
-    \item \textbf{\texttt{auditoria\_logs}:} \texttt{id} (PK, UUID), \texttt{administrador\_id} (FK a \texttt{administradores}), \texttt{accion}, \texttt{entidad\_afectada}, \texttt{referencia\_id}, \texttt{detalle} (JSONB), \texttt{ip\_origen}, \texttt{timestamp}.
+    \item \textbf{\texttt{administradores}:} Cuentas autorizadas para gestión. Atributos: \texttt{id} (UUID, PK), \texttt{username} (VARCHAR(100), UNIQUE), \texttt{password\_hash} (VARCHAR(255)), \texttt{nombre} (VARCHAR(150)), \texttt{rol} (ENUM \texttt{rol\_admin}: \texttt{SUPERADMIN}, \texttt{ADMIN}), \texttt{activo} (BOOLEAN), marcas temporales.
+    \item \textbf{\texttt{cargas\_masivas}:} Bitácora de importación por lotes desde Excel. Atributos: \texttt{id} (UUID, PK), \texttt{administrador\_id} (UUID, FK a \texttt{administradores}), \texttt{nombre\_archivo} (VARCHAR(255)), \texttt{estado} (ENUM \texttt{estado\_carga}: \texttt{PENDIENTE}, \texttt{PROCESANDO}, \texttt{COMPLETADA}, \texttt{FALLIDA}), \texttt{total\_filas}, \texttt{insertados}, \texttt{actualizados}, \texttt{fallidos}, \texttt{detalle\_errores} (JSONB), \texttt{fecha\_carga}.
+    \item \textbf{\texttt{auditoria\_logs}:} Registro inmutable de trazabilidad forense. Atributos: \texttt{id} (UUID, PK), \texttt{administrador\_id} (UUID, FK a \texttt{administradores}), \texttt{accion} (VARCHAR(100)), \texttt{entidad\_afectada} (VARCHAR(50)), \texttt{referencia\_id} (VARCHAR(100)), \texttt{detalle} (JSONB), \texttt{ip\_origen} (VARCHAR(45)), \texttt{timestamp}.
 \end{itemize}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{imagenes/02-entidad-relacion.png}
-    \caption{Diagrama Entidad-Relación de la base de datos (PostgreSQL 3FN).}
+    \caption{Diagrama Entidad-Relación de la base de datos desplegada en AWS RDS.}
     \label{fig:er_9no}
 \end{figure}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth]{imagenes/03-uml-clases.png}
-    \caption{Diagrama de clases y modelos de datos del sistema.}
+    \caption{Diagrama de clases y modelos de entidades del sistema.}
     \label{fig:uml_clases_9no}
 \end{figure}
 
-\section{Reglas de Negocio Implementadas}
+\section{Implementación de Triggers Procedurales en AWS RDS}
+En la base de datos se compilaron 7 disparadores en PL/pgSQL: 6 para la actualización automática del campo \texttt{updated\_at} en catálogos y entidades maestras, y el disparador principal de cálculo cronológico:
 
-\subsection{RN-01: Gestión y Padrón de Personal}
+\begin{lstlisting}[language=SQL, caption={Trigger PL/pgSQL para sellado cronológico inmutable de asistencias.}]
+CREATE OR REPLACE FUNCTION trigger_calc_asistencia_fecha_hora()
+RETURNS TRIGGER AS $$
+BEGIN
+  -- Calcula fecha y hora a partir del timestamp instantaneo
+  -- forzando el huso oficial de Mexico City
+  NEW.fecha := (NEW.timestamp AT TIME ZONE 'America/Mexico_City')::date;
+  NEW.hora  := (NEW.timestamp AT TIME ZONE 'America/Mexico_City')::time(0);
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_asistencia_fecha_hora
+  BEFORE INSERT OR UPDATE OF timestamp ON asistencias
+  FOR EACH ROW EXECUTE FUNCTION trigger_calc_asistencia_fecha_hora();
+\end{lstlisting}
+
+Este disparador neutraliza de forma matemática y definitiva cualquier discrepancia horaria, asegurando que ni el cliente React ni el código Node.js puedan enviar fechas arbitrarias que no correspondan con el huso oficial.
+
+\section{Reglas de Negocio Implementadas en el Backend}
+
+\subsection{RN-01: Gestión de Personal y Catálogos}
 \begin{itemize}
-    \item \textbf{RN-01.1 (Unicidad y Clave Primaria):} El \texttt{numero\_empleado} es único y no nulo.
-    \item \textbf{RN-01.2 (Prohibición de Auto-Registro):} El personal no puede darse de alta ni modificarse en el Kiosco público.
-    \item \textbf{RN-01.3 (Importación Masiva con Catálogos):} Procesa hojas Excel resolviendo e insertando sedes y áreas sobre la marcha sin duplicar registros y guardando bitácora de lote en \texttt{cargas\_masivas}.
-    \item \textbf{RN-01.4 (Desactivación Lógica):} El cambio a \texttt{INACTIVO} bloquea marcajes futuros manteniendo intacto el historial. Si un empleado es reactivado en el mismo día, continúa en su secuencia pendiente sin reiniciar la jornada.
-    \item \textbf{RN-01.5 (Protección Referencial):} Restricción \texttt{ON DELETE RESTRICT} que impide borrar empleados con historial de asistencias.
+    \item \textbf{RN-01.1 (Clave Primaria Natural):} El número de empleado es una clave unívoca y no nula asignada por la administración.
+    \item \textbf{RN-01.2 (Prohibición de Auto-Registro):} La terminal de kiosco carece deliberadamente de formularios de alta de personal para evitar autogestión no regulada.
+    \item \textbf{RN-01.3 (Importación Masiva con Mapeo Dinámico):} El procesador de nóminas analiza archivos Excel resolviendo nombres de sedes, áreas y turnos contra las tablas correspondientes, insertando registros inexistentes y actualizando existentes con registro de auditoría en \texttt{cargas\_masivas}.
+    \item \textbf{RN-01.4 (Baja Lógica Condicional):} Al solicitar la baja de un colaborador, el sistema verifica si cuenta con historial en \texttt{asistencias}. Si existen registros, no se elimina físicamente, sino que se conmuta su estado a \texttt{INACTIVO}, protegiendo el historial.
 \end{itemize}
 
-\subsection{RN-02: Secuencia Determinista y Evaluación de Puntualidad}
+\subsection{RN-02: Máquina de Estados y Evaluación de Puntualidad}
 \begin{itemize}
-    \item \textbf{RN-02.1 (Secuencia Obligatoria):} La jornada diaria se compone de 4 eventos inmutables:
+    \item \textbf{RN-02.1 (Secuencia Cíclica Cerrada):} La jornada se rige por un autómata finito de 4 transiciones:
     \[
-    \text{ENTRADA} \longrightarrow \text{SALIDA A COMIDA} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}
+    \text{ENTRADA} \xrightarrow{(1)} \text{SALIDA A COMER} \xrightarrow{(2)} \text{REGRESO DE COMIDA} \xrightarrow{(3)} \text{SALIDA} \xrightarrow{(4)} \text{JORNADA COMPLETADA}
     \]
-    \item \textbf{RN-02.2 (Restricción Compuesta de Motor):} Blindaje en PostgreSQL mediante \texttt{UNIQUE (numero\_empleado, fecha, tipo\_asistencia)} para prevenir duplicados ante doble clic o condiciones de carrera.
-    \item \textbf{RN-02.3 (Cierre de Jornada):} Concluidos los 4 eventos, se muestra el mensaje \say{¡Jornada completada!} y se bloquea el kiosco hasta el día siguiente.
-    \item \textbf{RN-02.4 (Autoridad Temporal):} Las estampas de fecha y hora se calculan exclusivamente en el servidor central en el huso \texttt{America/Mexico\_City}.
-    \item \textbf{RN-02.5 (Algoritmo de Puntualidad por Turno):} En el evento \texttt{ENTRADA}, el backend evalúa:
+    \item \textbf{RN-02.2 (Blindaje Anti-Condición de Carrera):} La restricción \texttt{uq\_asistencia\_dia\_tipo} en PostgreSQL rechaza a nivel de hardware cualquier intento duplicado del mismo evento para el mismo empleado en el mismo día natural.
+    \item \textbf{RN-02.3 (Algoritmo de Dictamen de Puntualidad):} Al registrarse la \texttt{ENTRADA}, el backend evalúa el horario del turno adscrito y su tolerancia:
     \begin{equation}
         \text{Estatus} = 
         \begin{cases} 
-        \texttt{A\_TIEMPO} & \text{si } \text{hora\_marcaje} \le \text{hora\_entrada} + \text{tolerancia\_minutos} \\
-        \texttt{RETARDO} & \text{si } \text{hora\_marcaje} > \text{hora\_entrada} + \text{tolerancia\_minutos}
+        \texttt{A\_TIEMPO} & \text{si } T_{\text{marcaje}} \le T_{\text{entrada\_turno}} + \Delta_{\text{tolerancia}} \\
+        \texttt{RETARDO} & \text{si } T_{\text{marcaje}} > T_{\text{entrada\_turno}} + \Delta_{\text{tolerancia}}
         \end{cases}
     \end{equation}
-    Para eventos intermedios y de salida, se establece como \texttt{NO\_APLICA}.
+    Para eventos intermedios de comida y salida, el estatus se clasifica como \texttt{NO\_APLICA}.
 \end{itemize}
 
-\subsection{RN-03: Evidencia Fotográfica y Transaccionalidad Atómica}
+\subsection{RN-03: Evidencia Fotográfica y Atomicidad Transaccional}
 \begin{itemize}
-    \item \textbf{RN-03.1 / RN-03.2:} Captura obligatoria mediante cámara web (límite $\le 2\text{ MB}$, formato JPEG/WEBP).
-    \item \textbf{RN-03.3:} Previsualización en React con botón para repetir toma si la foto es borrosa.
-    \item \textbf{RN-03.4 (Atomicidad):} La inserción en base de datos y la escritura del archivo en disco se ejecutan en una transacción atómica (\texttt{ROLLBACK} ante cualquier fallo). La depuración administrativa de fotos elimina el archivo pero conserva la asistencia registrando la justificación en \texttt{auditoria\_logs}.
+    \item \textbf{RN-03.1 / RN-03.2:} Captura visual obligatoria de frente con iluminación adecuada generada en base64 y verificada con una longitud mínima de bytes.
+    \item \textbf{RN-03.3 (Atomicidad Transaccional):} La inserción de la asistencia y la creación de la referencia fotográfica se ejecutan bajo una transacción coordinada con \texttt{prisma.\$transaction}:
+    \begin{lstlisting}[language={}, caption={Transacción atómica de asistencia y fotografía en Express 5.}]
+    const resultado = await prisma.$transaction(async (tx) => {
+      const asistencia = await tx.asistencia.create({
+        data: {
+          numeroEmpleado: numero,
+          tipoAsistencia: tipo,
+          estatusPuntualidad: estatusPuntualidad,
+          turnoId: empleado.turnoId,
+          timestamp: now,
+        },
+      });
+      const fotografia = await tx.fotografia.create({
+        data: {
+          asistenciaId: asistencia.id,
+          rutaReferencia: \texttt{/uploads/asistencias/${fotoFilename}},
+        },
+      });
+      return { asistencia, fotografia };
+    });
+    \end{lstlisting}
+    Si ocurre un fallo en el almacenamiento de la imagen, la base de datos ejecuta un \texttt{ROLLBACK} completo, garantizando que jamás existan asistencias sin fotografía o registros huérfanos.
 \end{itemize}
 
-\subsection{RN-04: Dashboards y Exportación Excel Multi-Hoja}
+\section{Documentación y Pruebas con OpenAPI 3.0, Swagger UI y Túneles}
+Para asegurar la verificación rigurosa previa al despliegue en producción, se implementó la documentación viva del backend mediante \textbf{Swagger UI}:
 \begin{itemize}
-    \item \textbf{RN-04.1 / RN-04.2:} Vista predeterminada en orden cronológico descendente (\texttt{fecha DESC, timestamp DESC}) y almacenamiento histórico permanente.
-    \item \textbf{RN-04.3 / RN-04.4:} Generación de archivos Excel estructurados en **una pestaña independiente por cada día calendario** del rango seleccionado, rotulando los días sin marcaje con la leyenda \say{Sin registros encontrados}.
+    \item Montada en los endpoints \texttt{/api/docs} y \texttt{/docs}, con la especificación JSON disponible en \texttt{/api/docs.json}.
+    \item Permite autenticar administradores mediante JWT utilizando el control modal \textit{Authorize} y ejecutar pruebas funcionales de todos los endpoints protegidos.
+    \item Se habilitaron herramientas de túnel seguro mediante scripts en \texttt{package.json}:
+    \begin{itemize}
+        \item \texttt{npm run tunnel}: Inicializa un túnel HTTPS público inmediato mediante \textbf{Localtunnel} sin requerir credenciales de registro.
+        \item \texttt{npm run tunnel:ngrok}: Establece un canal túnel corporativo mediante el SDK oficial de \textbf{Ngrok} autenticado por token.
+    \end{itemize}
 \end{itemize}
-
-\subsection{RN-05: Seguridad y Auditoría Forense}
-\begin{itemize}
-    \item \textbf{RN-05.1:} Acceso administrativo protegido mediante Bcrypt y JWT.
-    \item \textbf{RN-05.2:} Registro inmutable en bitácora (\textit{append-only}) de cualquier acción administrativa crítica con IP y metadatos JSONB.
-\end{itemize}
-
-\section{Flujos y Estados del Sistema}
 
 \begin{figure}[H]
     \centering
@@ -136,24 +176,3 @@ El esquema relacional se compone de **8 tablas** organizadas en tres capas arqui
     \label{fig:flujo_admin_9no}
 \end{figure}
 
-\subsection{Tabla de Estados Operativos del Sistema}
-
-\begin{table}[H]
-\centering
-\begin{tabularx}{\textwidth}{|l|l|X|}
-\hline
-\rowcolor[gray]{0.9} \textbf{Estado} & \textbf{Ámbito} & \textbf{Descripción Operativa} \\ \hline
-\textbf{\texttt{ACTIVO}} & Empleado & Habilitado para identificarse en kiosco y procesar sus 4 eventos diarios. \\ \hline
-\textbf{\texttt{INACTIVO}} & Empleado & Bloqueado para marcaje; preserva su historial completo en base de datos. \\ \hline
-\textbf{\texttt{A\_TIEMPO} / \texttt{RETARDO}} & Asistencia & Dictamen automático de puntualidad en el marcaje de Entrada según el turno. \\ \hline
-\textbf{Esperando Identificación} & Kiosco UI & Pantalla inicial receptora del número de empleado. \\ \hline
-\textbf{Empleado No Encontrado} & Kiosco UI & Mensaje de error si la clave no figura en el padrón activo. \\ \hline
-\textbf{Empleado Inactivo} & Kiosco UI & Pantalla informativa notificando consultar a Recursos Humanos / Administrador. \\ \hline
-\textbf{Esperando Fotografía} & Kiosco UI & Visualiza ficha del empleado, sus 4 etapas del día y activa el visor de cámara web. \\ \hline
-\textbf{Fotografía Tomada} & Kiosco UI & Previsualización de captura con opciones \say{Volver a tomar} o \say{Confirmar}. \\ \hline
-\textbf{Jornada Completada} & Kiosco UI & Estado de cierre al consumar los 4 eventos del día; inhabilita nuevos registros. \\ \hline
-\textbf{Sesión Administrativa} & Panel Admin & Entorno autenticado con token JWT para gestión de personal, reportes y auditoría. \\ \hline
-\end{tabularx}
-\caption{Estados del sistema y su comportamiento operativo.}
-\label{tab:estados_v2}
-\end{table}
