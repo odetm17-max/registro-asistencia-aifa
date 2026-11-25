@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import multer from 'multer'
 import * as XLSX from 'xlsx'
-import { PrismaClient, Prisma } from '../src/generated/prisma/client.js'
+import { PrismaClient, Prisma } from '@prisma/client'
 import { getTodayDate, horaLocalMexico, horaString, fechaString, parseLocalDate, primerDiaMes, ultimoDiaMes } from './fechas.js'
 
 const app = express()

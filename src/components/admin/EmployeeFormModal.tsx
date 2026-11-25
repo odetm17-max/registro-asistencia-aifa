@@ -26,7 +26,7 @@ interface EmployeeFormModalProps {
   initialDraft?: EmployeeDraft | null;
   existingEmployees: Employee[];
   onClose: () => void;
-  onSave: (draft: EmployeeDraft) => void;
+  onSave: (draft: EmployeeDraft, photo?: string | File) => Promise<string | null>;
 }
 
 const EMPTY_DRAFT: EmployeeDraft = {
@@ -47,6 +47,10 @@ export function EmployeeFormModal({
 }: EmployeeFormModalProps) {
   const [draft, setDraft] = useState<EmployeeDraft>(EMPTY_DRAFT);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [photoForRegistration, setPhotoForRegistration] = useState<string | File | null>(null);
+  const [uploadedPhotoPreview, setUploadedPhotoPreview] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -60,8 +64,22 @@ export function EmployeeFormModal({
     if (open) {
       setDraft(initialDraft ?? EMPTY_DRAFT);
       setCameraError(null);
+      setPhotoForRegistration(null);
+      setUploadedPhotoPreview(null);
+      setSaveError(null);
+      setSaving(false);
     }
   }, [open, initialDraft]);
+
+  useEffect(() => {
+    if (!photoForRegistration || typeof photoForRegistration === 'string') {
+      setUploadedPhotoPreview(null);
+      return;
+    }
+    const previewUrl = URL.createObjectURL(photoForRegistration);
+    setUploadedPhotoPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [photoForRegistration]);
 
   useEffect(() => {
     if (!open) {
@@ -107,13 +125,15 @@ export function EmployeeFormModal({
   );
 
   const captureSimulated = () => {
+    const simulatedPhoto = generateDemoPhoto(
+      draft.fullName.trim() || 'Foto base',
+      'Captura simulada · lista para el registro biométrico',
+    );
     setDraft({
       ...draft,
-      referencePhotoUrl: generateDemoPhoto(
-        draft.fullName.trim() || 'Foto base',
-        'Captura simulada · lista para el registro biométrico',
-      ),
+      referencePhotoUrl: simulatedPhoto,
     });
+    setPhotoForRegistration(simulatedPhoto);
   };
 
   const captureReference = () => {
@@ -149,22 +169,30 @@ export function EmployeeFormModal({
       targetHeight,
     );
     ctx.restore();
-    setDraft({
-      ...draft,
-      referencePhotoUrl: canvas.toDataURL('image/jpeg', 0.85),
-    });
+    const capturedPhoto = canvas.toDataURL('image/jpeg', 0.85);
+    setDraft({ ...draft, referencePhotoUrl: capturedPhoto });
+    setPhotoForRegistration(capturedPhoto);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!draft.employeeNumber.trim() || !draft.fullName.trim()) return;
-    onSave({
-      ...draft,
-      employeeNumber: draft.employeeNumber.trim(),
-      fullName: draft.fullName.trim(),
-      sede: draft.sede.trim() || 'Sede Central',
-      area: draft.area.trim() || 'Sin área',
-    });
+    if (!draft.employeeNumber.trim() || !draft.fullName.trim() || saving) return;
+    setSaveError(null);
+    setSaving(true);
+    try {
+      const error = await onSave({
+        ...draft,
+        employeeNumber: draft.employeeNumber.trim(),
+        fullName: draft.fullName.trim(),
+        sede: draft.sede.trim() || 'Sede Central',
+        area: draft.area.trim() || 'Sin área',
+      }, photoForRegistration ?? undefined);
+      if (error) setSaveError(error);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'No se pudo guardar el empleado.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const inputClass =
@@ -307,9 +335,9 @@ export function EmployeeFormModal({
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <div className="h-24 w-20 rounded-[50%] border-2 border-dashed border-white/60" />
               </div>
-              {draft.referencePhotoUrl && (
+              {(uploadedPhotoPreview || draft.referencePhotoUrl) && (
                 <img
-                  src={draft.referencePhotoUrl}
+                  src={uploadedPhotoPreview || draft.referencePhotoUrl}
                   alt="Fotografía base del empleado"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
@@ -321,6 +349,22 @@ export function EmployeeFormModal({
               )}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
+              <label className="btn btn-outline btn-sm flex-1 cursor-pointer">
+                Adjuntar foto
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    if (!file) return;
+                    setPhotoForRegistration(file);
+                    setDraft({ ...draft, referencePhotoUrl: undefined });
+                    setSaveError(null);
+                    event.currentTarget.value = '';
+                  }}
+                />
+              </label>
               <button
                 type="button"
                 onClick={captureReference}
@@ -336,10 +380,14 @@ export function EmployeeFormModal({
               >
                 Captura simulada
               </button>
-              {draft.referencePhotoUrl && (
+              {(photoForRegistration || draft.referencePhotoUrl) && (
                 <button
                   type="button"
-                  onClick={() => setDraft({ ...draft, referencePhotoUrl: undefined })}
+                  onClick={() => {
+                    setPhotoForRegistration(null);
+                    setDraft({ ...draft, referencePhotoUrl: undefined });
+                    setSaveError(null);
+                  }}
                   className="btn btn-ghost btn-sm"
                 >
                   <RotateCcw size={14} />
@@ -348,10 +396,16 @@ export function EmployeeFormModal({
               )}
             </div>
             <p className="mt-2 text-xs font-semibold text-slate-500">
-              La fotografía se guarda con el empleado para preparar el registro
-              biométrico en una fase posterior.
+              Al guardar, la foto se enviará al servicio facial, que exige
+              exactamente un rostro. La captura simulada no es válida para ese registro.
             </p>
           </div>
+
+          {saveError && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">
+              {saveError}
+            </p>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button
@@ -363,10 +417,11 @@ export function EmployeeFormModal({
             </button>
             <button
               type="submit"
+              disabled={saving}
               className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-cargo-navy px-4 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-cargo-navy-hover active:scale-[0.98]"
             >
               <Save size={18} />
-              {mode === 'create' ? 'Registrar empleado' : 'Guardar cambios'}
+              {saving ? 'Guardando...' : mode === 'create' ? 'Registrar empleado' : 'Guardar cambios'}
             </button>
           </div>
         </form>

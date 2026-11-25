@@ -273,6 +273,205 @@ export async function apiCreateEmployee(employee: Partial<Employee>): Promise<Em
   throw new Error(res.error || 'Error al crear empleado en el backend');
 }
 
+async function toBiometricPhotoFile(photo: string | File): Promise<File> {
+  let source: Blob;
+  if (typeof photo === 'string') {
+    const dataUrl = photo.startsWith('data:')
+      ? photo
+      : `data:image/jpeg;base64,${photo}`;
+    let response: Response;
+    try {
+      response = await fetch(dataUrl);
+    } catch {
+      throw new Error('No se pudo leer la fotografía seleccionada.');
+    }
+    if (!response.ok) {
+      throw new Error('No se pudo leer la fotografía seleccionada.');
+    }
+    source = await response.blob();
+  } else {
+    source = photo;
+  }
+
+  const sourceType = source.type.toLowerCase();
+  if (sourceType === 'image/jpeg' || sourceType === 'image/webp') {
+    const extension = sourceType === 'image/webp' ? 'webp' : 'jpg';
+    return new File([source], `fotografia.${extension}`, { type: sourceType });
+  }
+
+  if (sourceType && !sourceType.startsWith('image/')) {
+    throw new Error('El archivo seleccionado no es una imagen.');
+  }
+
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(source);
+  } catch {
+    throw new Error('No se pudo abrir la fotografía seleccionada.');
+  }
+
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('No se pudo preparar la fotografía para el registro facial.');
+    }
+    context.drawImage(bitmap, 0, 0);
+
+    const jpeg = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('No se pudo convertir la fotografía a JPEG.'));
+        },
+        'image/jpeg',
+        0.9,
+      );
+    });
+    return new File([jpeg], 'fotografia.jpg', { type: 'image/jpeg' });
+  } finally {
+    bitmap.close();
+  }
+}
+
+export interface FacialRecognitionResult {
+  matched: boolean;
+  numero_empleado: string | null;
+  nombre: string | null;
+  area: string | null;
+  sede: string | null;
+  estado: Employee['status'] | null;
+  distancia: number | null;
+  umbral: number | null;
+}
+
+function isFacialRecognitionResult(value: unknown): value is FacialRecognitionResult {
+  if (!value || typeof value !== 'object') return false;
+  const result = value as Record<string, unknown>;
+  return (
+    typeof result.matched === 'boolean' &&
+    (typeof result.numero_empleado === 'string' || result.numero_empleado === null) &&
+    (typeof result.nombre === 'string' || result.nombre === null) &&
+    (typeof result.area === 'string' || result.area === null) &&
+    (typeof result.sede === 'string' || result.sede === null) &&
+    (result.estado === 'ACTIVO' || result.estado === 'INACTIVO' || result.estado === null) &&
+    (typeof result.distancia === 'number' || result.distancia === null) &&
+    (typeof result.umbral === 'number' || result.umbral === null)
+  );
+}
+
+function getFacialApiBaseUrl(): string {
+  const configuredUrl = import.meta.env.VITE_FACE_API_URL?.trim();
+  if (configuredUrl) return configuredUrl.replace(/\/+$/, '');
+  if (import.meta.env.DEV) return 'http://localhost:8000';
+  throw new Error(
+    'Falta configurar VITE_FACE_API_URL con la URL compartida del servicio facial.',
+  );
+}
+
+export async function apiReconocerRostro(
+  fotoBase64: string,
+): Promise<FacialRecognitionResult> {
+  const file = await toBiometricPhotoFile(fotoBase64);
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const baseUrl = getFacialApiBaseUrl();
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 60_000);
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/reconocer-rostro`, {
+      method: 'POST',
+      body: formData,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('El reconocimiento facial tardó demasiado. Intente capturar la foto nuevamente.');
+    }
+    throw new Error(
+      'El servicio de reconocimiento facial no está disponible. Verifique que FastAPI esté iniciado e intente de nuevo.',
+    );
+  } finally {
+    window.clearTimeout(timeout);
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  const body: unknown = contentType.includes('application/json')
+    ? await response.json().catch(() => null)
+    : null;
+
+  if (!response.ok) {
+    const detail =
+      body && typeof body === 'object' && 'detail' in body ? body.detail : null;
+    const message = typeof detail === 'string'
+      ? detail
+      : Array.isArray(detail)
+        ? detail.map((item) => (
+          typeof item === 'object' && item && 'msg' in item ? item.msg : ''
+        )).filter(Boolean).join(' ')
+        : `Error HTTP ${response.status} durante el reconocimiento facial.`;
+    throw new Error(message);
+  }
+
+  if (!isFacialRecognitionResult(body)) {
+    throw new Error('El servicio facial devolvió una respuesta inválida.');
+  }
+  return body;
+}
+
+export async function apiRegistrarFotoBiometrica(data: {
+  nombre: string;
+  numeroEmpleado: string;
+  area: string;
+  sede: string;
+  estado: Employee['status'];
+  fotoBase64: string | File;
+}): Promise<void> {
+  const file = await toBiometricPhotoFile(data.fotoBase64);
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('nombre', data.nombre);
+  formData.append('numero_empleado', data.numeroEmpleado);
+  formData.append('area', data.area);
+  formData.append('sede', data.sede);
+  formData.append('estado', data.estado);
+
+  const baseUrl = getFacialApiBaseUrl();
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/registros-fotograficos`, {
+      method: 'POST',
+      body: formData,
+    });
+  } catch {
+    throw new Error(
+      'No se pudo conectar con el servicio facial. El empleado sí quedó guardado; verifica que FastAPI esté disponible.',
+    );
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  const responseBody: unknown = contentType.includes('application/json')
+    ? await response.json().catch(() => null)
+    : await response.text().catch(() => null);
+
+  if (!response.ok) {
+    const detail =
+      responseBody && typeof responseBody === 'object' && 'detail' in responseBody
+        ? responseBody.detail
+        : null;
+    const message = typeof detail === 'string'
+      ? detail
+      : Array.isArray(detail)
+        ? detail.map((item) => (typeof item === 'object' && item && 'msg' in item ? item.msg : '')).filter(Boolean).join(' ')
+        : `Error HTTP ${response.status} al registrar la fotografía facial.`;
+    throw new Error(message);
+  }
+}
+
 export async function apiUpdateEmployee(numero: string, employee: Partial<Employee>): Promise<Employee | null> {
   const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`, {
     method: 'PUT',

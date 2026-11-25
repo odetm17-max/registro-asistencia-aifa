@@ -5,22 +5,53 @@ Servicio de reconocimiento facial para el sistema AIFA.
 import asyncio
 import logging
 import os
-import sqlite3
 import uuid
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from dotenv import load_dotenv
 from pydantic import BaseModel
 from deepface import DeepFace
+import psycopg
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(PROJECT_ROOT / ".env")
 
 app = FastAPI(
     title="AIFA - Reconocimiento Facial",
-    description="Detección facial y almacenamiento local de fotografías para pruebas.",
-    version="1.1.0",
+    description="Detección facial con referencias biométricas centralizadas en PostgreSQL.",
+    version="1.2.0",
+)
+
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "AIFA_FACIAL_CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5174,http://127.0.0.1:5174,"
+        "http://localhost:4173,http://127.0.0.1:4173,"
+        "http://localhost:4174,http://127.0.0.1:4174,"
+        "https://localhost:5173,https://127.0.0.1:5173,"
+        "https://localhost:5174,https://127.0.0.1:5174,"
+        "https://localhost:4173,https://127.0.0.1:4173,"
+        "https://localhost:4174,https://127.0.0.1:4174",
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
@@ -37,10 +68,9 @@ RECORD_IMAGE_TYPES = {
 }
 
 DATA_DIR = Path(
-    os.getenv("AIFA_FACIAL_DATA_DIR", str(Path(__file__).resolve().parent / "data"))
+    os.getenv("AIFA_FACIAL_DATA_DIR", str(PROJECT_ROOT / "data" / "biometria"))
 ).resolve()
 PHOTOS_DIR = DATA_DIR / "fotos"
-DATABASE_PATH = DATA_DIR / "registros_fotograficos.sqlite3"
 
 
 class RegistroFotografico(BaseModel):
@@ -66,33 +96,48 @@ class EmpleadoRegistrado(BaseModel):
     ultima_foto_en: str
 
 
-def _inicializar_almacenamiento() -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+class ResultadoReconocimiento(BaseModel):
+    matched: bool
+    numero_empleado: str | None = None
+    nombre: str | None = None
+    area: str | None = None
+    sede: str | None = None
+    estado: Literal["ACTIVO", "INACTIVO"] | None = None
+    distancia: float | None = None
+    umbral: float | None = None
 
-    with sqlite3.connect(DATABASE_PATH) as connection:
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS registros_fotograficos (
-                id TEXT PRIMARY KEY,
-                nombre TEXT NOT NULL,
-                numero_empleado TEXT NOT NULL,
-                area TEXT NOT NULL,
-                sede TEXT NOT NULL,
-                estado TEXT NOT NULL CHECK (estado IN ('ACTIVO', 'INACTIVO')),
-                archivo TEXT NOT NULL,
-                tipo_archivo TEXT NOT NULL,
-                rostros_detectados INTEGER NOT NULL,
-                creado_en TEXT NOT NULL
-            )
-            """
-        )
-        connection.execute(
-            """
-            CREATE INDEX IF NOT EXISTS idx_registros_numero_empleado
-            ON registros_fotograficos(numero_empleado, creado_en)
-            """
-        )
+
+def _database_url() -> str:
+    value = os.getenv("DATABASE_URL")
+    if not value:
+        raise RuntimeError("DATABASE_URL no está configurada para el servicio facial.")
+
+    parsed = urlsplit(value)
+    if parsed.scheme not in {"postgres", "postgresql"}:
+        raise RuntimeError("DATABASE_URL debe usar el esquema PostgreSQL.")
+
+    query = [(key, item) for key, item in parse_qsl(parsed.query) if key != "schema"]
+    return urlunsplit(
+        (parsed.scheme, parsed.netloc, parsed.path, urlencode(query), parsed.fragment)
+    )
+
+
+def _connect_database():
+    return psycopg.connect(_database_url(), row_factory=dict_row)
+
+
+def _employee_select():
+    return """
+        SELECT
+            empleado.numero_empleado,
+            empleado.nombre_completo AS nombre,
+            COALESCE(area.nombre, 'General') AS area,
+            COALESCE(sede.nombre, 'Sede Central') AS sede,
+            empleado.estado::text AS estado
+        FROM empleados AS empleado
+        LEFT JOIN cat_areas AS area ON area.id = empleado.area_id
+        LEFT JOIN cat_sedes AS sede ON sede.id = empleado.sede_id
+    """
 
 
 def _extraer_rostros(contenido: bytes) -> list:
@@ -104,34 +149,74 @@ def _extraer_rostros(contenido: bytes) -> list:
     )
 
 
-def _guardar_registro(registro: dict, contenido: bytes, extension: str) -> dict:
-    archivo = f"{registro['id']}{extension}"
+def _generar_descriptor(contenido: bytes) -> list[float]:
+    representaciones = DeepFace.represent(
+        img_path=BytesIO(contenido),
+        model_name="VGG-Face",
+        detector_backend="opencv",
+        enforce_detection=True,
+        align=True,
+    )
+    if len(representaciones) != 1:
+        raise ValueError("La fotografía debe contener exactamente un rostro.")
+    return [float(valor) for valor in representaciones[0]["embedding"]]
+
+
+def _guardar_registro(
+    registro: dict,
+    contenido: bytes,
+    extension: str,
+    descriptor: list[float],
+) -> dict:
+    PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+    archivo = f"{uuid.uuid4()}{extension}"
     ruta_foto = PHOTOS_DIR / archivo
     ruta_temporal = PHOTOS_DIR / f".{archivo}.tmp"
+    referencia = {
+        "id": registro["id"],
+        "archivo": archivo,
+        "tipo_archivo": registro["tipo_archivo"],
+        "creado_en": registro["creado_en"],
+    }
 
     try:
         ruta_temporal.write_bytes(contenido)
         ruta_temporal.replace(ruta_foto)
 
-        with sqlite3.connect(DATABASE_PATH) as connection:
+        with _connect_database() as connection:
+            empleado = connection.execute(
+                _employee_select()
+                + " WHERE empleado.numero_empleado = %s FOR UPDATE OF empleado",
+                (registro["numero_empleado"],),
+            ).fetchone()
+            if not empleado:
+                raise LookupError("El empleado no existe en PostgreSQL.")
+
+            biometria = connection.execute(
+                """
+                SELECT fotos_referencia
+                FROM biometria_empleado
+                WHERE numero_empleado = %s
+                FOR UPDATE
+                """,
+                (registro["numero_empleado"],),
+            ).fetchone()
+            referencias = list(biometria["fotos_referencia"] or []) if biometria else []
+            referencias.append(referencia)
             connection.execute(
                 """
-                INSERT INTO registros_fotograficos (
-                    id, nombre, numero_empleado, area, sede, estado,
-                    archivo, tipo_archivo, rostros_detectados, creado_en
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO biometria_empleado (
+                    numero_empleado, face_descriptor, fotos_referencia, activa
+                ) VALUES (%s, %s, %s, TRUE)
+                ON CONFLICT (numero_empleado) DO UPDATE SET
+                    face_descriptor = EXCLUDED.face_descriptor,
+                    fotos_referencia = EXCLUDED.fotos_referencia,
+                    activa = TRUE
                 """,
                 (
-                    registro["id"],
-                    registro["nombre"],
                     registro["numero_empleado"],
-                    registro["area"],
-                    registro["sede"],
-                    registro["estado"],
-                    archivo,
-                    registro["tipo_archivo"],
-                    registro["rostros_detectados"],
-                    registro["creado_en"],
+                    Jsonb(descriptor),
+                    Jsonb(referencias),
                 ),
             )
     except Exception:
@@ -141,68 +226,218 @@ def _guardar_registro(registro: dict, contenido: bytes, extension: str) -> dict:
             ruta_foto.unlink()
         raise
 
-    return {**registro, "archivo": archivo}
+    return {
+        **registro,
+        "nombre": empleado["nombre"],
+        "area": empleado["area"],
+        "sede": empleado["sede"],
+        "estado": empleado["estado"],
+        "archivo": archivo,
+    }
 
 
 def _obtener_registro(registro_id: str) -> dict | None:
-    with sqlite3.connect(DATABASE_PATH) as connection:
-        connection.row_factory = sqlite3.Row
-        row = connection.execute(
-            "SELECT * FROM registros_fotograficos WHERE id = ?",
-            (registro_id,),
-        ).fetchone()
+    registros = _consultar_registros(registro_id=registro_id)
+    return registros[0] if registros else None
 
-    return dict(row) if row else None
+
+def _consultar_registros(
+    limit: int | None = None,
+    offset: int = 0,
+    registro_id: str | None = None,
+) -> list[dict]:
+    query = """
+        SELECT
+            referencia.value->>'id' AS id,
+            empleado.nombre_completo AS nombre,
+            empleado.numero_empleado,
+            COALESCE(area.nombre, 'General') AS area,
+            COALESCE(sede.nombre, 'Sede Central') AS sede,
+            empleado.estado::text AS estado,
+            referencia.value->>'archivo' AS archivo,
+            referencia.value->>'tipo_archivo' AS tipo_archivo,
+            1 AS rostros_detectados,
+            referencia.value->>'creado_en' AS creado_en
+        FROM biometria_empleado AS biometria
+        JOIN empleados AS empleado
+            ON empleado.numero_empleado = biometria.numero_empleado
+        LEFT JOIN cat_areas AS area ON area.id = empleado.area_id
+        LEFT JOIN cat_sedes AS sede ON sede.id = empleado.sede_id
+        CROSS JOIN LATERAL jsonb_array_elements(
+            COALESCE(biometria.fotos_referencia, '[]'::jsonb)
+        ) AS referencia(value)
+    """
+    parameters: list[object] = []
+    if registro_id is not None:
+        query += " WHERE referencia.value->>'id' = %s"
+        parameters.append(registro_id)
+    query += " ORDER BY referencia.value->>'creado_en' DESC, referencia.value->>'id' DESC"
+    if limit is not None:
+        query += " LIMIT %s OFFSET %s"
+        parameters.extend((limit, offset))
+
+    with _connect_database() as connection:
+        row = connection.execute(
+            query,
+            parameters,
+        ).fetchall()
+    return [dict(item) for item in row]
 
 
 def _listar_registros(limit: int, offset: int) -> list[dict]:
-    with sqlite3.connect(DATABASE_PATH) as connection:
-        connection.row_factory = sqlite3.Row
-        rows = connection.execute(
-            """
-            SELECT * FROM registros_fotograficos
-            ORDER BY creado_en DESC, id DESC
-            LIMIT ? OFFSET ?
-            """,
-            (limit, offset),
-        ).fetchall()
-
-    return [dict(row) for row in rows]
+    return _consultar_registros(limit=limit, offset=offset)
 
 
 def _listar_empleados() -> list[dict]:
-    with sqlite3.connect(DATABASE_PATH) as connection:
-        connection.row_factory = sqlite3.Row
+    with _connect_database() as connection:
         rows = connection.execute(
             """
             SELECT
-                registro.numero_empleado,
-                registro.nombre,
-                registro.area,
-                registro.sede,
-                registro.estado,
-                registro.creado_en AS ultima_foto_en,
-                (
-                    SELECT COUNT(*)
-                    FROM registros_fotograficos AS fotos
-                    WHERE fotos.numero_empleado = registro.numero_empleado
-                ) AS total_fotos
-            FROM registros_fotograficos AS registro
-            WHERE registro.id = (
-                SELECT ultimo.id
-                FROM registros_fotograficos AS ultimo
-                WHERE ultimo.numero_empleado = registro.numero_empleado
-                ORDER BY ultimo.creado_en DESC, ultimo.id DESC
-                LIMIT 1
-            )
-            ORDER BY registro.nombre COLLATE NOCASE, registro.numero_empleado
+                empleado.numero_empleado,
+                empleado.nombre_completo AS nombre,
+                COALESCE(area.nombre, 'General') AS area,
+                COALESCE(sede.nombre, 'Sede Central') AS sede,
+                empleado.estado::text AS estado,
+                biometria.fotos_referencia
+            FROM empleados AS empleado
+            LEFT JOIN cat_areas AS area ON area.id = empleado.area_id
+            LEFT JOIN cat_sedes AS sede ON sede.id = empleado.sede_id
+            JOIN biometria_empleado AS biometria
+                ON biometria.numero_empleado = empleado.numero_empleado
+            WHERE biometria.fotos_referencia IS NOT NULL
+            ORDER BY empleado.nombre_completo, empleado.numero_empleado
             """
         ).fetchall()
+        empleados = []
+        for empleado in rows:
+            referencias = empleado["fotos_referencia"] or []
+            ultima_foto = max(
+                (referencia.get("creado_en", "") for referencia in referencias),
+                default="",
+            )
+            empleados.append(
+                {
+                    "numero_empleado": empleado["numero_empleado"],
+                    "nombre": empleado["nombre"],
+                    "area": empleado["area"],
+                    "sede": empleado["sede"],
+                    "estado": empleado["estado"],
+                    "total_fotos": len(referencias),
+                    "ultima_foto_en": ultima_foto,
+                }
+            )
+    return empleados
 
-    return [dict(row) for row in rows]
+
+def _listar_fotos_para_reconocimiento() -> list[dict]:
+    with _connect_database() as connection:
+        rows = connection.execute(
+            """
+            SELECT
+                empleado.numero_empleado,
+                empleado.nombre_completo AS nombre,
+                COALESCE(area.nombre, 'General') AS area,
+                COALESCE(sede.nombre, 'Sede Central') AS sede,
+                empleado.estado::text AS estado,
+                biometria.fotos_referencia
+            FROM empleados AS empleado
+            LEFT JOIN cat_areas AS area ON area.id = empleado.area_id
+            LEFT JOIN cat_sedes AS sede ON sede.id = empleado.sede_id
+            JOIN biometria_empleado AS biometria
+                ON biometria.numero_empleado = empleado.numero_empleado
+            WHERE biometria.activa = TRUE
+            ORDER BY empleado.numero_empleado
+            """
+        ).fetchall()
+        registros = []
+        for empleado in rows:
+            referencias = empleado["fotos_referencia"] or []
+            for referencia in referencias:
+                registros.append(
+                    {
+                        key: value
+                        for key, value in empleado.items()
+                        if key != "fotos_referencia"
+                    }
+                    | referencia
+                )
+
+    return registros
 
 
-_inicializar_almacenamiento()
+def _reconocer_fotografia(contenido: bytes) -> dict:
+    mejor_resultado: dict | None = None
+
+    for registro in _listar_fotos_para_reconocimiento():
+        archivo = registro["archivo"]
+        if Path(archivo).name != archivo:
+            logging.warning("Se omitió una ruta de foto inválida: %s", archivo)
+            continue
+
+        ruta_foto = PHOTOS_DIR / archivo
+        if not ruta_foto.is_file():
+            logging.warning("No existe la foto registrada: %s", archivo)
+            continue
+
+        comparacion = DeepFace.verify(
+            img1_path=BytesIO(contenido),
+            img2_path=str(ruta_foto),
+            model_name="VGG-Face",
+            detector_backend="opencv",
+            distance_metric="cosine",
+            align=True,
+        )
+        distancia = float(comparacion["distance"])
+        resultado = {
+            **registro,
+            "matched": bool(comparacion["verified"]),
+            "distancia": distancia,
+            "umbral": float(comparacion["threshold"]),
+        }
+
+        if mejor_resultado is None or distancia < mejor_resultado["distancia"]:
+            mejor_resultado = resultado
+
+    if mejor_resultado is None:
+        return {
+            "matched": False,
+            "numero_empleado": None,
+            "nombre": None,
+            "area": None,
+            "sede": None,
+            "estado": None,
+            "distancia": None,
+            "umbral": None,
+        }
+
+    if not mejor_resultado["matched"]:
+        return {
+            "matched": False,
+            "numero_empleado": None,
+            "nombre": None,
+            "area": None,
+            "sede": None,
+            "estado": None,
+            "distancia": mejor_resultado["distancia"],
+            "umbral": mejor_resultado["umbral"],
+        }
+
+    return {
+        clave: mejor_resultado[clave]
+        for clave in (
+            "matched",
+            "numero_empleado",
+            "nombre",
+            "area",
+            "sede",
+            "estado",
+            "distancia",
+            "umbral",
+        )
+    }
+
+
+PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @app.get("/health")
@@ -270,6 +505,85 @@ async def detectar_rostro(file: UploadFile = File(...)):
         raise HTTPException(
             status_code=422,
             detail="No se pudo detectar un rostro en la imagen."
+        ) from error
+
+
+@app.post(
+    "/reconocer-rostro",
+    response_model=ResultadoReconocimiento,
+    tags=["Reconocimiento facial"],
+    summary="Comparar una fotografía contra los registros faciales",
+)
+async def reconocer_rostro(file: UploadFile = File(...)):
+    tipo_archivo = file.content_type or ""
+    firmas = {
+        "image/jpeg": lambda contenido: contenido.startswith(b"\xff\xd8\xff"),
+        "image/png": lambda contenido: contenido.startswith(b"\x89PNG\r\n\x1a\n"),
+        "image/webp": lambda contenido: (
+            len(contenido) >= 12
+            and contenido[:4] == b"RIFF"
+            and contenido[8:12] == b"WEBP"
+        ),
+    }
+    validar_firma = firmas.get(tipo_archivo)
+    if validar_firma is None:
+        await file.close()
+        raise HTTPException(
+            status_code=415,
+            detail="Formato no permitido. Utiliza JPEG, WEBP o PNG.",
+        )
+
+    try:
+        contenido = await file.read(MAX_IMAGE_SIZE + 1)
+    finally:
+        await file.close()
+
+    if not contenido:
+        raise HTTPException(status_code=400, detail="La imagen está vacía.")
+    if len(contenido) > MAX_IMAGE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="La imagen supera el límite de 5 MB.",
+        )
+    if not validar_firma(contenido):
+        raise HTTPException(
+            status_code=415,
+            detail="El contenido de la imagen no coincide con su formato declarado.",
+        )
+
+    try:
+        rostros = await asyncio.to_thread(_extraer_rostros, contenido)
+    except Exception as error:
+        logging.exception("Error al detectar el rostro para reconocimiento")
+        raise HTTPException(
+            status_code=422,
+            detail="No se pudo detectar un rostro en la imagen.",
+        ) from error
+
+    if len(rostros) == 0:
+        raise HTTPException(
+            status_code=422,
+            detail="No se detectó ningún rostro en la imagen.",
+        )
+    if len(rostros) != 1:
+        raise HTTPException(
+            status_code=422,
+            detail=f"La imagen debe contener exactamente un rostro; se detectaron {len(rostros)}.",
+        )
+
+    try:
+        return await asyncio.to_thread(_reconocer_fotografia, contenido)
+    except psycopg.OperationalError as error:
+        logging.exception("No se pudo conectar con PostgreSQL durante el reconocimiento")
+        raise HTTPException(
+            status_code=503,
+            detail="PostgreSQL no está disponible o rechazó las credenciales. Verifica DATABASE_URL.",
+        ) from error
+    except Exception as error:
+        logging.exception("Error al comparar el rostro con los registros")
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudo completar el reconocimiento facial.",
         ) from error
 
 
@@ -369,6 +683,15 @@ async def registrar_fotografia(
             detail="La fotografía debe contener exactamente un rostro.",
         )
 
+    try:
+        descriptor = await asyncio.to_thread(_generar_descriptor, contenido)
+    except Exception as error:
+        logging.exception("Error al generar el descriptor biométrico")
+        raise HTTPException(
+            status_code=422,
+            detail="No se pudo generar la referencia biométrica de la fotografía.",
+        ) from error
+
     registro = {
         "id": str(uuid.uuid4()),
         **campos_limpios,
@@ -384,7 +707,16 @@ async def registrar_fotografia(
             registro,
             contenido,
             extension,
+            descriptor,
         )
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except psycopg.OperationalError as error:
+        logging.exception("No se pudo conectar con PostgreSQL al guardar la referencia")
+        raise HTTPException(
+            status_code=503,
+            detail="PostgreSQL no está disponible o rechazó las credenciales. Verifica DATABASE_URL.",
+        ) from error
     except Exception as error:
         logging.exception("Error al guardar el registro fotográfico")
         raise HTTPException(
@@ -441,7 +773,11 @@ async def obtener_fotografia(registro_id: str):
     if not registro:
         raise HTTPException(status_code=404, detail="Registro fotográfico no encontrado.")
 
-    ruta_foto = PHOTOS_DIR / registro["archivo"]
+    archivo = registro["archivo"]
+    if Path(archivo).name != archivo:
+        raise HTTPException(status_code=404, detail="El archivo de la fotografía no existe.")
+
+    ruta_foto = PHOTOS_DIR / archivo
     if not ruta_foto.is_file():
         raise HTTPException(status_code=404, detail="El archivo de la fotografía no existe.")
 

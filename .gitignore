@@ -38,6 +38,7 @@ pnpm-debug.log*
 Thumbs.db
 
 /src/generated/prisma
+/data/biometria/
 
 # LaTeX build artifacts
 *.aux
