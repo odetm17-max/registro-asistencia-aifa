@@ -1,10 +1,10 @@
-import type {
-  AttendanceFilter,
-  AttendanceRecord,
-  Catalogo,
-  Employee,
-  EventType,
-  PunctualityStatus,
+import {
+  parsePunctualityStatus,
+  type AttendanceFilter,
+  type AttendanceRecord,
+  type Catalogo,
+  type Employee,
+  type EventType,
 } from '../types';
 
 const API_BASE = '/api';
@@ -134,16 +134,37 @@ export async function checkBackendHealth(): Promise<boolean> {
 // MAPEO BACKEND → FRONTEND
 // ============================================================
 
+type BackendCatalogRef = {
+  id?: string | null;
+  nombre?: string | null;
+};
+
+function asCatalogRef(value: unknown): BackendCatalogRef | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  return value as BackendCatalogRef;
+}
+
+function catalogLabel(value: unknown, fallback = ''): string {
+  if (typeof value === 'string' && value.trim()) return value;
+  const ref = asCatalogRef(value);
+  return typeof ref?.nombre === 'string' && ref.nombre.trim() ? ref.nombre : fallback;
+}
+
+function catalogId(value: unknown): string | null {
+  const ref = asCatalogRef(value);
+  return typeof ref?.id === 'string' && ref.id.trim() ? ref.id : null;
+}
+
 export function mapBackendEmployee(b: any): Employee {
   return {
     numeroEmpleado: String(b.numeroEmpleado || '').trim(),
     nombreCompleto: String(b.nombreCompleto || '').trim(),
-    sedeId: b.sedeId ?? null,
-    areaId: b.areaId ?? null,
-    turnoId: b.turnoId ?? null,
-    sede: b.sede ?? null,
-    area: b.area ?? null,
-    turno: b.turno ?? null,
+    sedeId: b.sedeId || catalogId(b.sede) || null,
+    areaId: b.areaId || catalogId(b.area) || null,
+    turnoId: b.turnoId || catalogId(b.turno) || null,
+    sede: catalogLabel(b.sede, ''),
+    area: catalogLabel(b.area, ''),
+    turno: catalogLabel(b.turno, '') || null,
     estado: (b.estado === 'INACTIVO' ? 'INACTIVO' : 'ACTIVO') as 'ACTIVO' | 'INACTIVO',
     fechaRegistro: b.fechaRegistro ? new Date(b.fechaRegistro).toISOString() : new Date().toISOString(),
     // Aliases de compatibilidad UI
@@ -155,17 +176,26 @@ export function mapBackendEmployee(b: any): Employee {
 
 export function mapBackendAttendanceRecord(b: any): AttendanceRecord {
   const eventType = toFrontendEventType(b.tipo || b.tipoAsistencia || '');
+  const punctuality = parsePunctualityStatus(b.estatusPuntualidad);
   return {
     id: String(b.id || ''),
     employeeNumber: String(b.numeroEmpleado || (b.empleado?.numeroEmpleado ?? '')),
     employeeName: String(b.nombre || (b.empleado?.nombreCompleto ?? '')),
     eventType,
-    punctualityStatus: (b.estatusPuntualidad || 'NO_APLICA') as PunctualityStatus,
+    punctualityStatus: punctuality ?? 'NO_APLICA',
+    ...(punctuality
+      ? {}
+      : {
+          punctualityStatusRaw:
+            b.estatusPuntualidad == null
+              ? null
+              : String(b.estatusPuntualidad),
+        }),
     date: String(b.fecha || ''),
     time: String(b.hora || '').slice(0, 8),
     timestamp: b.timestamp ? new Date(b.timestamp).getTime() : Date.now(),
-    sede: b.sede ?? null,
-    area: b.area ?? null,
+    sede: catalogLabel(b.sede, '') || null,
+    area: catalogLabel(b.area, '') || null,
     fotografiaId: b.fotografiaId ?? null,
     photoUrl: b.fotografiaId ? `/api/asistencias/${b.id}/fotografia` : '',
   };

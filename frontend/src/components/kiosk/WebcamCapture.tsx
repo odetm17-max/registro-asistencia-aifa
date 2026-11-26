@@ -10,7 +10,13 @@ import {
   Video,
   VideoOff,
 } from 'lucide-react';
-import type { AttendanceRecord, Employee, EventType } from '../../types';
+import {
+  EVENT_TYPE_LABELS,
+  punctualityLabel,
+  type AttendanceRecord,
+  type Employee,
+  type EventType,
+} from '../../types';
 import {
   EVENT_SEQUENCE,
   evaluatePunctuality,
@@ -28,12 +34,6 @@ interface WebcamCaptureProps {
   onCapture: (photoUrl: string) => Promise<void>;
   onRetake: () => void;
   onSave: (photoUrl: string, eventType: EventType) => void;
-}
-
-function punctualityLabel(status: string, lateMinutes: number): string {
-  if (status === 'RETARDO') return `Retardo (+${lateMinutes} min)`;
-  if (status === 'A TIEMPO') return 'A tiempo';
-  return 'En horario';
 }
 
 export function WebcamCapture({
@@ -149,7 +149,7 @@ export function WebcamCapture({
   const punctualityStyle =
     punctuality?.status === 'RETARDO'
       ? { backgroundColor: '#FBEAEC', color: '#C82333' }
-      : punctuality?.status === 'A TIEMPO'
+      : punctuality?.status === 'A_TIEMPO'
         ? { backgroundColor: '#E6F6F0', color: '#0E9F6E' }
         : { backgroundColor: '#EDF0F7', color: '#1C2A52' };
 
@@ -198,7 +198,8 @@ export function WebcamCapture({
                 <h2 className="capture-name">{capturedEmployee?.fullName}</h2>
                 <p className="capture-meta">
                   No. <span className="mono">{capturedEmployee?.employeeNumber}</span> ·{' '}
-                  {capturedEmployee?.sede} · {capturedEmployee?.area}
+                  {capturedEmployee?.sede || '—'} ·{' '}
+                  {capturedEmployee?.area || '—'}
                 </p>
               </div>
               <div className="capture-context-actions">
@@ -223,7 +224,7 @@ export function WebcamCapture({
             {capturedPhoto
               ? captureMissed
                 ? 'Identidad no reconocida'
-                : `Siguiente evento: ${nextEvent ?? 'Jornada completada'}`
+                : `Siguiente evento: ${nextEvent ? EVENT_TYPE_LABELS[nextEvent] : 'Jornada completada'}`
               : 'Registro fotográfico'}
           </p>
           {capturedPhoto && (
@@ -234,7 +235,7 @@ export function WebcamCapture({
                 return (
                   <span
                     key={event}
-                    title={event}
+                    title={EVENT_TYPE_LABELS[event]}
                     className={`seq-dot ${done ? 'done' : isNext ? 'next' : ''}`}
                   >
                     {done ? (
@@ -320,7 +321,7 @@ export function WebcamCapture({
                 className="btn btn-primary btn-lg photo-btn"
               >
                 <Save size={20} />
-                Confirmar {nextEvent}
+                Confirmar {nextEvent ? EVENT_TYPE_LABELS[nextEvent] : ''}
               </button>
             )}
           </div>
@@ -354,7 +355,7 @@ export function WebcamCapture({
                 <li key={log.id} className="kiosk-log-item">
                   <span className="kiosk-log-event">
                     <CheckCircle2 size={18} className="kiosk-log-check" />
-                    {log.eventType}
+                    {EVENT_TYPE_LABELS[log.eventType] ?? log.eventType}
                   </span>
                   <span className="kiosk-log-time">
                     {log.time} ·{' '}

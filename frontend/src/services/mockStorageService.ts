@@ -1,10 +1,12 @@
-import type {
-  AdminUser,
-  AttendanceFilter,
-  AttendanceRecord,
-  Employee,
-  EventType,
-  PunctualityStatus,
+import {
+  hasRecognizedPunctualityStatus,
+  normalizePunctualityStatus,
+  type AdminUser,
+  type AttendanceFilter,
+  type AttendanceRecord,
+  type Employee,
+  type EventType,
+  type PunctualityStatus,
 } from '../types';
 import {
   apiAddAttendanceRecord,
@@ -16,6 +18,7 @@ import {
   apiGetEmployees,
   apiLogin,
   apiRegisterAdmin,
+  toFrontendEventType,
   apiToggleEmployeeStatus,
   apiUpdateAdminPassword,
   apiUpdateEmployee,
@@ -24,6 +27,25 @@ import {
 const EMPLOYEES_KEY = 'cargo_employees_v1';
 const ATTENDANCE_KEY = 'cargo_attendance_v1';
 const ADMIN_USER_KEY = 'cargo_admin_user_v1';
+const CATALOG_PLACEHOLDER = '—';
+
+function normalizeStoredCatalogText(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim() === CATALOG_PLACEHOLDER ? '' : value;
+}
+
+function catalogFilterOptions(values: Array<string | null | undefined>): string[] {
+  return [
+    ...new Set(
+      values.filter(
+        (value): value is string =>
+          typeof value === 'string' &&
+          value.trim() !== '' &&
+          value.trim() !== CATALOG_PLACEHOLDER,
+      ),
+    ),
+  ];
+}
 
 export const AUTHORIZATION_CODE = 'CARGA-AEREA-2026';
 
@@ -32,8 +54,8 @@ export const OFFICIAL_SCHEDULE: Record<
   { time: string; toleranceMinutes: number }
 > = {
   ENTRADA: { time: '09:00', toleranceMinutes: 15 },
-  'SALIDA A COMIDA': { time: '15:00', toleranceMinutes: 0 },
-  'REGRESO DE COMIDA': { time: '16:00', toleranceMinutes: 15 },
+  SALIDA_A_COMER: { time: '15:00', toleranceMinutes: 0 },
+  REGRESO_DE_COMIDA: { time: '16:00', toleranceMinutes: 15 },
   SALIDA: { time: '18:00', toleranceMinutes: 0 },
 };
 
@@ -46,10 +68,10 @@ export function evaluatePunctuality(
   eventType: EventType,
   timeStr: string,
 ): PunctualityResult {
-  const schedule = OFFICIAL_SCHEDULE[eventType];
+  const schedule = OFFICIAL_SCHEDULE[toFrontendEventType(eventType)];
   const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(timeStr);
   if (!match || schedule.toleranceMinutes === 0) {
-    return { status: 'EN HORARIO', lateMinutes: 0 };
+    return { status: 'NO_APLICA', lateMinutes: 0 };
   }
 
   const hours = Number(match[1]);
@@ -61,7 +83,7 @@ export function evaluatePunctuality(
   const limitSeconds = scheduledSeconds + schedule.toleranceMinutes * 60;
 
   if (actualSeconds <= limitSeconds) {
-    return { status: 'A TIEMPO', lateMinutes: 0 };
+    return { status: 'A_TIEMPO', lateMinutes: 0 };
   }
 
   return {
@@ -71,14 +93,43 @@ export function evaluatePunctuality(
 }
 
 function withPunctuality(record: AttendanceRecord): AttendanceRecord {
+  // Un valor crudo no reconocido viene del backend: no es un NO_APLICA legítimo.
+  // Se calcula localmente y se limpia el marcador para no recalcular de nuevo.
   if (
-    record.punctualityStatus &&
-    typeof record.lateMinutes === 'number' &&
-    Number.isFinite(record.lateMinutes)
+    record.punctualityStatusRaw !== undefined &&
+    !hasRecognizedPunctualityStatus(record.punctualityStatusRaw)
   ) {
-    return record;
+    const evaluation = evaluatePunctuality(record.eventType, record.time);
+    return {
+      ...record,
+      punctualityStatus: evaluation.status,
+      lateMinutes: evaluation.lateMinutes,
+      punctualityStatusRaw: undefined,
+    };
   }
-  return { ...record, ...evaluatePunctuality(record.eventType, record.time) };
+
+  // Un estatus reconocido (incluye el calculado por el backend) es la fuente
+  // de verdad: no debe recalcularse aunque no haya `lateMinutes` local.
+  if (hasRecognizedPunctualityStatus(record.punctualityStatus)) {
+    const status = normalizePunctualityStatus(record.punctualityStatus);
+    const preserved: AttendanceRecord =
+      status === record.punctualityStatus
+        ? record
+        : { ...record, punctualityStatus: status };
+    if (
+      typeof preserved.lateMinutes === 'number' &&
+      !Number.isFinite(preserved.lateMinutes)
+    ) {
+      return { ...preserved, lateMinutes: 0 };
+    }
+    return preserved;
+  }
+  const evaluation = evaluatePunctuality(record.eventType, record.time);
+  return {
+    ...record,
+    punctualityStatus: evaluation.status,
+    lateMinutes: evaluation.lateMinutes,
+  };
 }
 
 export function hashPassword(password: string): string {
@@ -207,12 +258,13 @@ export async function registerAdminUser(
 
   // 1. Intentar registrar en el backend Express + Postgres
   try {
-    const res = await apiRegisterAdmin({
+    const registrationPayload = {
       usuario: username,
       email,
       password: input.password,
       authorizationCode: input.authorizationCode,
-    });
+    };
+    const res = await apiRegisterAdmin(registrationPayload);
     if (!res.ok) {
       return { ok: false, error: res.error || 'Error al registrar administrador en el servidor.' };
     }
@@ -283,8 +335,8 @@ export async function updateAdminPassword(newPassword: string, currentPassword?:
 
 export const EVENT_SEQUENCE: EventType[] = [
   'ENTRADA',
-  'SALIDA A COMIDA',
-  'REGRESO DE COMIDA',
+  'SALIDA_A_COMER',
+  'REGRESO_DE_COMIDA',
   'SALIDA',
 ];
 
@@ -317,7 +369,13 @@ function readEmployees(): Employee[] {
       return [...SEED_EMPLOYEES];
     }
     const parsed = JSON.parse(raw) as Employee[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...SEED_EMPLOYEES];
+    return Array.isArray(parsed) && parsed.length > 0
+      ? parsed.map((employee) => ({
+          ...employee,
+          sede: normalizeStoredCatalogText(employee.sede),
+          area: normalizeStoredCatalogText(employee.area),
+        }))
+      : [...SEED_EMPLOYEES];
   } catch {
     return [...SEED_EMPLOYEES];
   }
@@ -336,7 +394,14 @@ function readAttendance(): AttendanceRecord[] {
     const raw = localStorage.getItem(ATTENDANCE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as AttendanceRecord[];
-    return Array.isArray(parsed) ? parsed.map(withPunctuality) : [];
+    return Array.isArray(parsed)
+      ? parsed.map((record) =>
+          withPunctuality({
+            ...record,
+            eventType: toFrontendEventType(record.eventType),
+          }),
+        )
+      : [];
   } catch {
     return [];
   }
@@ -392,12 +457,13 @@ export async function syncDailyLogsFromBackend(empNum: string): Promise<Attendan
     const res = await apiGetDailyLogs(empNum);
     if (res.asistencias && res.asistencias.length > 0) {
       // Actualizar registros de asistencia locales
+      const asistencias = res.asistencias.map(withPunctuality);
       const current = readAttendance();
-      const ids = new Set(res.asistencias.map((a) => a.id));
+      const ids = new Set(asistencias.map((a) => a.id));
       const filtered = current.filter((a) => !ids.has(a.id));
-      const updated = [...filtered, ...res.asistencias];
+      const updated = [...filtered, ...asistencias];
       writeAttendance(updated);
-      return res.asistencias;
+      return asistencias;
     }
   } catch {
     // Mantener
@@ -407,7 +473,9 @@ export async function syncDailyLogsFromBackend(empNum: string): Promise<Attendan
 
 export async function syncAttendanceRecordsFromBackend(filters?: AttendanceFilter): Promise<AttendanceRecord[]> {
   try {
-    const serverRecords = await apiGetAttendanceRecords(filters);
+    const serverRecords = (await apiGetAttendanceRecords(filters)).map(
+      withPunctuality,
+    );
     if (serverRecords.length > 0) {
       // Actualizar caché
       const current = readAttendance();
@@ -473,7 +541,14 @@ export async function saveEmployee(employee: Employee): Promise<Employee> {
     writeEmployees(employees);
 
     // Completar la sincronización antes de registrar una referencia biométrica.
-    await apiCreateEmployee(created).catch((error: unknown) => {
+    await apiCreateEmployee({
+      numeroEmpleado: created.employeeNumber,
+      nombreCompleto: created.fullName,
+      sedeId: created.sedeId,
+      areaId: created.areaId,
+      turnoId: created.turnoId,
+      estado: created.status,
+    }).catch((error: unknown) => {
       console.error('No se pudo sincronizar el alta del empleado:', error);
     });
   }
@@ -635,7 +710,14 @@ export function bulkImportExcel(
       };
       employees.push(nuevo);
       created++;
-      void apiCreateEmployee(nuevo).catch(() => undefined);
+      void apiCreateEmployee({
+        numeroEmpleado: nuevo.employeeNumber,
+        nombreCompleto: nuevo.fullName,
+        sedeId: nuevo.sedeId,
+        areaId: nuevo.areaId,
+        turnoId: nuevo.turnoId,
+        estado: nuevo.status,
+      }).catch(() => undefined);
     }
   }
 
@@ -644,9 +726,9 @@ export function bulkImportExcel(
 }
 
 export function getSedes(): string[] {
-  return [...new Set(readEmployees().map((e) => e.sede))];
+  return catalogFilterOptions(readEmployees().map((e) => e.sede));
 }
 
 export function getAreas(): string[] {
-  return [...new Set(readEmployees().map((e) => e.area))];
+  return catalogFilterOptions(readEmployees().map((e) => e.area));
 }
