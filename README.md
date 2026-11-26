@@ -104,8 +104,16 @@ npx prisma generate
 Para Developing, `npx prisma migrate dev` crea una migración nueva a partir de los cambios en
 `prisma/schema.prisma`.
 
-El esquema define siete modelos: `Empleado`, `Asistencia`, `Fotografia`, `Administrador`,
-`Importacion`, `ImportacionDetalle` y `SolicitudActivacion`.
+El esquema y la migración declaran diez modelos: `CatSede`, `CatArea`, `CatTurno`, `Empleado`,
+`Administrador`, `BiometriaEmpleado`, `Asistencia`, `Fotografia`, `CargaMasiva` y
+`AuditoriaLog`.
+
+**Pendiente de conciliación:** `server/index.ts` usa campos y modelos que no están en ese
+esquema, entre ellos `Empleado.id/nombre/sede/area`, `Asistencia.empleadoId/tipo`,
+`Fotografia.data/mimeType`, `Importacion`, `ImportacionDetalle` y `SolicitudActivacion`.
+También consulta al administrador por `usuario`, mientras que Prisma declara `username`.
+No regeneres el cliente Prisma esperando que esas rutas funcionen sin antes alinear el
+backend con `prisma/schema.prisma` y su migración.
 
 ---
 
@@ -142,9 +150,11 @@ ocupado, el proceso lo informa y termina; cambia el valor en ese archivo si hace
 
 Hay dos tipos de usuario, con flujos separados.
 
-**Empleado (público, sin cuenta ni contraseña).** Entra a la raíz del sitio e introduce su
-número de empleado. El sistema lo reconoce y le muestra sus datos y el siguiente evento que
-le corresponde. No existe registro de usuario ni recuperación de contraseña para este perfil.
+**Empleado en el kiosco (sin contraseña ni número escrito).** El kiosco activa la cámara y
+envía la imagen al servicio FastAPI + DeepFace. Si reconoce el rostro, obtiene el número de
+empleado internamente y muestra la información del empleado y el estado de sus cuatro eventos
+del día. Ese identificador se usa en las peticiones del sistema; el empleado no lo introduce
+en el flujo oficial del kiosco.
 
 **Administrador.** Accede a `/admin/login` con usuario y contraseña. El modelo `Administrador`
 guarda el usuario y el hash de la contraseña; el hash nunca se devuelve en las respuestas de
@@ -155,15 +165,12 @@ en `localStorage` y envía en la cabecera `Authorization: Bearer <token>`.
 
 ## Registro de asistencia
 
-1. El empleado abre `/` y escribe su número. La pantalla pide el número, el nombre completo,
-   la sede y el área. Requiere cámara.
-2. Si el número no existe, el sistema ofrece el **registro directo**. El empleado se crea
-   siempre con estado `INACTIVO`; no puede activarse a sí mismo.
-3. Si el número ya existe pero está `INACTIVO`, la pantalla muestra sus datos y permite enviar
-   una **solicitud de activación**. Queda en estado `PENDIENTE` y solo un administrador puede
-   resolverla.
-4. Si el empleado está `ACTIVO`, la pantalla muestra el siguiente evento pendiente y la
-   cámara.
+1. El kiosco captura una imagen y consulta directamente al servicio FastAPI + DeepFace; no
+   solicita contraseña ni número de empleado.
+2. Si no hay coincidencia, el kiosco informa que el rostro no se reconoció y permite reintentar.
+   Si el empleado reconocido está `INACTIVO`, bloquea el marcaje.
+3. Si está `ACTIVO`, el kiosco presenta su información y el estado de los cuatro eventos diarios.
+   El empleado confirma la fotografía que acompaña el evento siguiente.
 
 La jornada tiene una secuencia obligatoria de cuatro eventos:
 
@@ -176,23 +183,27 @@ cuando los cuatro están completos la jornada se marca como finalizada. La fecha
 toman del reloj del servidor en la zona horaria `America/Mexico_City`, no del navegador del
 empleado. Un empleado `INACTIVO` recibe `403` y no puede registrar.
 
-Cada asistencia se guarda junto a su fotografía en una transacción única. El índice único
-`(empleadoId, fecha, tipo)` impide duplicados aunque lleguen dos peticiones a la vez.
+El código Express contiene una transacción que intenta guardar asistencia y fotografía. Sin
+embargo, los campos usados por Express (`empleadoId`, `tipo`) no coinciden con los del esquema
+Prisma (`numeroEmpleado`, `tipoAsistencia`); por ello, la persistencia y el control de
+duplicados deben verificarse después de conciliar ambos contratos.
 
 ---
 
 ## Fotografía
 
-La fotografía es **obligatoria** en cada registro de asistencia. El backend rechaza el
-registro si falta o si no cumple el formato.
+El kiosco captura una fotografía por evento y la imagen se usa también para el reconocimiento
+facial. La ruta Express valida el prefijo `data:image/` y una longitud mínima para el registro.
 
 - Captura con la cámara frontal mediante `navigator.mediaDevices.getUserMedia`.
 - Se dibuja el fotograma del video en un `<canvas>` y se exporta como JPEG con calidad 0.8,
   en formato data URL.
-- El backend valida que sea un data URL con prefijo `data:image/` y de al menos 100 caracteres.
+- El backend Express valida que sea un data URL con prefijo `data:image/` y de al menos 100
+  caracteres.
 - El cuerpo JSON admite hasta 10 MB, así que la foto viaja dentro de la misma petición.
-- Se almacena como texto base64 en `Fotografia.data`, en relación 1 a 1 con la asistencia.
-  Al eliminar una asistencia, la fotografía se elimina en cascada.
+- Express intenta almacenar `data` y `mimeType` en `Fotografia`; el esquema Prisma actual solo
+  declara `rutaReferencia` y `fechaCaptura`, y modela `fotografias` como una relación de uno a
+  varios. La persistencia efectiva requiere conciliar el esquema y el backend.
 
 En el panel de administración, el botón **Ver foto** de la tabla del reportador abre la imagen
 en un modal.

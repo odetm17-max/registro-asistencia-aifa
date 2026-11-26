@@ -11,7 +11,7 @@ La gestión eficiente del capital humano en infraestructuras estratégicas de tr
     \label{fig:logo_aifa_9no}
 \end{figure}
 
-El presente Proyecto Integrador comprende el diseño y desarrollo de una plataforma web integral, modular y escalable, orientada a sustituir procesos manuales y checadores biométricos aislados. A través de una arquitectura web moderna, el sistema garantiza la captura fotográfica en tiempo real de cada marcaje, impone una secuencia determinista en el servidor y clasifica automáticamente la puntualidad de cada colaborador en función de turnos con tolerancia horaria.
+El presente Proyecto Integrador comprende el diseño y desarrollo de una plataforma web integral, modular y escalable, orientada a sustituir procesos manuales y checadores biométricos aislados. En el kiosco, la cámara identifica al empleado mediante reconocimiento facial y muestra su información y eventos del día; posteriormente, el backend registra la asistencia y su evidencia fotográfica, aplica la secuencia de jornada y clasifica la puntualidad según el turno.
 
 \section{Antecedentes}
 El control de asistencia ha transitado por diversas generaciones tecnológicas:
@@ -34,10 +34,10 @@ En las operaciones del AIFA y su interacción con practicantes de la UPTex, se i
 \end{enumerate}
 
 \section{Justificación}
-El desarrollo del \textbf{Sistema Web de Registro de Asistencia AIFA (Versión 2.0)} se justifica en múltiples vertientes de la ingeniería de software:
+El desarrollo del \textbf{Sistema Web de Registro de Asistencia AIFA} se justifica en múltiples vertientes de la ingeniería de software:
 \begin{itemize}
-    \item \textbf{Técnica:} Implementación de una arquitectura robusta desacoplada con React 19, TypeScript, Node.js/Express 5 y PostgreSQL 16+ normalizado en Tercera Forma Normal (3FN), garantizando integridad referencial y cero redundancia.
-    \item \textbf{Operativa:} Neutralización de malas prácticas mediante la fotoverificación obligatoria transaccional y el motor secuencial en el servidor.
+    \item \textbf{Técnica:} Implementación de una arquitectura desacoplada con React 19, TypeScript, Node.js/Express 5, PostgreSQL y un microservicio de reconocimiento facial en FastAPI con DeepFace.
+    \item \textbf{Operativa:} Reducción de marcajes por suplantación mediante reconocimiento facial, evidencia fotográfica y validación secuencial en el servidor.
     \item \textbf{Administrativa y Legal:} Provisión de un panel de control con dashboards analíticos, bitácora forense de auditoría inmutable e importación/exportación automatizada de archivos Excel multi-hoja por día.
 \end{itemize}
 
@@ -46,8 +46,8 @@ Diseñar e implementar un sistema web seguro, automatizado e intuitivo para la g
 
 \section{Objetivos Específicos}
 \begin{enumerate}
-    \item \textbf{Identificación Única y Acotada:} Validar al personal mediante su número de empleado único en el kiosco público, restringiendo la vista a los cuatro eventos del día actual sin requerir contraseñas.
-    \item \textbf{Control Secuencial en Servidor:} Imponer desde el backend una secuencia inalterable de jornada diaria: $\text{ENTRADA} \longrightarrow \text{SALIDA A COMIDA} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}$.
+    \item \textbf{Identificación en el Kiosco:} Identificar al personal directamente mediante reconocimiento facial en el kiosco, sin solicitar contraseña ni número de empleado, y mostrar su información y el estado de sus cuatro eventos del día actual.
+    \item \textbf{Control Secuencial en Servidor:} Imponer desde el backend una secuencia inalterable de jornada diaria: $\text{ENTRADA} \to \text{SALIDA A COMIDA} \to \text{REGRESO DE COMIDA} \to \text{SALIDA}$.
     \item \textbf{Evaluación de Puntualidad por Turno:} Clasificar de forma automática en el evento de entrada el estatus \texttt{A\_TIEMPO} o \texttt{RETARDO} contrastando la hora oficial contra el catálogo maestro de turnos y tolerancias.
     \item \textbf{Evidencia Fotográfica Obligatoria y Auditada:} Asegurar la captura de fotografía válida por evento mediante WebRTC, almacenando la referencia en base de datos bajo transacción atómica.
     \item \textbf{Gestión Normalizada de Personal e Importación Masiva:} Administrar catálogos maestros (sedes, áreas, turnos) e importar nóminas desde Excel con actualización dinámica y bitácora de lote.
@@ -59,9 +59,9 @@ Diseñar e implementar un sistema web seguro, automatizado e intuitivo para la g
 \section{Alcance}
 El proyecto abarca:
 \begin{itemize}
-    \item Terminal de marcaje tipo Kiosco responsive para cualquier dispositivo con navegador web y cámara.
+    \item Terminal de marcaje tipo Kiosco responsive para cualquier dispositivo con navegador web y cámara, integrada con el microservicio FastAPI + DeepFace.
     \item Panel de administración integral con autenticación JWT, gestión de catálogos maestros y visualizador de evidencias con lightbox.
-    \item Base de datos PostgreSQL 16+ con 8 tablas normalizadas en 3FN y migraciones versionadas.
+    \item Base de datos PostgreSQL con diez modelos definidos en Prisma, entre ellos \texttt{BiometriaEmpleado}, para almacenar la referencia biométrica del personal.
     \item Exportador analítico de reportes en formato XLSX multi-hoja.
 \end{itemize}
 

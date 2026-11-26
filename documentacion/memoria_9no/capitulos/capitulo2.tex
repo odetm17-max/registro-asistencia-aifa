@@ -8,88 +8,85 @@ Bohórquez Tinizaray (2024) desarrolló \textit{Sistema web para el registro y c
 
 Saldaña Ochavano (2024), en la tesis \textit{Desarrollo de un sistema web de control de asistencia de personal con tecnología contactless código QR para empresas del sector PYMES}, propuso utilizar códigos QR para registrar entradas y salidas sin contacto físico. La propuesta busca reducir las dificultades de los métodos tradicionales y facilitar la consulta en línea de información de asistencia y absentismo. Este trabajo permite comparar diferentes mecanismos de identificación con el flujo de AIFA, que incorpora reconocimiento facial, evidencia fotográfica y validación secuencial de los movimientos de asistencia \cite{saldana2024}.
 
-Mohd Kamil, Zaini, Mazalan y Ahamad (2023), en el artículo \textit{Online attendance system based on facial recognition with face mask detection}, presentaron un sistema web de asistencia con reconocimiento facial y detección de cubrebocas. La solución utiliza una cámara para capturar imágenes y enviarlas a un servidor; para su desarrollo se reportan Python, OpenCV, un modelo basado en Máquinas de Soporte Vectorial (SVM), PHP y MySQL. Los autores reportaron una precisión aproximada de 81.8\,\% en reconocimiento facial y 80\,\% en detección de cubrebocas, y señalaron que la cantidad de imágenes disponibles influye en la precisión. Este trabajo es una referencia directa para el uso de cámaras y reconocimiento facial en el registro de asistencia. A diferencia de esa propuesta, AIFA integra el reconocimiento en el módulo Kiosko junto con el control secuencial de los cuatro movimientos de asistencia, sin incluir detección de cubrebocas \cite{mohdkamil2023}.
+Mohd Kamil, Zaini, Mazalan y Ahamad (2023), en el artículo \textit{Online attendance system based on facial recognition with face mask detection}, presentaron un sistema web de asistencia con reconocimiento facial y detección de cubrebocas. La solución utiliza una cámara para capturar imágenes y enviarlas a un servidor; para su desarrollo se reportan Python, OpenCV, un modelo basado en Máquinas de Soporte Vectorial (SVM), PHP y MySQL. Los autores reportaron una precisión aproximada de 81.8\,\% en reconocimiento facial y 80\,\% en detección de cubrebocas, y señalaron que la cantidad de imágenes disponibles influye en la precisión. Este trabajo es una referencia directa para el uso de cámaras y reconocimiento facial en el registro de asistencia. AIFA también integra reconocimiento facial en el kiosco, mediante un microservicio FastAPI + DeepFace y referencias biométricas asociadas con el empleado; no incluye detección de cubrebocas \cite{mohdkamil2023}.
 
 \section{Estado del Arte}
 Se comparan trabajos relacionados con sistemas web para el registro y control de asistencia, considerando sus objetivos, tecnologías, resultados y aportaciones al proyecto.
 
-{\small
-\setlength{\tabcolsep}{3pt}
-\begin{longtable}{|p{0.6cm}|p{2.3cm}|p{2.7cm}|p{2.6cm}|p{2.8cm}|p{4.0cm}|}
+\begin{table}[p]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{|p{2.7cm}|X|p{2.8cm}|X|}
+\hline
+\textbf{Estudio} & \textbf{Objetivo} & \textbf{Tecnología o método} & \textbf{Resultados y relación con AIFA} \\
+\hline
+Carhuapoma Romero (2023) \cite{carhuapoma2023} & Mejorar el control de asistencia del personal de Secure Digital Technologies SAC mediante un sistema web. & Sistema web; las fuentes consultadas no especifican el stack. & Reporta alfa de Cronbach de 0.906 y significancia de 0.000. Aporta evidencia sobre digitalización y centralización del proceso. \\
+\hline
+Bohórquez Tinizaray (2024) \cite{bohorquez2024} & Automatizar el registro y control de asistencia de empleados administrativos. & PHP, MySQL, XAMPP y arquitectura MVC. & Incluye administración de empleados, horarios, asistencias, justificaciones y reportes; es referente para el panel administrativo de AIFA. \\
+\hline
+Saldaña Ochavano (2024) \cite{saldana2024} & Desarrollar un sistema web de asistencia para PYMES mediante marcaje sin contacto. & Códigos QR y consulta web. & Propone registrar entradas y salidas y consultar asistencia y absentismo; permite comparar QR con el reconocimiento facial integrado en AIFA. \\
+\hline
+Mohd Kamil et al. (2023) \cite{mohdkamil2023} & Registrar asistencia mediante reconocimiento facial y detección de cubrebocas. & Python, OpenCV, SVM, PHP y MySQL. & Reporta 81.8\,\% de precisión facial y 80\,\% en detección de cubrebocas. AIFA integra FastAPI + DeepFace y referencias en \texttt{BiometriaEmpleado}, sin detectar cubrebocas. \\
+\hline
+\end{tabularx}
 \caption{Comparación de trabajos relacionados con el control de asistencia.}
-\label{tab:estado-arte}\\
-\hline
-\textbf{Ref.} & \textbf{Autor(es) / Año} & \textbf{Objetivo} & \textbf{Tecnologías} & \textbf{Resultados} & \textbf{Relación con AIFA} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Ref.} & \textbf{Autor(es) / Año} & \textbf{Objetivo} & \textbf{Tecnologías} & \textbf{Resultados} & \textbf{Relación con AIFA} \\
-\hline
-\endhead
-\hline
-\multicolumn{6}{r}{Continúa en la siguiente página.}\\
-\endfoot
-\hline
-\endlastfoot
-\cite{carhuapoma2023} & Carhuapoma Romero (2023) & Mejorar el control de asistencia del personal de Secure Digital Technologies SAC mediante un sistema web. & No se especifican tecnologías concretas en la información consultada. & Se reportó una relación estadísticamente significativa entre el sistema web y la mejora del control de asistencia (significancia de 0.000). & Muestra la utilidad de digitalizar el control de asistencia y centralizar la información. \\
-\hline
-\cite{bohorquez2024} & Bohórquez Tinizaray (2024) & Desarrollar un sistema web para el registro y control de asistencia de empleados administrativos. & PHP, MySQL, XAMPP y arquitectura Modelo-Vista-Controlador (MVC). & Aplicación funcional con módulos de usuarios, roles, horarios, empleados, asistencias, justificaciones, entradas, salidas y reportes. & Aporta referencias sobre la organización de módulos administrativos y la gestión centralizada de registros y reportes. \\
-\hline
-\cite{saldana2024} & Saldaña Ochavano (2024) & Desarrollar un sistema web de asistencia para PYMES mediante códigos QR sin contacto. & Códigos QR y sistema web; no se especifica un stack completo. & Propone registrar entradas y salidas sin contacto y consultar en línea información de asistencia y absentismo. & Permite comparar mecanismos de identificación; AIFA integra reconocimiento facial, evidencia fotográfica y validación secuencial. \\
-\hline
-\cite{mohdkamil2023} & Mohd Kamil et al. (2023) & Desarrollar un sistema web de asistencia basado en reconocimiento facial y detección de cubrebocas. & Python, OpenCV, SVM, PHP, MySQL, HTML, JavaScript y CSS. & Precisión reportada de 81.8\,\% en reconocimiento facial y 80\,\% en detección de cubrebocas. & Comparte el uso de reconocimiento facial para asistencia; AIFA lo integra en Kiosko y lo combina con el control secuencial, sin detección de cubrebocas. \\
-\end{longtable}
-}
+\label{tab:estado-arte}
+\end{table}
 
 \subsection{Análisis del Estado del Arte}
 A partir de los trabajos revisados, se identifica que los sistemas web pueden mejorar el registro y control de asistencia al centralizar información, facilitar la administración y agilizar la consulta de datos. Las propuestas analizadas presentan enfoques distintos: Carhuapoma Romero (2023) estudia la mejora del proceso mediante un sistema web; Bohórquez Tinizaray (2024) desarrolla módulos administrativos para gestionar empleados, horarios, asistencias y reportes; Saldaña Ochavano (2024) incorpora códigos QR como mecanismo sin contacto; y Mohd Kamil et al. (2023) integran cámaras, reconocimiento facial y detección de cubrebocas.
 
 Aunque los trabajos comparten el propósito de optimizar el control de asistencia, difieren en sus mecanismos de identificación y funcionalidades. En conjunto, ofrecen referencias para diseñar herramientas que faciliten la administración, el almacenamiento y la consulta de información laboral.
 
-El proyecto \textit{Desarrollo de un sistema web para el control de asistencia del personal de AIFA} integra el reconocimiento facial en el módulo Kiosko y registra los movimientos de entrada, salida a comida, regreso de comida y salida, solicitando una fotografía como evidencia y validando el orden correspondiente. A diferencia de Mohd Kamil et al. (2023), el sistema AIFA no contempla detección de cubrebocas; combina el reconocimiento facial con el control secuencial y la gestión de personal, solicitudes de activación y consulta de asistencias. De esta manera, retoma enfoques de los trabajos revisados y los adapta a las necesidades de control de asistencia de la empresa Carga Aérea Consolidada, S. A. de C. V.
+El proyecto \textit{Desarrollo de un sistema web para el control de asistencia del personal de AIFA} integra el reconocimiento facial en el módulo Kiosko mediante un microservicio FastAPI + DeepFace. El sistema compara la imagen capturada con las fotografías de referencia del empleado almacenadas en \texttt{BiometriaEmpleado} y registra los movimientos de entrada, salida a comida, regreso de comida y salida, solicitando una fotografía como evidencia y validando el orden correspondiente. A diferencia de Mohd Kamil et al. (2023), AIFA no contempla detección de cubrebocas; combina el reconocimiento facial con el control secuencial y la gestión de personal, solicitudes de activación y consulta de asistencias. De esta manera, retoma enfoques de los trabajos revisados y los adapta a las necesidades de control de asistencia de la empresa Carga Aérea Consolidada, S. A. de C. V.
 
 \section{Patrón Arquitectónico del Sistema}
-El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado, empleando una Interfaz de Programación de Aplicaciones (API REST) como canal exclusivo de comunicación. Este diseño garantiza una separación rigurosa de responsabilidades:
+El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado y utiliza servicios HTTP con interfaces REST para comunicar el frontend con Express y el microservicio facial. Este diseño separa las responsabilidades:
 \begin{itemize}
     \item \textbf{Capa de Presentación (Frontend):} Construida con React 19 y TypeScript, consume los servicios expuestos por el backend mediante peticiones HTTP asíncronas sobre formato JSON y gestiona la interacción periférica con la cámara web.
-    \item \textbf{Capa de Negocio y Servicios (Backend):} Basada en Node.js y Express 5, asume la autoridad exclusiva sobre el reloj del sistema, las validaciones de negocio, la seguridad, la evaluación de retardos y la orquestación transaccional.
-    \item \textbf{Capa de Persistencia (Base de Datos):} Implementada en PostgreSQL 16+ y gestionada mediante Prisma ORM 6, preservando la integridad referencial y las restricciones de unicidad.
+    \item \textbf{Capa de Negocio y Servicios (Backend):} Basada en Node.js y Express 5, aplica las validaciones de negocio, la autenticación administrativa, la evaluación de retardos y la secuencia de asistencias.
+    \item \textbf{Servicio de Reconocimiento Facial:} Microservicio Python con FastAPI y DeepFace que recibe la imagen del kiosco, compara el rostro con las referencias biométricas y devuelve la identidad reconocida.
+    \item \textbf{Capa de Persistencia (Base de Datos):} PostgreSQL almacena la información operativa y la tabla \texttt{biometria\_empleado}; el backend Express usa Prisma ORM y el servicio facial accede a PostgreSQL para sus operaciones biométricas.
 \end{itemize}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth]{imagenes/05-bloques-arquitectura.png}
-    \caption{Diagrama de bloques de la arquitectura desacoplada del sistema.}
+    \caption{Diagrama de bloques de la arquitectura desacoplada; el flujo de kiosco se complementa con el microservicio FastAPI + DeepFace descrito en este capítulo.}
     \label{fig:arquitectura_bloques_9no}
 \end{figure}
 
 \section{Modelo Relacional y Normalización (3FN)}
-A diferencia de sistemas preliminares con tablas planas o desnormalizadas, la arquitectura de datos versión 2.0 adopta las tres formas normales de Codd:
+A diferencia de sistemas preliminares con tablas planas o desnormalizadas, el esquema relacional se organiza siguiendo las tres formas normales de Codd:
 \begin{enumerate}
     \item \textbf{Primera Forma Normal (1FN):} Todos los atributos son atómicos y no existen grupos repetitivos. Cada campo contiene un valor indivisible (por ejemplo, separación de fecha y hora, y eliminación de cadenas compuestas).
     \item \textbf{Segunda Forma Normal (2FN):} Cumpliendo 1FN, todos los atributos que no forman parte de la clave primaria dependen de manera funcional completa de dicha clave, eliminando dependencias parciales.
     \item \textbf{Tercera Forma Normal (3FN):} Cumpliendo 2FN, no existen dependencias funcionales transitivas entre atributos no clave. La información repetitiva (sedes, áreas y turnos) se desacopla en catálogos maestros independientes (\texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos}) vinculados a la entidad \texttt{empleados} mediante claves foráneas (\texttt{FOREIGN KEY}).
 \end{enumerate}
 
-Esta normalización garantiza cero redundancia, consistencia en actualizaciones y optimización en índices de búsqueda para reportería masiva.
+Esta normalización reduce la redundancia y favorece la consistencia de las actualizaciones y la consulta de información.
 
 \section{Tecnologías de la Capa de Datos}
 
-\subsection{PostgreSQL 16+}
-PostgreSQL es un sistema gestor de bases de datos relacional y orientado a objetos de clase empresarial. Sus características técnicas aplicadas al proyecto incluyen:
+\subsection{PostgreSQL}
+PostgreSQL es el sistema gestor de bases de datos relacional utilizado en el proyecto. El esquema y las operaciones documentadas incluyen:
 \begin{itemize}
     \item Soporte nativo para tipos estructurados modernos: \texttt{UUID} para identificadores globales unívocos, tipos enumerados (\texttt{ENUM}) para estados cerrados (\texttt{ACTIVO}, \texttt{INACTIVO}, tipos de asistencia), y tipos nativos \texttt{DATE}, \texttt{TIME} y \texttt{TIMESTAMPTZ} para control cronométrico sin desfasamientos.
     \item Soporte para documentos semiestructurados \texttt{JSONB} en campos de detalle de errores de importación y cargas útiles de auditoría.
-    \item Índices compuestos y restricciones únicas (\texttt{UNIQUE}) para evitar condiciones de carrera en marcajes concurrentes.
+    \item Índices y restricciones únicas (\texttt{UNIQUE}) para prevenir registros duplicados en los marcajes.
 \end{itemize}
 
 \subsection{Prisma ORM 6}
-Prisma funge como puente entre el tipado estático de TypeScript y el motor PostgreSQL. A través de su cliente generado en tiempo de compilación:
+Prisma funge como puente entre el tipado estático de TypeScript y el motor PostgreSQL en el backend Express. A través de su cliente generado:
 \begin{itemize}
     \item Asegura seguridad de tipos (\textit{Type-Safety}) de extremo a extremo en todas las consultas.
     \item Provee control de migraciones versionadas y reproducibles (\texttt{prisma migrate}).
-    \item Ejecuta transacciones atómicas seguras (\texttt{prisma.\$transaction}), garantizando que si falla la escritura del archivo fotográfico, se revierta el registro en la base de datos (\texttt{ROLLBACK}).
+    \item Ejecuta transacciones atómicas (\texttt{prisma.\$transaction}) para agrupar operaciones relacionadas en la base de datos; ante un error, los cambios de la transacción se revierten (\texttt{ROLLBACK}).
 \end{itemize}
+
+\subsection{FastAPI y DeepFace}
+El reconocimiento facial se implementa en un microservicio Python con FastAPI. Al registrar referencias, el servicio utiliza DeepFace con el modelo VGG-Face para generar un descriptor y conserva este dato junto con referencias fotográficas asociadas al número de empleado en el modelo \texttt{BiometriaEmpleado} y la tabla \texttt{biometria\_empleado}. Durante el reconocimiento, compara la imagen enviada desde el kiosco con esas fotografías de referencia y devuelve si existe una coincidencia.
 
 \section{Tecnologías de la Capa de Negocio}
 
@@ -97,8 +94,8 @@ Prisma funge como puente entre el tipado estático de TypeScript y el motor Post
 Node.js ofrece el entorno de ejecución basado en el motor V8 de Google con arquitectura asíncrona no bloqueante dirigida por eventos. Express 5 actúa como enrutador y framework middleware para:
 \begin{itemize}
     \item Filtrado y validación de cabeceras de autorización.
-    \item Recepción y almacenamiento de imágenes mediante \texttt{multer}.
-    \item Gobernanza horaria centralizada bajo el estándar de zona horaria oficial \texttt{America/Mexico\_City}, evitando que el reloj manipulado de un dispositivo cliente altere la hora de marcaje.
+    \item Procesamiento de archivos de importación mediante \texttt{multer}; las fotografías de asistencia se reciben en la API y se asocian a sus registros.
+    \item Gobernanza horaria centralizada bajo el estándar de zona horaria oficial \texttt{America/\allowbreak Mexico\_City}, evitando que el reloj de un dispositivo cliente altere la hora de marcaje.
 \end{itemize}
 
 \section{Tecnologías de la Capa de Presentación}
@@ -112,7 +109,7 @@ TypeScript añade tipado estático riguroso a toda la base de código. Por su pa
 \section{Captura Multimedia con WebRTC y Canvas API}
 La captura en tiempo real prescinde de plugins propietarios o dependencias nativas al utilizar el estándar web abierto \texttt{navigator.mediaDevices.getUserMedia}. La transmisión del flujo de vídeo se proyecta en un componente \texttt{<video>} y se rasteriza en un lienzo virtual \texttt{<canvas>} para exportar fotogramas comprimidos en formato JPEG, asegurando fidelidad visual con un peso inferior a 2 MB por captura.
 
-\section{Seguridad y Control de Acceso Basado en Roles (RBAC)}
+\section{Seguridad y Control de Acceso (RBAC)}
 El sistema implementa dos mecanismos complementarios:
 \begin{itemize}
     \item \textbf{Criptografía y Autenticación con Bcrypt y JWT:} Las contraseñas administrativas nunca se almacenan en texto plano; se utiliza la función criptográfica unidireccional Bcrypt con salting dinámico. La sesión administrativa emite tokens JWT cifrados con clave secreta aleatoria de alta entropía.

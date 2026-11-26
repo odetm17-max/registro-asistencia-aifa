@@ -1,6 +1,7 @@
-\documentclass[12pt, oneside,openright]{report} %Letter,
-\usepackage[colorlinks=true, linkcolor=black, citecolor=blue, urlcolor = blue]{hyperref}
-\usepackage[left=2.54cm, right=2.54cm, top=2.54cm, bottom=2.54cm]{geometry}
+\documentclass[12pt,oneside,openright]{report}
+
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[left=2.54cm,right=2.54cm,top=2.54cm,bottom=2.54cm]{geometry}
 \usepackage[spanish]{babel}
 \usepackage[table]{xcolor}
 \usepackage{algpseudocode}
@@ -25,40 +26,41 @@
 \usepackage{tabularx}
 \usepackage{longtable}
 \usepackage{textcomp}
+\usepackage{float}
 \usepackage[utf8]{inputenc}
-\usepackage[backend=biber,style=ieee, sorting=none, style=numeric]{biblatex}
-\bibliography{Referencias}
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\addbibresource{Referencias.bib}
 
-    
 \lstdefinestyle{mystyle}{
   keywordstyle=\color{blue},
   basicstyle=\ttfamily\footnotesize,
-  breakatwhitespace=false,         
-  breaklines=true,                 
-  captionpos=b,                    
-  keepspaces=true,                                 
-  showspaces=false,                
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  columns=fullflexible,
+  keepspaces=true,
+  showspaces=false,
   showstringspaces=false,
-  showtabs=false,                  
-  tabsize=1
-}\lstset{style=mystyle}
-
+  showtabs=false,
+  tabsize=1,
+  linewidth=\linewidth
+}
+\lstset{style=mystyle}
 
 \newtheorem{definition}{Definición}
 \newtheorem{theorem}{Teorema}
 
-\renewcommand{\lstlistingname}{Codigo}
-
-\renewcommand{\algorithmicrequire}{\textbf{Input:}}
-\renewcommand{\algorithmicensure}{\textbf{Output:}}
-\renewcommand{\lstlistlistingname}{Índice de Códigos}
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\algorithmicrequire}{\textbf{Entrada:}}
+\renewcommand{\algorithmicensure}{\textbf{Salida:}}
+\renewcommand{\lstlistlistingname}{Índice de códigos}
 
 \newenvironment{resumen}
   {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Resumen.\end{center}}
   {\vspace*{\stretch{2}}}
 
 \newenvironment{_abstract1}
-  {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Abstract1\end{center}}
+  {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Abstract.\end{center}}
   {\vspace*{\stretch{2}}}
 
 \begin{document}
@@ -66,65 +68,67 @@
 \makeatletter
   \renewcommand{\ALG@name}{Algoritmo}
 \makeatother
-  
+
 \renewcommand{\listtablename}{Índice de tablas}
 \renewcommand{\tablename}{Tabla}
 
 \begin{titlepage}
-\begin{minipage}[l]{3.5cm}
-\includegraphics[width=5cm, height=22.0cm]{imagenes/Imagen_front_UPTex.jpg}
-\end{minipage}
-\vspace*{-3.0cm}
-\begin{minipage}[r]{13.0cm}
-\begin{center}
-\textbf{\LARGE{UNIVERSIDAD POLIT\'{E}CNICA }}\\
-\vspace*{0.5cm}
-\textbf{\LARGE{DE TEXCOCO}} \\
-\vspace*{1.5cm}
-\large{\textbf{SISTEMA WEB DE REGISTRO Y CONTROL DE ASISTENCIA AIFA}} \\
-\vspace*{0.5cm}
-\textbf{\large{PROYECTO INTEGRADOR}} \\
-
-\vspace*{0.5cm}
-
-\vspace*{1.0cm}
-\textbf{P R E S E N T A:} \\
-\vspace*{0.5cm}
-\textbf{AUTOR(ES):} \\
-
-\textbf{}\\
-\vspace*{1.0cm}
-
-\vspace*{0.5cm}
-
-\vspace*{1.5cm}
-TEXCOCO, EDO. MÉX. \hspace{3cm} 2026 \\
-\end{center}
-\end{minipage}
+\centering
+\vspace*{0.8cm}
+\includegraphics[width=8cm]{imagenes/logo_uptex.jpeg}\par
+\vspace{0.8cm}
+{\Large\bfseries UNIVERSIDAD POLITÉCNICA DE TEXCOCO\par}
+\vspace{0.3cm}
+{\large Ingeniería en Sistemas Computacionales\par}
+\vspace{1.0cm}
+{\Large\bfseries SISTEMA WEB DE REGISTRO Y CONTROL DE ASISTENCIA AIFA\par}
+\vspace{1.0cm}
+{\large\bfseries PROYECTO INTEGRADOR\par}
+\vspace{0.8cm}
+{\large\bfseries Presentan:\par}
+\vspace{0.25cm}
+{\large
+BRISSA IRIDIAM ALVA GARCÍA\\
+JESUS JARED HERNANDEZ GONZALEZ\\
+JONATHAN ULISES RODRIGUEZ CABRERA\par}
+\vfill
+{\large Texcoco, Estado de México\\2026\par}
 \end{titlepage}
-\spacing{1.5}   
-\pagenumbering{Roman} \setcounter{page}{2}
+
+\begin{spacing}{1.5}
+\pagenumbering{Roman}
+\setcounter{page}{2}
 
 \newpage
-\input{capitulos/_resumen}\addcontentsline{toc}{chapter}{Resumen}
+\input{capitulos/_resumen}
+\addcontentsline{toc}{chapter}{Resumen}
 \newpage
-\input{capitulos/_resumen2}\addcontentsline{toc}{chapter}{Abstract}
-\newpage 
+\input{capitulos/_resumen2}
+\addcontentsline{toc}{chapter}{Abstract}
+\newpage
 
 \tableofcontents
 \newpage
 \listoffigures
 \newpage
-\listoftables    
+\listoftables
 \newpage
 
-\pagenumbering{arabic} \setcounter{page}{1}
+\pagenumbering{arabic}
+\setcounter{page}{1}
 
 \include{capitulos/capitulo1}
 \include{capitulos/capitulo2}
 \include{capitulos/capitulo3}
 \include{capitulos/capitulo4}
 
-\printbibliography[title = {Referencias}]
+\printbibliography[title={Referencias}]
 
+\appendix
+\renewcommand{\appendixname}{Anexo}
+\include{capitulos/anexo_manual_usuario}
+\include{capitulos/anexo_manual_tecnico}
+\include{capitulos/anexo_diagramas_enlaces}
+
+\end{spacing}
 \end{document}

@@ -1,49 +1,126 @@
 %! TEX root = ../Proeycto.tex
 \chapter{Resultados y Conclusiones}
 
-\section{Evaluación del Producto Mínimo Viable (MVP)}
-La puesta en marcha y validación funcional del \textbf{Sistema Web de Registro de Asistencia AIFA (Versión 2.0)} arrojó resultados altamente satisfactorios durante las pruebas de integración en laboratorio y simulación operativa:
+\section{Estado de Verificación del Producto Mínimo Viable (MVP)}
+La inspección del repositorio encontró scripts manuales de integración, pero no una tarea \texttt{test} en \texttt{package.json} ni salidas o reportes que demuestren que esos scripts se ejecutaron y aprobaron. Los scripts requieren el backend y una base de datos con datos de prueba; por ello, su contenido se considera cobertura prevista, no resultados comprobados. En esta revisión sí se ejecutó \texttt{npm run build}: las compilaciones de los frontends administrativo y de kiosco terminaron correctamente; esto no valida la integración con Express, Prisma ni PostgreSQL.
 
-\subsection{Pruebas de la Secuencia Diaria y Concurrencia}
-Se ejecutaron matrices de prueba unitarias y de integración para validar la regla \texttt{RN-02}:
-\begin{itemize}
-    \item \textbf{Imposibilidad de saltos de secuencia:} Al intentar registrar una \texttt{SALIDA\_A\_COMIDA} sin haber registrado previamente la \texttt{ENTRADA}, la API REST devolvió un código HTTP 400 (\textit{Bad Request}), impidiendo la transacción.
-    \item \textbf{Neutralización de doble clic:} Intentos simultáneos de registro para un mismo empleado en un mismo milisegundo fueron contenidos exitosamente gracias a la restricción única compuesta \texttt{UNIQUE (numero\_empleado, fecha, tipo\_asistencia)} a nivel de base de datos.
-    \item \textbf{Cierre automático:} Al consolidarse el evento \texttt{SALIDA}, la interfaz cambió automáticamente al estado \texttt{Jornada Completada}, bloqueando intentos subsecuentes en la misma jornada.
-\end{itemize}
+\subsection{Validaciones presentes en el código y scripts disponibles}
+La ruta de asistencia contiene una validación de presencia y formato básico de la imagen. El siguiente extracto documenta una condición escrita en el código; no demuestra que se haya ejecutado una prueba exitosa ni que los datos se persistan correctamente.
 
-\subsection{Validación del Algoritmo de Puntualidad y Turnos}
-Se evaluaron empleados adscritos a turnos con tolerancia de 10 y 15 minutos:
-\begin{itemize}
-    \item Marcajes efectuados dentro del margen de tolerancia asignaron correctamente el estatus \texttt{A\_TIEMPO}.
-    \item Marcajes registrados un minuto posterior a la tolerancia fueron dictaminados de manera inmediata como \texttt{RETARDO}, reflejándose automáticamente en el dashboard del Administrador.
-\end{itemize}
+\begin{lstlisting}[caption={Validación de fotografía en server/index.ts.},label={lst:validacion-fotografia},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'\i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1]
+if (!fotoBase64 || typeof fotoBase64 !== 'string' || fotoBase64.trim().length < 100) {
+  return res.status(400).json({ mensaje: 'No se puede registrar la asistencia sin fotografía.' })
+}
 
-\subsection{Fidelidad Multimedia y Transaccionalidad Atómica}
-La captura de imágenes mediante la API WebRTC/MediaDevices demostró un comportamiento ágil y confiable:
-\begin{itemize}
-    \item El botón de guardado permaneció deshabilitado hasta obtener una captura fotográfica nítida y confirmada por el usuario.
-    \item En pruebas de estrés simulando caídas de disco durante la subida, la transacción atómica con Prisma ORM ejecutó el \texttt{ROLLBACK} completo, evitando inconsistencias o registros huérfanos sin fotografía asociada.
-\end{itemize}
+// Validación básica de data URL
+if (!fotoBase64.startsWith('data:image/')) {
+  return res.status(400).json({ mensaje: 'Formato de fotografía no válido.' })
+}
+\end{lstlisting}
 
-\subsection{Carga Masiva y Reportería en Excel Multi-Hoja}
-\begin{itemize}
-    \item El procesador de nóminas en Excel leyó archivos de empleados identificando automáticamente nuevas sedes y áreas e insertándolas en los catálogos maestros sin abortar el lote.
-    \item El módulo de exportación generó archivos estructurados con hojas de cálculo independientes por cada día calendario del mes consultado, registrando los fines de semana y días inhábiles con la leyenda oficial \say{Sin registros encontrados}.
-\end{itemize}
+El objeto \texttt{scripts} de \texttt{package.json} no define un script automatizado \texttt{test}. Sí contiene comandos de desarrollo, compilación y ejecución:
+
+\begin{lstlisting}[caption={Scripts declarados en package.json; no se define el comando test.},label={lst:package-scripts},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+"scripts": {
+  "dev": "concurrently \"npm:server\" \"npm:dev:admin\" --names \"backend,admin\" --kill-others",
+  "dev:all": "concurrently \"npm:server\" \"npm:dev:admin\" \"npm:dev:kiosk\" --names \"backend,admin,kiosk\" --kill-others",
+  "dev:frontend": "vite --config vite.admin.config.mjs",
+  "dev:admin": "vite --config vite.admin.config.mjs",
+  "dev:kiosk": "vite --config vite.kiosk.config.mjs",
+  "dev:server": "tsx server/index.ts",
+  "build": "npm run build:admin && npm run build:kiosk",
+  "build:admin": "tsc -b && vite build --config vite.admin.config.mjs",
+  "build:kiosk": "tsc -b && vite build --config vite.kiosk.config.mjs",
+  "preview": "vite preview --config vite.admin.config.mjs",
+  "preview:admin": "vite preview --config vite.admin.config.mjs",
+  "preview:kiosk": "vite preview --config vite.kiosk.config.mjs",
+  "serve:admin": "node serve.cjs dist-admin 4173",
+  "serve:kiosk": "node serve.cjs dist-kiosk 4174",
+  "server": "tsx server/index.ts",
+  "seed": "tsx prisma/seed.ts",
+  "prisma:generate": "prisma generate",
+  "prisma:migrate": "prisma migrate dev",
+  "typecheck": "tsc -b --noEmit"
+}
+\end{lstlisting}
+
+\subsection{Secuencia Diaria y Concurrencia}
+\texttt{scripts/test\_asistencias.ts} y \texttt{scripts/test\_integracion.ts} contienen solicitudes secuenciales para revisar el orden de los eventos, el rechazo de un evento fuera de secuencia, el cierre de jornada y algunos rechazos por empleado inactivo o fotografía ausente. Usan una cadena de imagen simulada y requieren servicios activos; no se encontró evidencia de ejecución que permita presentar esas respuestas como resultados observados.
+
+No se encontró una prueba de concurrencia para dos marcajes simultáneos de asistencia. \texttt{scripts/test\_solicitudes.ts} sí define solicitudes concurrentes, pero corresponde al flujo de activación de empleados, no al de asistencia. Además, la ruta de asistencia y la restricción del esquema Prisma usan nombres distintos, por lo que la protección de concurrencia debe verificarse después de conciliar ambos contratos.
+
+\begin{lstlisting}[caption={Secuencia determinista declarada en server/index.ts.},label={lst:secuencia-express},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+const SECUENCIA = ['ENTRADA', 'SALIDA_A_COMIDA', 'REGRESO_DE_COMIDA', 'SALIDA'] as const
+type TipoAsistencia = (typeof SECUENCIA)[number]
+
+function determinarSiguienteEvento(eventosHoy: string[]): TipoAsistencia | 'JORNADA_COMPLETADA' {
+  if (eventosHoy.length === 0) return 'ENTRADA'
+  if (eventosHoy.length === 1) return 'SALIDA_A_COMIDA'
+  if (eventosHoy.length === 2) return 'REGRESO_DE_COMIDA'
+  if (eventosHoy.length === 3) return 'SALIDA'
+  return 'JORNADA_COMPLETADA'
+}
+\end{lstlisting}
+Este fragmento acredita la regla codificada, no su ejecución ni la protección efectiva ante solicitudes concurrentes.
+
+\subsection{Puntualidad y Hora Oficial}
+\texttt{scripts/test\_fecha\_hora.ts} define casos para conversiones de fecha y hora en \texttt{America/Mexico\_City} y comprobaciones mediante API y base de datos; no se encontraron resultados de ejecución. El script no prueba los límites de tolerancia ni las salidas \texttt{A\_TIEMPO}/\texttt{RETARDO}. En el código revisado, el cálculo de puntualidad está en el frontend y usa horarios fijos; la ruta Express no calcula ni persiste el estatus según \texttt{CatTurno}. Por tanto, no se documentan resultados de puntualidad por turno como comprobados.
+
+\subsection{Reconocimiento Facial, Fotografía y Transacción}
+El código de \texttt{KioskPage} y \texttt{WebcamCapture} implementa el flujo previsto: activa la cámara, envía la imagen al servicio FastAPI + DeepFace sin pedir al empleado contraseña ni número, y al reconocerlo muestra su información y el estado de los cuatro eventos diarios. Esta es una observación del código, no una prueba de ejecución integral. Los scripts encontrados envían imágenes de prueba o simuladas; no acreditan el reconocimiento con cámara real ni la validación de rollback cuando falla el guardado de la fotografía. Aunque Express contiene una llamada a \texttt{\$transaction}, los campos usados no corresponden a los modelos Prisma declarados; la atomicidad efectiva queda pendiente de conciliación y prueba.
+
+\begin{lstlisting}[caption={Escrituras de asistencia y fotografía dentro de la transacción de Express.},label={lst:transaccion-express},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+const resultado = await prisma.$transaction(async (tx) => {
+  const asistencia = await tx.asistencia.create({
+    data: {
+      empleadoId: empleado.id,
+      tipo: tipo as any,
+      fecha: hoy,
+      hora: horaLocalMexico(now),
+      timestamp: now,
+    },
+  })
+
+  const fotografia = await tx.fotografia.create({
+    data: {
+      asistenciaId: asistencia.id,
+      data: fotoBase64,
+      mimeType: 'image/jpeg',
+    },
+  })
+
+  return { asistencia, fotografia }
+})
+\end{lstlisting}
+En el código de Express, la asistencia utiliza \texttt{empleadoId} y \texttt{tipo}; la fotografía usa \texttt{data} y \texttt{mimeType}. En contraste, Prisma declara \texttt{numeroEmpleado} y \texttt{tipoAsistencia} para la asistencia, y \texttt{rutaReferencia} para la fotografía. La transacción está expresada en el backend, pero su compatibilidad con el cliente generado y su rollback no se han verificado.
+
+\subsection{Carga Masiva y Reportes Excel}
+\texttt{scripts/test\_importacion.ts} define casos de importación, actualización de empleados y deshacer un lote, pero no se encontraron salidas que acrediten su ejecución. No comprueba la creación de registros en catálogos normalizados. \texttt{scripts/test\_fecha\_hora.ts} comprueba en su código un archivo Excel de una fecha; no verifica un libro de varias hojas para un rango o mes completo. La ruta Express contiene la generación de hojas por día, pero no se presenta como comportamiento probado.
+
+\begin{figure}[H]
+\centering
+\fbox{\parbox[c][4cm][c]{0.9\textwidth}{\centering
+\textbf{ESPACIO RESERVADO PARA EVIDENCIA REAL}\\[0.5em]
+Pendiente: insertar capturas únicamente después de ejecutar y verificar las pruebas del sistema.\\[0.5em]
+Secuencia y concurrencia \quad Puntualidad \quad Fotografía/transacción \quad Importación/reportes
+}}
+\caption{Área pendiente para capturas de pruebas reales; no representa resultados ejecutados.}
+\label{fig:evidencias-pruebas-pendientes}
+\end{figure}
 
 \section{Conclusiones del Proyecto Integrador}
-El desarrollo del Sistema Web de Registro de Asistencia AIFA representa una solución integral de ingeniería que cumple cabalmente con los estándares de diseño, arquitectura y seguridad exigidos para proyectos de noveno cuatrimestre:
+El código revisado contiene el flujo de kiosco con identificación facial directa y componentes de gestión y reportes. La compilación de ambos frontends se verificó correctamente. No obstante, la revisión encontró discrepancias entre \texttt{server/index.ts} y \texttt{prisma/schema.prisma}, y no encontró resultados de ejecución para los scripts de integración; por ello, no se afirma que la operación integral con PostgreSQL haya sido aceptada.
 \begin{enumerate}
-    \item \textbf{Normalización y Calidad de Datos:} La migración a un modelo normalizado en Tercera Forma Normal (3FN) con 8 entidades elimina inconsistencias, facilita la auditoría y optimiza los tiempos de respuesta.
-    \item \textbf{Seguridad y Fiabilidad:} La combinación de una secuencia inmutable gobernada por el servidor, la evaluación de retardos y la fotoverificación en tiempo real neutraliza de raíz la suplantación de identidad y el desfase de horarios.
-    \item \textbf{Eficiencia Administrativa:} La integración de dashboards con métricas en vivo y la exportación automatizada multi-hoja reduce significativamente las horas de captura manual requeridas por el área de Recursos Humanos.
+    \item \textbf{Modelo de Datos:} \texttt{schema.prisma} y su migración declaran diez modelos, incluido \texttt{BiometriaEmpleado}; es necesario conciliarlos con los campos y modelos que consulta Express antes de validar la persistencia.
+    \item \textbf{Flujo del Kiosco:} El frontend implementa identificación facial sin captura manual del número ni contraseña, y presenta la ficha del empleado y sus eventos diarios. La verificación en ejecución del servicio facial y del registro de asistencia está pendiente.
+    \item \textbf{Pruebas Funcionales:} Los scripts existentes describen comprobaciones de secuencia, fecha/hora e importación; sus resultados no están registrados. La concurrencia de asistencias, tolerancias por turno, rollback y exportación multi-hoja requieren pruebas reproducibles.
 \end{enumerate}
 
 \section{Líneas de Trabajo Futuro}
 Para etapas evolutivas posteriores del sistema se proponen las siguientes directrices:
 \begin{itemize}
-    \item Integración de modelos biométricos embebidos basados en redes neuronales convolucionales para reconocimiento facial pasivo directo en el navegador.
+    \item Conciliar los modelos Prisma, la migración SQL y los accesos de Express; después ejecutar las pruebas de integración sobre una base de datos aislada y conservar sus resultados.
+    \item Fortalecer el reconocimiento facial existente mediante la evaluación de técnicas de detección de vida y pruebas ante distintas condiciones de iluminación.
     \item Módulo de justificaciones y permisos laborales con firma electrónica avanzada.
     \item Implementación de notificaciones automáticas a supervisores vía mensajería instantánea o correo electrónico ante ausencias consecutivas o acumulación de retardos.
 \end{itemize}
