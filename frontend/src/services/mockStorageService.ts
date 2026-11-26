@@ -458,8 +458,10 @@ export async function saveEmployee(employee: Employee): Promise<Employee> {
     resultEmp = employees[index];
     writeEmployees(employees);
 
-    // Enviar actualización al backend
-    void apiUpdateEmployee(employee.employeeNumber, employee).catch(() => undefined);
+    // Completar la sincronización antes de registrar una referencia biométrica.
+    await apiUpdateEmployee(employee.employeeNumber, employee).catch((error: unknown) => {
+      console.error('No se pudo sincronizar la actualización del empleado:', error);
+    });
   } else {
     const created: Employee = {
       ...employee,
@@ -470,8 +472,10 @@ export async function saveEmployee(employee: Employee): Promise<Employee> {
     resultEmp = created;
     writeEmployees(employees);
 
-    // Enviar creación al backend
-    void apiCreateEmployee(created).catch(() => undefined);
+    // Completar la sincronización antes de registrar una referencia biométrica.
+    await apiCreateEmployee(created).catch((error: unknown) => {
+      console.error('No se pudo sincronizar el alta del empleado:', error);
+    });
   }
 
   return resultEmp;

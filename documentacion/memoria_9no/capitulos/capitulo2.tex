@@ -1,6 +1,53 @@
 %! TEX root = ../Proeycto.tex
 \chapter{Marco Teórico y Tecnológico}
 
+\section{Antecedentes}
+Carhuapoma Romero (2023), en su trabajo titulado \textit{Implementación de un sistema web para mejorar el proceso de control de asistencia del personal de la empresa Secure Digital Technologies SAC}, desarrolló una investigación para mejorar el control de asistencia mediante una aplicación web. La población y muestra fueron de 32 colaboradores; se aplicaron encuestas y se obtuvo un alfa de Cronbach de 0.906. La prueba chi-cuadrado reportó una significancia de 0.000. El autor concluyó que la implementación de un sistema web favorece la administración de la información y el seguimiento de las actividades laborales. Este trabajo es relevante porque aborda la digitalización y centralización del control de asistencia \cite{carhuapoma2023}.
+
+Bohórquez Tinizaray (2024) desarrolló \textit{Sistema web para el registro y control de asistencia} en la Pontificia Universidad Católica del Ecuador, con el objetivo de automatizar la asistencia de empleados administrativos. Mediante una metodología de prototipado, desarrolló módulos para administrar usuarios, roles, horarios, cargos, empleados, asistencias y justificaciones, así como registrar entradas y salidas y generar reportes. La solución utilizó PHP, MySQL, XAMPP y una arquitectura Modelo-Vista-Controlador. Este antecedente aporta referencias sobre la organización de módulos administrativos y la gestión de registros y reportes \cite{bohorquez2024}.
+
+Saldaña Ochavano (2024), en la tesis \textit{Desarrollo de un sistema web de control de asistencia de personal con tecnología contactless código QR para empresas del sector PYMES}, propuso utilizar códigos QR para registrar entradas y salidas sin contacto físico. La propuesta busca reducir las dificultades de los métodos tradicionales y facilitar la consulta en línea de información de asistencia y absentismo. Este trabajo permite comparar diferentes mecanismos de identificación con el flujo de AIFA, que incorpora reconocimiento facial, evidencia fotográfica y validación secuencial de los movimientos de asistencia \cite{saldana2024}.
+
+Mohd Kamil, Zaini, Mazalan y Ahamad (2023), en el artículo \textit{Online attendance system based on facial recognition with face mask detection}, presentaron un sistema web de asistencia con reconocimiento facial y detección de cubrebocas. La solución utiliza una cámara para capturar imágenes y enviarlas a un servidor; para su desarrollo se reportan Python, OpenCV, un modelo basado en Máquinas de Soporte Vectorial (SVM), PHP y MySQL. Los autores reportaron una precisión aproximada de 81.8\,\% en reconocimiento facial y 80\,\% en detección de cubrebocas, y señalaron que la cantidad de imágenes disponibles influye en la precisión. Este trabajo es una referencia directa para el uso de cámaras y reconocimiento facial en el registro de asistencia. A diferencia de esa propuesta, AIFA integra el reconocimiento en el módulo Kiosko junto con el control secuencial de los cuatro movimientos de asistencia, sin incluir detección de cubrebocas \cite{mohdkamil2023}.
+
+\section{Estado del Arte}
+Se comparan trabajos relacionados con sistemas web para el registro y control de asistencia, considerando sus objetivos, tecnologías, resultados y aportaciones al proyecto.
+
+{\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|p{0.6cm}|p{2.3cm}|p{2.7cm}|p{2.6cm}|p{2.8cm}|p{4.0cm}|}
+\caption{Comparación de trabajos relacionados con el control de asistencia.}
+\label{tab:estado-arte}\\
+\hline
+\textbf{Ref.} & \textbf{Autor(es) / Año} & \textbf{Objetivo} & \textbf{Tecnologías} & \textbf{Resultados} & \textbf{Relación con AIFA} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Ref.} & \textbf{Autor(es) / Año} & \textbf{Objetivo} & \textbf{Tecnologías} & \textbf{Resultados} & \textbf{Relación con AIFA} \\
+\hline
+\endhead
+\hline
+\multicolumn{6}{r}{Continúa en la siguiente página.}\\
+\endfoot
+\hline
+\endlastfoot
+\cite{carhuapoma2023} & Carhuapoma Romero (2023) & Mejorar el control de asistencia del personal de Secure Digital Technologies SAC mediante un sistema web. & No se especifican tecnologías concretas en la información consultada. & Se reportó una relación estadísticamente significativa entre el sistema web y la mejora del control de asistencia (significancia de 0.000). & Muestra la utilidad de digitalizar el control de asistencia y centralizar la información. \\
+\hline
+\cite{bohorquez2024} & Bohórquez Tinizaray (2024) & Desarrollar un sistema web para el registro y control de asistencia de empleados administrativos. & PHP, MySQL, XAMPP y arquitectura Modelo-Vista-Controlador (MVC). & Aplicación funcional con módulos de usuarios, roles, horarios, empleados, asistencias, justificaciones, entradas, salidas y reportes. & Aporta referencias sobre la organización de módulos administrativos y la gestión centralizada de registros y reportes. \\
+\hline
+\cite{saldana2024} & Saldaña Ochavano (2024) & Desarrollar un sistema web de asistencia para PYMES mediante códigos QR sin contacto. & Códigos QR y sistema web; no se especifica un stack completo. & Propone registrar entradas y salidas sin contacto y consultar en línea información de asistencia y absentismo. & Permite comparar mecanismos de identificación; AIFA integra reconocimiento facial, evidencia fotográfica y validación secuencial. \\
+\hline
+\cite{mohdkamil2023} & Mohd Kamil et al. (2023) & Desarrollar un sistema web de asistencia basado en reconocimiento facial y detección de cubrebocas. & Python, OpenCV, SVM, PHP, MySQL, HTML, JavaScript y CSS. & Precisión reportada de 81.8\,\% en reconocimiento facial y 80\,\% en detección de cubrebocas. & Comparte el uso de reconocimiento facial para asistencia; AIFA lo integra en Kiosko y lo combina con el control secuencial, sin detección de cubrebocas. \\
+\end{longtable}
+}
+
+\subsection{Análisis del Estado del Arte}
+A partir de los trabajos revisados, se identifica que los sistemas web pueden mejorar el registro y control de asistencia al centralizar información, facilitar la administración y agilizar la consulta de datos. Las propuestas analizadas presentan enfoques distintos: Carhuapoma Romero (2023) estudia la mejora del proceso mediante un sistema web; Bohórquez Tinizaray (2024) desarrolla módulos administrativos para gestionar empleados, horarios, asistencias y reportes; Saldaña Ochavano (2024) incorpora códigos QR como mecanismo sin contacto; y Mohd Kamil et al. (2023) integran cámaras, reconocimiento facial y detección de cubrebocas.
+
+Aunque los trabajos comparten el propósito de optimizar el control de asistencia, difieren en sus mecanismos de identificación y funcionalidades. En conjunto, ofrecen referencias para diseñar herramientas que faciliten la administración, el almacenamiento y la consulta de información laboral.
+
+El proyecto \textit{Desarrollo de un sistema web para el control de asistencia del personal de AIFA} integra el reconocimiento facial en el módulo Kiosko y registra los movimientos de entrada, salida a comida, regreso de comida y salida, solicitando una fotografía como evidencia y validando el orden correspondiente. A diferencia de Mohd Kamil et al. (2023), el sistema AIFA no contempla detección de cubrebocas; combina el reconocimiento facial con el control secuencial y la gestión de personal, solicitudes de activación y consulta de asistencias. De esta manera, retoma enfoques de los trabajos revisados y los adapta a las necesidades de control de asistencia de la empresa Carga Aérea Consolidada, S. A. de C. V.
+
 \section{Patrón Arquitectónico del Sistema}
 El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado, empleando una Interfaz de Programación de Aplicaciones (API REST) como canal exclusivo de comunicación entre capas. Este diseño modular garantiza una separación rigurosa de responsabilidades:
 \begin{itemize}

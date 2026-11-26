@@ -5,12 +5,13 @@ import {
   getDailyLogs,
   getEmployees,
   getNextEventType,
-  syncActiveEmployeesFromBackend,
+  syncEmployeesFromBackend,
   syncDailyLogsFromBackend,
 } from '../../services/mockStorageService';
 import type { Employee, EventType } from '../../types';
 import { useServerClock } from '../../hooks/useServerClock';
 import { createRecordId } from '../../utils/recordId';
+import { apiReconocerRostro } from '../../services/apiClient';
 import { BrandLogo } from '../BrandLogo';
 import { WebcamCapture } from './WebcamCapture';
 import { ShiftCompletedView } from './ShiftCompletedView';
@@ -22,13 +23,14 @@ export function KioskPage() {
   const [capturedEmployee, setCapturedEmployee] = useState<Employee | null>(null);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [captureMissed, setCaptureMissed] = useState(false);
+  const [captureMessage, setCaptureMessage] = useState<string | null>(null);
   const [logsVersion, setLogsVersion] = useState(0);
 
-  // Sincronizar empleados activos del servidor al montar el kiosco
+  // Sincronizar todo el padrón para validar el estado actual al reconocer un rostro.
   useEffect(() => {
-    void syncActiveEmployeesFromBackend().then((active) => {
-      if (active && active.length > 0) {
-        setEmployees(getEmployees());
+    void syncEmployeesFromBackend().then((allEmployees) => {
+      if (allEmployees.length > 0) {
+        setEmployees(allEmployees);
       }
     });
   }, []);
@@ -58,16 +60,53 @@ export function KioskPage() {
     [capturedEmployee, captureMissed, clock.dateStr, logsVersion],
   );
 
-  const handleCapture = (employee: Employee | null, photoUrl: string) => {
-    setCapturedEmployee(employee);
-    setCapturedPhoto(photoUrl);
-    setCaptureMissed(!employee || employee.status === 'INACTIVO');
+  const handleCapture = async (photoUrl: string) => {
+    setCaptureMessage(null);
+
+    try {
+      const recognition = await apiReconocerRostro(photoUrl);
+      if (!recognition.matched) {
+        setCapturedPhoto(photoUrl);
+        setCapturedEmployee(null);
+        setCaptureMissed(true);
+        setCaptureMessage('No se reconoció el rostro. Verifique que el empleado tenga una foto registrada e intente nuevamente.');
+        return;
+      }
+
+      if (!recognition.numero_empleado || !recognition.nombre) {
+        throw new Error('El servicio facial encontró una coincidencia, pero no devolvió los datos del empleado.');
+      }
+
+      const employee = employees.find(
+        (candidate) => candidate.employeeNumber === recognition.numero_empleado,
+      );
+      if (!employee) {
+        setCapturedPhoto(photoUrl);
+        setCapturedEmployee(null);
+        setCaptureMissed(true);
+        setCaptureMessage('El rostro coincide con una foto registrada, pero el empleado no figura en el directorio de Express.');
+        return;
+      }
+      setCapturedPhoto(photoUrl);
+      setCapturedEmployee(employee);
+      setCaptureMissed(false);
+    } catch (error) {
+      setCapturedPhoto(photoUrl);
+      setCapturedEmployee(null);
+      setCaptureMissed(true);
+      setCaptureMessage(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo completar el reconocimiento facial. Intente nuevamente.',
+      );
+    }
   };
 
   const handleRetake = () => {
     setCapturedEmployee(null);
     setCapturedPhoto(null);
     setCaptureMissed(false);
+    setCaptureMessage(null);
   };
 
   const handleSave = async (photoUrl: string, eventType: EventType) => {
@@ -96,6 +135,7 @@ export function KioskPage() {
     setLogsVersion((v) => v + 1);
     setCapturedPhoto(null);
     setCaptureMissed(false);
+    setCaptureMessage(null);
     if (!remaining) setStage('completed');
   };
 
@@ -104,6 +144,7 @@ export function KioskPage() {
     setCapturedEmployee(null);
     setCapturedPhoto(null);
     setCaptureMissed(false);
+    setCaptureMessage(null);
     setLogsVersion((v) => v + 1);
   };
 
@@ -124,11 +165,11 @@ export function KioskPage() {
       <main className="kiosk-main">
         {stage === 'camera' && (
           <WebcamCapture
-            employees={employees}
             clock={clock}
             capturedEmployee={capturedEmployee}
             capturedPhoto={capturedPhoto}
             captureMissed={captureMissed}
+            captureMessage={captureMessage}
             dailyLogs={dailyLogs}
             nextEvent={nextEvent}
             onCapture={handleCapture}

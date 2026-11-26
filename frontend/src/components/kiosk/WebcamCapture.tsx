@@ -4,7 +4,7 @@ import {
   Camera,
   CheckCircle2,
   Clock,
-  Focus,
+  LoaderCircle,
   RotateCcw,
   Save,
   Video,
@@ -15,23 +15,20 @@ import {
   EVENT_SEQUENCE,
   evaluatePunctuality,
 } from '../../services/mockStorageService';
-import { generateDemoPhoto } from '../../utils/exportUtils';
 import type { ServerClock } from '../../hooks/useServerClock';
 
 interface WebcamCaptureProps {
-  employees: Employee[];
   clock: ServerClock;
   capturedEmployee: Employee | null;
   capturedPhoto: string | null;
   captureMissed: boolean;
+  captureMessage: string | null;
   dailyLogs: AttendanceRecord[];
   nextEvent: EventType | null;
-  onCapture: (employee: Employee | null, photoUrl: string) => void;
+  onCapture: (photoUrl: string) => Promise<void>;
   onRetake: () => void;
   onSave: (photoUrl: string, eventType: EventType) => void;
 }
-
-const NOT_FOUND = '__not_found__';
 
 function punctualityLabel(status: string, lateMinutes: number): string {
   if (status === 'RETARDO') return `Retardo (+${lateMinutes} min)`;
@@ -40,11 +37,11 @@ function punctualityLabel(status: string, lateMinutes: number): string {
 }
 
 export function WebcamCapture({
-  employees,
   clock,
   capturedEmployee,
   capturedPhoto,
   captureMissed,
+  captureMessage,
   dailyLogs,
   nextEvent,
   onCapture,
@@ -56,9 +53,7 @@ export function WebcamCapture({
   const streamRef = useRef<MediaStream | null>(null);
 
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [simulationId, setSimulationId] = useState(
-    () => employees.find((employee) => employee.status === 'ACTIVO')?.employeeNumber ?? NOT_FOUND,
-  );
+  const [recognizing, setRecognizing] = useState(false);
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -88,7 +83,7 @@ export function WebcamCapture({
         }
       } catch {
         setCameraError(
-          'No se detectó cámara disponible. Active los permisos o use la captura simulada.',
+          'No se detectó una cámara disponible. Active los permisos para continuar.',
         );
       }
     };
@@ -101,29 +96,21 @@ export function WebcamCapture({
     };
   }, [capturedPhoto, cameraError, stopStream]);
 
-  const selectedEmployee =
-    simulationId === NOT_FOUND
-      ? null
-      : employees.find((employee) => employee.employeeNumber === simulationId) ?? null;
-
-  const commitCapture = (photoUrl: string) => {
+  const commitCapture = async (photoUrl: string) => {
     stopStream();
-    onCapture(selectedEmployee, photoUrl);
+    setRecognizing(true);
+    try {
+      await onCapture(photoUrl);
+    } finally {
+      setRecognizing(false);
+    }
   };
 
-  const takeSimulatedPhoto = () => {
-    const label = selectedEmployee?.fullName ?? 'No encontrado';
-    const subtitle = selectedEmployee
-      ? `Empleado ${selectedEmployee.employeeNumber} · ${clock.time12}`
-      : 'Identidad no reconocida · captura de prueba';
-    commitCapture(generateDemoPhoto(label, subtitle));
-  };
-
-  const takePhoto = () => {
+  const takePhoto = async () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas || !video.videoWidth) {
-      takeSimulatedPhoto();
+      setCameraError('La cámara aún no está lista. Active los permisos o reintente.');
       return;
     }
 
@@ -152,7 +139,7 @@ export function WebcamCapture({
       targetHeight,
     );
     ctx.restore();
-    commitCapture(canvas.toDataURL('image/jpeg', 0.85));
+    await commitCapture(canvas.toDataURL('image/jpeg', 0.85));
   };
 
   const completedEvents = new Set(dailyLogs.map((log) => log.eventType));
@@ -184,13 +171,13 @@ export function WebcamCapture({
                   </p>
                   <h3 className="inactive-name">
                     {captureMissed
-                      ? 'No se encontró un empleado registrado'
+                      ? 'No se encontró una identidad válida para registrar asistencia.'
                       : capturedEmployee?.fullName}
                   </h3>
                   <div className="alert-banner">
                     <AlertTriangle size={18} className="shrink-0" />
                     {captureMissed
-                      ? 'La fotografía de prueba no corresponde a un empleado registrado. Ajuste el selector de simulación e intente de nuevo.'
+                      ? captureMessage || 'No se encontró un empleado registrado. Intente capturar la foto nuevamente.'
                       : 'El empleado se encuentra INACTIVO y no puede registrar asistencia.'}
                   </div>
                   <button
@@ -234,7 +221,9 @@ export function WebcamCapture({
           <p className="capture-next">
             <Camera size={20} />
             {capturedPhoto
-              ? `Siguiente evento: ${nextEvent ?? 'Jornada completada'}`
+              ? captureMissed
+                ? 'Identidad no reconocida'
+                : `Siguiente evento: ${nextEvent ?? 'Jornada completada'}`
               : 'Registro fotográfico'}
           </p>
           {capturedPhoto && (
@@ -297,32 +286,15 @@ export function WebcamCapture({
                       <Video size={16} />
                       Reintentar cámara
                     </button>
-                    <button
-                      type="button"
-                      onClick={takeSimulatedPhoto}
-                      className="btn btn-primary btn-md"
-                    >
-                      Generar captura simulada
-                    </button>
                   </div>
                 </div>
               )}
-              <label className="absolute bottom-3 right-3 max-w-[72%] rounded-lg border border-white/20 bg-black/55 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
-                <span className="sr-only">Simulación de identidad</span>
-                <select
-                  value={simulationId}
-                  onChange={(event) => setSimulationId(event.target.value)}
-                  className="w-full bg-transparent text-[11px] font-semibold normal-case tracking-normal text-white outline-none"
-                >
-                  <option value={NOT_FOUND}>No encontrado</option>
-                  {employees.map((employee) => (
-                    <option key={employee.id} value={employee.employeeNumber}>
-                      {employee.fullName} · {employee.employeeNumber}
-                      {employee.status === 'INACTIVO' ? ' (inactivo)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {recognizing && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/65 text-center text-sm font-bold text-white">
+                  <LoaderCircle size={30} className="animate-spin" />
+                  Analizando rostro y buscando coincidencia...
+                </div>
+              )}
             </>
           )}
           <span className="webcam-stamp">
@@ -358,20 +330,11 @@ export function WebcamCapture({
               <button
                 type="button"
                 onClick={takePhoto}
+                disabled={recognizing || Boolean(cameraError)}
                 className="btn btn-primary btn-lg photo-btn"
               >
-                <Video size={20} />
-                Capturar fotografía
-              </button>
-            </div>
-            <div className="mt-3 flex justify-center">
-              <button
-                type="button"
-                onClick={takeSimulatedPhoto}
-                className="btn btn-ghost btn-sm"
-              >
-                <Focus size={14} />
-                Generar captura simulada
+                {recognizing ? <LoaderCircle size={20} className="animate-spin" /> : <Video size={20} />}
+                {recognizing ? 'Reconociendo rostro...' : 'Capturar fotografía'}
               </button>
             </div>
             <p className="capture-note warn">

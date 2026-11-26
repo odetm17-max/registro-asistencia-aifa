@@ -11,6 +11,7 @@ import {
   syncEmployeesFromBackend,
   toggleEmployeeStatus,
 } from '../../services/mockStorageService';
+import { apiRegistrarFotoBiometrica } from '../../services/apiClient';
 import { EmployeeCrudTable } from './EmployeeCrudTable';
 import { EmployeeFormModal, type EmployeeDraft } from './EmployeeFormModal';
 import { ExcelImportModal } from './ExcelImportModal';
@@ -69,7 +70,10 @@ export function EmployeeDirectory() {
       .sort((a, b) => a.fullName.localeCompare(b.fullName));
   }, [employees, searchQuery, sedeFilter, areaFilter, statusFilter]);
 
-  const handleSave = async (draft: EmployeeDraft) => {
+  const handleSave = async (
+    draft: EmployeeDraft,
+    photo?: string | File,
+  ): Promise<string | null> => {
     const mode = formState.mode;
     const original = employees.find((e) => e.employeeNumber === draft.employeeNumber);
     await saveEmployee({
@@ -78,13 +82,34 @@ export function EmployeeDirectory() {
       ...draft,
     });
     refresh();
+
+    if (photo) {
+      try {
+        await apiRegistrarFotoBiometrica({
+          nombre: draft.fullName,
+          numeroEmpleado: draft.employeeNumber,
+          area: draft.area,
+          sede: draft.sede,
+          estado: draft.status,
+          fotoBase64: photo,
+        });
+      } catch (error) {
+        return `Empleado guardado correctamente en Express, pero no se pudo registrar la foto facial: ${
+          error instanceof Error ? error.message : 'Error desconocido del servicio facial.'
+        }`;
+      }
+    }
+
     setFormState({ open: false, mode: 'create', draft: null });
     notify(
       true,
-      mode === 'edit' || original
-        ? `Empleado ${draft.employeeNumber} actualizado correctamente.`
-        : `Empleado ${draft.fullName} registrado con el número ${draft.employeeNumber}.`,
+      `${mode === 'edit' || original
+        ? `Empleado ${draft.employeeNumber} actualizado correctamente`
+        : `Empleado ${draft.fullName} registrado con el número ${draft.employeeNumber}`}${
+        photo ? ' y fotografía facial registrada.' : '.'
+      }`,
     );
+    return null;
   };
 
   const handleToggleStatus = async (employeeNumber: string) => {
