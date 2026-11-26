@@ -1,89 +1,141 @@
 # Servicio de reconocimiento facial AIFA
 
+FastAPI independiente para detección/reconocimiento facial y administración de
+referencias biométricas. No registra asistencia: solo identifica al empleado y
+devuelve `puede_registrar_asistencia` como información para el backend principal,
+que conserva la responsabilidad de los 4 eventos (RN-02).
+
 ## Ejecutar y abrir Swagger
 
-Desde este directorio, activa el entorno virtual e inicia FastAPI:
+Desde `servicio-reconocimiento-facial`:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
-python -m uvicorn app:app --reload
+# 1) El entorno virtual debe incluir psycopg (ya declarado en requirements.txt).
+#    Si no está instalado, instalar SOLO esa dependencia declarada:
+.\.venv\Scripts\python.exe -m pip install "psycopg[binary]>=3.2,<4"
+
+# 2) Iniciar el servicio
+.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Abre <http://127.0.0.1:8000/docs> para probar la API.
+También puede usarse el Python global si ya tiene `psycopg`, `fastapi` y
+`deepface`:
 
-El servicio permite por defecto peticiones desde el administrador y Kiosko
-locales (`localhost`/`127.0.0.1`, HTTP y HTTPS, puertos 5173/5174 y 4173/4174).
-Para otros orígenes, configura `AIFA_FACIAL_CORS_ORIGINS` en el entorno del
-proceso FastAPI con una lista de orígenes exactos separados por comas. El
-frontend usa `VITE_FACE_API_URL`; en desarrollo local usa
-`http://localhost:8000` por defecto.
+```powershell
+python -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
 
-## Usar desde varios dispositivos en una nube privada
+Swagger: <http://127.0.0.1:8000/docs> (OpenAPI:
+<http://127.0.0.1:8000/openapi.json>).
 
-Todos los clientes deben apuntar a **una misma instancia** de FastAPI. No uses
-`localhost` en el frontend desplegado: en el navegador de cada dispositivo,
-`localhost` apunta a ese mismo dispositivo, no al servidor compartido.
+Variables de configuración: copiar `.env.example` como `.env` o exportarlas en
+el proceso. `DATABASE_URL` debe apuntar al PostgreSQL con el esquema aplicado.
+`AIFA_FACIAL_DATA_DIR` define la carpeta de fotos (por defecto
+`../data/biometria`). `DEEPFACE_HOME` define la caché de pesos de DeepFace;
+configúrala antes de iniciar para que la descarga quede dentro del módulo.
 
-1. Despliega FastAPI en una dirección privada alcanzable por la VPN, con HTTPS,
-   y arráncalo en el contenedor/host con `uvicorn app:app --host 0.0.0.0 --port 8000`.
-2. Configura `VITE_FACE_API_URL` al construir el frontend con la URL privada HTTPS
-   de FastAPI, por ejemplo `https://facial.interno.example`. Luego reconstruye
-   Admin y Kiosko (`npm run build`); Vite incorpora esta variable durante el build.
-3. Configura `AIFA_FACIAL_CORS_ORIGINS` en el servicio FastAPI con los orígenes
-   HTTPS exactos desde los que se servirán Admin y Kiosko, separados por comas.
-4. Configura `DATABASE_URL` para que FastAPI acceda al mismo PostgreSQL que Express.
-   Asigna `AIFA_FACIAL_DATA_DIR` a una carpeta persistente y respaldada para las
-   imágenes. El valor predeterminado es `data/biometria`; en varias instancias,
-   comparte ese volumen además de PostgreSQL.
+## Estado de la base de datos y causa del HTTP 500
 
-FastAPI puede iniciar sin conexión a la base, pero el registro y reconocimiento
-biométricos necesitan acceso válido a PostgreSQL. Si la conexión o autenticación
-falla, esos endpoints responden HTTP 503 y los datos no se guardan localmente.
+`get /health` consulta con `to_regclass` si existen `empleados`, `cat_areas`,
+`cat_sedes` y `biometria_empleado`. En el entorno revisado, `DATABASE_URL`
+apuntaba a `localhost:5432/registro_aifa` y esas cuatro tablas no existían.
+Por eso `SELECT` lanzaba `psycopg.errors.UndefinedTable` (SQLSTATE `42P01`),
+que **no** es `OperationalError` y antes caía en un `except Exception` genérico
+que devolvía un 500 sin explicación. Ahora el error se traduce con su tipo y
+SQLSTATE, y `/health` marca `tablas_requeridas_presentes: false`.
 
-La cámara del navegador en dispositivos remotos requiere un origen HTTPS. Mantén
-el servicio accesible solo por la VPN/red privada y restringe su acceso en la
-red/firewall: CORS no autentica clientes. Esta API aún no implementa autenticación
-propia; no la publiques directamente en Internet.
+**No se crearon tablas ni se ejecutaron migraciones.** Aplicar
+`prisma/migrations/20261117000000_init_v1/migration.sql` requiere autorización
+explícita. Mientras tanto, los endpoints que consultan PostgreSQL responden con
+un error visible en lugar de simular un "no reconocido".
 
-## Probar el guardado de una foto
+## DeepFace y pesos
 
-En `POST /registros-fotograficos`, carga un JPEG o WEBP de hasta 2 MB y completa:
+Modelo configurado: `VGG-Face` con detector `opencv`, métrica `cosine` y
+`enforce_detection=True` para registro/reconocimiento. DeepFace 0.0.105 produce
+embeddings de 4.096 dimensiones; el comentario de 128 dimensiones en la
+migración corresponde a face-api.js y **no** debe usarse para cambiar el
+esquema sin autorización.
 
-- `nombre`
-- `numero_empleado`
-- `area`
-- `sede` (obligatorio, texto)
-- `estado`: `ACTIVO` o `INACTIVO`
+Los pesos `vgg_face_weights.onnx` **no estaban presentes** durante la auditoría
+(`%USERPROFILE%\.deepface\weights` vacía). No se descargaron. `/health` informa
+`deepface.pesos.presentes`. Si el archivo falta, la primera comparación fallará
+y el error real se devolverá en la respuesta. Configura `DEEPFACE_HOME` antes
+de iniciar para controlar dónde se descargan.
 
-El servicio verifica que la imagen contenga exactamente un rostro, comprueba que
-el empleado exista en PostgreSQL y guarda el descriptor y la referencia de la foto
-en `biometria_empleado`. La imagen se guarda en la carpeta central. Al registrar
-otra foto del mismo empleado, se agrega una referencia sin borrar las anteriores.
+## Endpoints
 
-## Reconocer un rostro en el kiosco
+| Método | Ruta | Notas |
+| --- | --- | --- |
+| GET | `/health` | Estado real de DeepFace, pesos y esquema PostgreSQL. |
+| POST | `/detectar-rostro` | JPEG/PNG/WEBP reales, máximo 5 MB. Devuelve 0 o más rostros. |
+| POST | `/reconocer-rostro` | JPEG/PNG/WEBP reales, máximo 5 MB, exactamente 1 rostro. |
+| POST | `/registros-fotograficos` | **Solo JPEG real**, máximo 2 MB, exactamente 1 rostro. |
+| GET | `/registros-fotograficos` | Lista con `id` y `registro_id` (mismo UUID), `sede` y `estado`. |
+| GET | `/registros-fotograficos/{registro_id}` | Consulta por UUID; 404 si no existe. |
+| GET | `/registros-fotograficos/{registro_id}/foto` | Descarga solo el archivo asociado al UUID. |
+| GET | `/empleados` | Empleados con referencias biométricas, incluyendo `sede` y `estado`. |
 
-`POST /reconocer-rostro` recibe el archivo en el campo `file` (JPEG, WEBP o PNG,
-hasta 5 MB), exige exactamente un rostro y lo compara con las fotos referenciadas
-por registros biométricos activos en PostgreSQL. Devuelve `matched`,
-`numero_empleado`, `nombre`,
-`distancia` y `umbral`; cuando no hay coincidencia, los datos del empleado son
-nulos. También incluye área, sede y estado para que el kiosco pueda bloquear
-empleados inactivos. Los datos del empleado se consultan desde el padrón PostgreSQL.
+### Registro fotográfico
 
-Después puedes consultar los registros con `GET /registros-fotograficos`, ver
-uno con `GET /registros-fotograficos/{registro_id}` y descargar su foto con
-`GET /registros-fotograficos/{registro_id}/foto`.
+Campos de texto: `nombre`, `numero_empleado`, `area` y `sede`. Se validan como
+strings estrictos: se rechazan números, decimales, booleanos, listas, objetos,
+null, cadenas vacías, espacios y caracteres de control. No hay conversiones
+silenciosas de tipo.
 
-`GET /empleados` lista una entrada por número de empleado con referencias
-biométricas, incluyendo el total de fotos y la fecha de la más reciente. Los datos
-del empleado se consultan desde PostgreSQL.
+- `numero_empleado`: solo dígitos `0-9`, 1 a 50 caracteres, ceros iniciales
+  conservados (longitudes del `VARCHAR(50)` real).
+- `nombre`: letras (incluye acentos, ñ y diéresis), espacios, guiones y
+  apóstrofes; sin números; máximo 200 caracteres (`VARCHAR(200)`).
+- `area` y `sede`: letras, números, espacios y puntuación razonable
+  (`-.,()/&#`); máximo 150 caracteres (`VARCHAR(150)`). Se conserva la
+  mayúscula/minúscula original.
 
-## Probar con el empleado `159487`
+`estado` **no se toma del frontend**: aunque el cliente envíe el campo, se
+ignora. El registro se guarda con el `estado` leído de PostgreSQL y
+`_guardar_registro` también sobrescribe `nombre`, `area` y `sede` con los datos
+de la fuente confiable. Cada foto genera un `uuid.uuid4()` propio, se guarda de
+forma atómica y se agrega a `fotos_referencia` sin borrar las anteriores.
 
-Cuando `DATABASE_URL` tenga acceso válido a PostgreSQL, confirma que el empleado
-exista en el padrón. Registra una foto nueva desde Admin y después captura ese
-rostro en Kiosko; debe identificarlo y continuar con el flujo de asistencia
-existente.
+### Reconocimiento
 
-Antes de usar fotografías reales, define controles de acceso, aviso, conservación,
-respaldo y eliminación de los datos biométricos.
+`POST /reconocer-rostro` exige exactamente un rostro, valida firma y
+decodificación de la imagen, consulta las fotos de referencia activas y compara
+una por una. Un error en una foto no invalida a las demás; si todas fallan, se
+propaga el último error real. La respuesta conserva el contrato existente
+(`matched`, `numero_empleado`, `nombre`, `area`, `sede`, `estado`, `distancia`,
+`umbral`) y añade `puede_registrar_asistencia`, que es `true` solo si hay
+coincidencia **y** el estado consultado es `ACTIVO`.
+
+### Compatibilidad con el frontend
+
+El frontend usa `VITE_FACE_API_URL`, `apiReconocerRostro` y
+`apiRegistrarFotoBiometrica`. Los nombres de campos y el contrato de
+reconocimiento se mantienen; los campos añadidos son ignorados por el
+validador del cliente. El cliente envía un campo `estado` adicional que ahora se
+ignora de forma segura.
+
+Pendiente de autorización (requiere cambios en React, fuera de este módulo):
+
+1. `toBiometricPhotoFile` envía WEBP tal cual; el registro facial ahora exige
+   JPEG real. El frontend debe convertir WEBP a JPEG antes de enviarlo.
+2. La tarjeta del kiosko (`src/components/kiosk/WebcamCapture.tsx`) muestra
+   `sede` y el texto `INACTIVO`. Debe mostrarse solo nombre, número de empleado
+   y área; el estado debe bloquear internamente sin aparecer en la tarjeta.
+3. La autenticación/autorización de la API y la protección de las fotos debe
+   coordinarse con el backend principal; CORS no autentica clientes.
+
+## Seguridad implementada en este módulo
+
+- Verificación de firma de archivo y decodificación real con OpenCV; límite de
+  5 MB para capturas y 2 MB para registros; dimensión máxima 8.000 px.
+- Paths de fotografía restringidos a nombre de archivo (sin `..` ni rutas
+  relativas) y validación de referencias JSON con forma esperada.
+- Escritura atómica de la imagen y eliminación solo del archivo creado en la
+  operación si falla la transacción; nunca se borran fotos existentes.
+- Orígenes CORS explícitos; sin credenciales en el navegador.
+- Errores de PostgreSQL tipados (503 para conexión, 500 con SQLSTATE para
+  esquema ausente) sin ocultar la excepción real.
+
+Antes de usar fotografías reales, define controles de acceso, aviso,
+conservación, respaldo y eliminación de datos biométricos.
