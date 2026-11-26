@@ -5,12 +5,17 @@ Servicio de reconocimiento facial para el sistema AIFA.
 import asyncio
 import logging
 import os
+import re
+import unicodedata
 import uuid
+from contextlib import closing
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import numpy as np
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -56,25 +61,50 @@ app.add_middleware(
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_RECORD_IMAGE_SIZE = 2 * 1024 * 1024
+MAX_IMAGE_DIMENSION = 8000  # evita bombas de descompresión
+
+# Longitudes tomadas del esquema real del proyecto (VARCHAR):
+# empleados.numero_empleado VARCHAR(50), nombre_completo VARCHAR(200),
+# cat_areas.nombre / cat_sedes.nombre VARCHAR(150).
+MAX_NUMERO_EMPLEADO_LEN = 50
+MAX_NOMBRE_LEN = 200
+MAX_CATALOGO_LEN = 150
+NUMERO_EMPLEADO_RE = re.compile(r"^\d{1,50}$")
 
 ALLOWED_TYPES = {
     "image/jpeg",
     "image/png",
     "image/webp"
 }
+# El registro biométrico acepta únicamente JPEG real (RN-03.2 y contrato del frontend).
 RECORD_IMAGE_TYPES = {
     "image/jpeg": (b"\xff\xd8\xff", ".jpg"),
-    "image/webp": (b"RIFF", ".webp"),
+}
+IMAGE_SIGNATURES = {
+    "image/jpeg": lambda contenido: contenido.startswith(b"\xff\xd8\xff"),
+    "image/png": lambda contenido: contenido.startswith(b"\x89PNG\r\n\x1a\n"),
+    "image/webp": lambda contenido: (
+        len(contenido) >= 12
+        and contenido[:4] == b"RIFF"
+        and contenido[8:12] == b"WEBP"
+    ),
 }
 
 DATA_DIR = Path(
     os.getenv("AIFA_FACIAL_DATA_DIR", str(PROJECT_ROOT / "data" / "biometria"))
 ).resolve()
 PHOTOS_DIR = DATA_DIR / "fotos"
+# DeepFace descarga sus pesos a ~/.deepface por defecto. Si se define
+# DEEPFACE_HOME antes de iniciar el proceso, la caché queda dentro del módulo.
+DEEPFACE_HOME = Path(
+    os.getenv("DEEPFACE_HOME", str(Path.home() / ".deepface"))
+).resolve()
+DEEPFACE_WEIGHTS = DEEPFACE_HOME / "weights" / "vgg_face_weights.onnx"
 
 
 class RegistroFotografico(BaseModel):
     id: str
+    registro_id: str
     nombre: str
     numero_empleado: str
     area: str
@@ -105,6 +135,9 @@ class ResultadoReconocimiento(BaseModel):
     estado: Literal["ACTIVO", "INACTIVO"] | None = None
     distancia: float | None = None
     umbral: float | None = None
+    # Informativo para el orquestador; el backend principal sigue siendo responsable
+    # de validar y registrar los eventos de asistencia (RN-02).
+    puede_registrar_asistencia: bool | None = None
 
 
 def _database_url() -> str:
@@ -126,6 +159,174 @@ def _connect_database():
     return psycopg.connect(_database_url(), row_factory=dict_row)
 
 
+def _estado_bd() -> dict:
+    """Comprobación de solo lectura del esquema que necesita el servicio."""
+    try:
+        with closing(psycopg.connect(_database_url(), connect_timeout=2)) as connection:
+            connection.execute("SET TRANSACTION READ ONLY")
+            tablas = connection.execute(
+                """
+                SELECT
+                    to_regclass('public.empleados') IS NOT NULL,
+                    to_regclass('public.cat_areas') IS NOT NULL,
+                    to_regclass('public.cat_sedes') IS NOT NULL,
+                    to_regclass('public.biometria_empleado') IS NOT NULL
+                """
+            ).fetchone()
+        return {
+            "conectada": True,
+            "tablas_requeridas_presentes": all(tablas),
+            "detalle": {
+                "empleados": tablas[0],
+                "cat_areas": tablas[1],
+                "cat_sedes": tablas[2],
+                "biometria_empleado": tablas[3],
+            },
+        }
+    except Exception as error:
+        logging.warning("No se pudo verificar PostgreSQL: %s", type(error).__name__)
+        return {"conectada": False, "tablas_requeridas_presentes": False}
+
+
+def _error_db(accion: str, error: Exception) -> HTTPException:
+    """Traduce errores de PostgreSQL sin ocultar el error real."""
+    logging.exception("Error de PostgreSQL durante %s", accion)
+    sqlstate = getattr(error, "sqlstate", None)
+    if isinstance(error, psycopg.OperationalError):
+        return HTTPException(
+            status_code=503,
+            detail=(
+                f"No se pudo completar {accion}: PostgreSQL no está disponible "
+                "o rechazó las credenciales. Verifica DATABASE_URL."
+            ),
+        )
+    if isinstance(error, psycopg.Error):
+        sufijo = f" (SQLSTATE {sqlstate})" if sqlstate else ""
+        return HTTPException(
+            status_code=500,
+            detail=(
+                f"Error de PostgreSQL durante {accion}: "
+                f"{type(error).__name__}{sufijo}. "
+                "Revisa que el esquema de la base de datos esté aplicado."
+            ),
+        )
+    return HTTPException(
+        status_code=500,
+        detail=(
+            f"Error inesperado durante {accion}: {type(error).__name__}: "
+            f"{str(error)[:300]}."
+        ),
+    )
+
+
+def _texto_obligatorio(valor: object, campo: str, longitud_maxima: int) -> str:
+    if not isinstance(valor, str):
+        raise ValueError(f"{campo} debe recibirse exclusivamente como texto.")
+    limpio = valor.strip()
+    if not limpio:
+        raise ValueError(f"{campo} no puede estar vacío.")
+    if any(ord(caracter) < 32 or ord(caracter) == 127 for caracter in valor):
+        raise ValueError(f"{campo} contiene caracteres de control no permitidos.")
+    if len(limpio) > longitud_maxima:
+        raise ValueError(
+            f"{campo} supera la longitud máxima de {longitud_maxima} caracteres."
+        )
+    return limpio
+
+
+def _validar_numero_empleado(valor: object) -> str:
+    limpio = _texto_obligatorio(
+        valor, "numero_empleado", MAX_NUMERO_EMPLEADO_LEN
+    )
+    if not NUMERO_EMPLEADO_RE.fullmatch(limpio):
+        raise ValueError(
+            "numero_empleado debe contener únicamente dígitos del 0 al 9 "
+            "(se conservan los ceros iniciales)."
+        )
+    return limpio
+
+
+def _validar_nombre(valor: object) -> str:
+    limpio = _texto_obligatorio(valor, "nombre", MAX_NOMBRE_LEN)
+    permitidos = "-'’"
+    for caracter in limpio:
+        es_letra = unicodedata.category(caracter).startswith("L")
+        if not (es_letra or caracter.isspace() or caracter in permitidos):
+            raise ValueError(
+                "nombre solo puede contener letras, espacios, guiones y apóstrofes."
+            )
+    if not any(unicodedata.category(c).startswith("L") for c in limpio):
+        raise ValueError("nombre debe contener al menos una letra.")
+    return limpio
+
+
+def _validar_catalogo(valor: object, campo: str) -> str:
+    limpio = _texto_obligatorio(valor, campo, MAX_CATALOGO_LEN)
+    puntuacion = "-.,()/&#"
+    for caracter in limpio:
+        categoria = unicodedata.category(caracter)
+        es_letra_o_numero = categoria.startswith("L") or categoria.startswith("N")
+        if not (es_letra_o_numero or caracter.isspace() or caracter in puntuacion):
+            raise ValueError(
+                f"{campo} contiene caracteres no permitidos en nombres de catálogo."
+            )
+    return limpio
+
+
+def _validar_imagen_decodificable(contenido: bytes) -> None:
+    try:
+        import cv2
+
+        imagen = cv2.imdecode(
+            np.frombuffer(contenido, dtype="uint8"),
+            cv2.IMREAD_COLOR,
+        )
+    except Exception as error:
+        raise ValueError("No se pudo procesar la imagen.") from error
+    if imagen is None:
+        raise ValueError("El contenido del archivo no es una imagen decodificable.")
+    alto, ancho = imagen.shape[:2]
+    if alto < 1 or ancho < 1 or alto > MAX_IMAGE_DIMENSION or ancho > MAX_IMAGE_DIMENSION:
+        raise ValueError("Las dimensiones de la imagen no son válidas.")
+
+
+def _validar_jpeg_de_registro(contenido: bytes, tipo_archivo: str) -> str:
+    configuracion = RECORD_IMAGE_TYPES.get(tipo_archivo)
+    if configuracion is None:
+        raise ValueError("Formato no permitido. Utiliza JPEG.")
+    firma, extension = configuracion
+    if not contenido.startswith(firma):
+        raise ValueError("El contenido del archivo no coincide con un JPEG real.")
+    if not contenido.rstrip(b"\x00").endswith(b"\xff\xd9"):
+        raise ValueError("El archivo JPEG está incompleto o corrupto.")
+    _validar_imagen_decodificable(contenido)
+    return extension
+
+
+def _referencias_validas(valor: object) -> list[dict]:
+    """Acepta solo referencias con la forma que usa el servicio.
+
+    Las filas creadas por implementaciones anteriores pueden contener rutas
+    (strings) en lugar de objetos. Se omiten con aviso en vez de provocar un 500.
+    """
+    if not isinstance(valor, list):
+        if valor not in (None,):
+            logging.warning("Se omitió fotos_referencia con forma inesperada.")
+        return []
+    referencias: list[dict] = []
+    campos = ("id", "archivo", "tipo_archivo", "creado_en")
+    for indice, referencia in enumerate(valor):
+        if not isinstance(referencia, dict) or any(
+            not isinstance(referencia.get(campo), str) for campo in campos
+        ):
+            logging.warning(
+                "Se omitió referencia fotográfica %d por formato incompatible.", indice
+            )
+            continue
+        referencias.append(referencia)
+    return referencias
+
+
 def _employee_select():
     return """
         SELECT
@@ -140,11 +341,11 @@ def _employee_select():
     """
 
 
-def _extraer_rostros(contenido: bytes) -> list:
+def _extraer_rostros(contenido: bytes, enforce_detection: bool = True) -> list:
     return DeepFace.extract_faces(
         img_path=BytesIO(contenido),
         detector_backend="opencv",
-        enforce_detection=True,
+        enforce_detection=enforce_detection,
         align=True,
     )
 
@@ -183,7 +384,7 @@ def _guardar_registro(
         ruta_temporal.write_bytes(contenido)
         ruta_temporal.replace(ruta_foto)
 
-        with _connect_database() as connection:
+        with closing(_connect_database()) as connection, connection:
             empleado = connection.execute(
                 _employee_select()
                 + " WHERE empleado.numero_empleado = %s FOR UPDATE OF empleado",
@@ -201,7 +402,9 @@ def _guardar_registro(
                 """,
                 (registro["numero_empleado"],),
             ).fetchone()
-            referencias = list(biometria["fotos_referencia"] or []) if biometria else []
+            referencias = _referencias_validas(
+                biometria["fotos_referencia"] if biometria else None
+            )
             referencias.append(referencia)
             connection.execute(
                 """
@@ -211,7 +414,7 @@ def _guardar_registro(
                 ON CONFLICT (numero_empleado) DO UPDATE SET
                     face_descriptor = EXCLUDED.face_descriptor,
                     fotos_referencia = EXCLUDED.fotos_referencia,
-                    activa = TRUE
+                    activa = biometria_empleado.activa
                 """,
                 (
                     registro["numero_empleado"],
@@ -228,6 +431,7 @@ def _guardar_registro(
 
     return {
         **registro,
+        "registro_id": registro["id"],
         "nombre": empleado["nombre"],
         "area": empleado["area"],
         "sede": empleado["sede"],
@@ -249,6 +453,7 @@ def _consultar_registros(
     query = """
         SELECT
             referencia.value->>'id' AS id,
+            referencia.value->>'id' AS registro_id,
             empleado.nombre_completo AS nombre,
             empleado.numero_empleado,
             COALESCE(area.nombre, 'General') AS area,
@@ -264,19 +469,25 @@ def _consultar_registros(
         LEFT JOIN cat_areas AS area ON area.id = empleado.area_id
         LEFT JOIN cat_sedes AS sede ON sede.id = empleado.sede_id
         CROSS JOIN LATERAL jsonb_array_elements(
-            COALESCE(biometria.fotos_referencia, '[]'::jsonb)
+            CASE
+                WHEN jsonb_typeof(biometria.fotos_referencia) = 'array'
+                THEN biometria.fotos_referencia
+                ELSE '[]'::jsonb
+            END
         ) AS referencia(value)
     """
     parameters: list[object] = []
+    condiciones = ["jsonb_typeof(referencia.value) = 'object'"]
     if registro_id is not None:
-        query += " WHERE referencia.value->>'id' = %s"
+        condiciones.append("referencia.value->>'id' = %s")
         parameters.append(registro_id)
+    query += " WHERE " + " AND ".join(condiciones)
     query += " ORDER BY referencia.value->>'creado_en' DESC, referencia.value->>'id' DESC"
     if limit is not None:
         query += " LIMIT %s OFFSET %s"
         parameters.extend((limit, offset))
 
-    with _connect_database() as connection:
+    with closing(_connect_database()) as connection, connection:
         row = connection.execute(
             query,
             parameters,
@@ -289,7 +500,7 @@ def _listar_registros(limit: int, offset: int) -> list[dict]:
 
 
 def _listar_empleados() -> list[dict]:
-    with _connect_database() as connection:
+    with closing(_connect_database()) as connection, connection:
         rows = connection.execute(
             """
             SELECT
@@ -310,7 +521,7 @@ def _listar_empleados() -> list[dict]:
         ).fetchall()
         empleados = []
         for empleado in rows:
-            referencias = empleado["fotos_referencia"] or []
+            referencias = _referencias_validas(empleado["fotos_referencia"])
             ultima_foto = max(
                 (referencia.get("creado_en", "") for referencia in referencias),
                 default="",
@@ -330,7 +541,7 @@ def _listar_empleados() -> list[dict]:
 
 
 def _listar_fotos_para_reconocimiento() -> list[dict]:
-    with _connect_database() as connection:
+    with closing(_connect_database()) as connection, connection:
         rows = connection.execute(
             """
             SELECT
@@ -351,7 +562,7 @@ def _listar_fotos_para_reconocimiento() -> list[dict]:
         ).fetchall()
         registros = []
         for empleado in rows:
-            referencias = empleado["fotos_referencia"] or []
+            referencias = _referencias_validas(empleado["fotos_referencia"])
             for referencia in referencias:
                 registros.append(
                     {
@@ -367,6 +578,7 @@ def _listar_fotos_para_reconocimiento() -> list[dict]:
 
 def _reconocer_fotografia(contenido: bytes) -> dict:
     mejor_resultado: dict | None = None
+    ultimo_error: Exception | None = None
 
     for registro in _listar_fotos_para_reconocimiento():
         archivo = registro["archivo"]
@@ -379,14 +591,24 @@ def _reconocer_fotografia(contenido: bytes) -> dict:
             logging.warning("No existe la foto registrada: %s", archivo)
             continue
 
-        comparacion = DeepFace.verify(
-            img1_path=BytesIO(contenido),
-            img2_path=str(ruta_foto),
-            model_name="VGG-Face",
-            detector_backend="opencv",
-            distance_metric="cosine",
-            align=True,
-        )
+        # Una foto de referencia corrupta no debe invalidar a las demás, pero
+        # si todas fallan se propaga el error para no simular un "no reconocido".
+        try:
+            comparacion = DeepFace.verify(
+                img1_path=BytesIO(contenido),
+                img2_path=str(ruta_foto),
+                model_name="VGG-Face",
+                detector_backend="opencv",
+                distance_metric="cosine",
+                align=True,
+            )
+        except Exception as error:
+            ultimo_error = error
+            logging.exception(
+                "Error al comparar con la foto de referencia %s", archivo
+            )
+            continue
+
         distancia = float(comparacion["distance"])
         resultado = {
             **registro,
@@ -399,6 +621,8 @@ def _reconocer_fotografia(contenido: bytes) -> dict:
             mejor_resultado = resultado
 
     if mejor_resultado is None:
+        if ultimo_error is not None:
+            raise ultimo_error
         return {
             "matched": False,
             "numero_empleado": None,
@@ -408,7 +632,11 @@ def _reconocer_fotografia(contenido: bytes) -> dict:
             "estado": None,
             "distancia": None,
             "umbral": None,
+            "puede_registrar_asistencia": False,
         }
+
+    estado = str(mejor_resultado.get("estado") or "").strip().upper()
+    puede_registrar = bool(mejor_resultado["matched"]) and estado == "ACTIVO"
 
     if not mejor_resultado["matched"]:
         return {
@@ -420,6 +648,7 @@ def _reconocer_fotografia(contenido: bytes) -> dict:
             "estado": None,
             "distancia": mejor_resultado["distancia"],
             "umbral": mejor_resultado["umbral"],
+            "puede_registrar_asistencia": False,
         }
 
     return {
@@ -434,7 +663,7 @@ def _reconocer_fotografia(contenido: bytes) -> dict:
             "distancia",
             "umbral",
         )
-    }
+    } | {"puede_registrar_asistencia": puede_registrar}
 
 
 PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
@@ -442,70 +671,103 @@ PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
 
 @app.get("/health")
 def health():
-    """Comprueba el estado del servicio."""
+    """Estado honesto del servicio, DeepFace, pesos y PostgreSQL."""
+    base_datos = _estado_bd()
+    pesos_presentes = DEEPFACE_WEIGHTS.is_file()
     return {
         "ok": True,
         "servicio": "reconocimiento-facial",
-        "deepface": "cargado correctamente"
+        "version": "1.2.0",
+        "deepface": {
+            "importado": True,
+            "modelo": "VGG-Face",
+            "pesos": {
+                "archivo": DEEPFACE_WEIGHTS.name,
+                "presentes": pesos_presentes,
+            },
+        },
+        "base_de_datos": base_datos,
+        "listo_para_reconocimiento": (
+            pesos_presentes
+            and base_datos["conectada"]
+            and base_datos["tablas_requeridas_presentes"]
+        ),
     }
 
 
 @app.post("/detectar-rostro")
 async def detectar_rostro(file: UploadFile = File(...)):
-    """Detecta rostros en una fotografía."""
+    """Detecta rostros en una fotografía (0 rostros es un resultado válido)."""
 
-    if file.content_type not in ALLOWED_TYPES:
+    tipo_archivo = file.content_type or ""
+    validar_firma = IMAGE_SIGNATURES.get(tipo_archivo)
+    if validar_firma is None:
+        await file.close()
         raise HTTPException(
             status_code=415,
-            detail="Formato no permitido. Utiliza JPG, PNG o WEBP."
-        )
-
-    contenido = await file.read(MAX_IMAGE_SIZE + 1)
-    await file.close()
-
-    if not contenido:
-        raise HTTPException(
-            status_code=400,
-            detail="La imagen está vacía."
-        )
-
-    if len(contenido) > MAX_IMAGE_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="La imagen supera el límite de 5 MB."
+            detail="Formato no permitido. Utiliza JPG, PNG o WEBP.",
         )
 
     try:
-        rostros = await asyncio.to_thread(_extraer_rostros, contenido)
+        contenido = await file.read(MAX_IMAGE_SIZE + 1)
+    finally:
+        await file.close()
 
-        resultados = []
+    if not contenido:
+        raise HTTPException(status_code=400, detail="La imagen está vacía.")
+    if len(contenido) > MAX_IMAGE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="La imagen supera el límite de 5 MB.",
+        )
+    if not validar_firma(contenido):
+        raise HTTPException(
+            status_code=415,
+            detail="El contenido de la imagen no coincide con su formato declarado.",
+        )
 
-        for rostro in rostros:
-            area = rostro["facial_area"]
+    try:
+        _validar_imagen_decodificable(contenido)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
-            resultados.append({
+    try:
+        # enforce_detection=False evita excepciones cuando no hay rostro;
+        # los falsos positivos de DeepFace tienen confianza 0 y se descartan.
+        extraidos = await asyncio.to_thread(
+            _extraer_rostros, contenido, False
+        )
+        rostros = [
+            rostro for rostro in extraidos
+            if float(rostro.get("confidence", 0)) > 0
+        ]
+    except Exception as error:
+        logging.exception("Error durante la detección facial")
+        raise HTTPException(
+            status_code=422,
+            detail="No se pudo analizar la imagen para detectar rostros.",
+        ) from error
+
+    resultados = []
+    for rostro in rostros:
+        area = rostro["facial_area"]
+        resultados.append(
+            {
                 "confianza": float(rostro["confidence"]),
                 "ubicacion": {
                     "x": int(area["x"]),
                     "y": int(area["y"]),
                     "ancho": int(area["w"]),
-                    "alto": int(area["h"])
-                }
-            })
+                    "alto": int(area["h"]),
+                },
+            }
+        )
 
-        return {
-            "ok": True,
-            "rostros_detectados": len(resultados),
-            "rostros": resultados
-        }
-
-    except Exception as error:
-        logging.exception("Error durante la detección facial")
-
-        raise HTTPException(
-            status_code=422,
-            detail="No se pudo detectar un rostro en la imagen."
-        ) from error
+    return {
+        "ok": True,
+        "rostros_detectados": len(resultados),
+        "rostros": resultados,
+    }
 
 
 @app.post(
@@ -516,16 +778,7 @@ async def detectar_rostro(file: UploadFile = File(...)):
 )
 async def reconocer_rostro(file: UploadFile = File(...)):
     tipo_archivo = file.content_type or ""
-    firmas = {
-        "image/jpeg": lambda contenido: contenido.startswith(b"\xff\xd8\xff"),
-        "image/png": lambda contenido: contenido.startswith(b"\x89PNG\r\n\x1a\n"),
-        "image/webp": lambda contenido: (
-            len(contenido) >= 12
-            and contenido[:4] == b"RIFF"
-            and contenido[8:12] == b"WEBP"
-        ),
-    }
-    validar_firma = firmas.get(tipo_archivo)
+    validar_firma = IMAGE_SIGNATURES.get(tipo_archivo)
     if validar_firma is None:
         await file.close()
         raise HTTPException(
@@ -552,6 +805,11 @@ async def reconocer_rostro(file: UploadFile = File(...)):
         )
 
     try:
+        _validar_imagen_decodificable(contenido)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+    try:
         rostros = await asyncio.to_thread(_extraer_rostros, contenido)
     except Exception as error:
         logging.exception("Error al detectar el rostro para reconocimiento")
@@ -573,18 +831,10 @@ async def reconocer_rostro(file: UploadFile = File(...)):
 
     try:
         return await asyncio.to_thread(_reconocer_fotografia, contenido)
-    except psycopg.OperationalError as error:
-        logging.exception("No se pudo conectar con PostgreSQL durante el reconocimiento")
-        raise HTTPException(
-            status_code=503,
-            detail="PostgreSQL no está disponible o rechazó las credenciales. Verifica DATABASE_URL.",
-        ) from error
     except Exception as error:
-        logging.exception("Error al comparar el rostro con los registros")
-        raise HTTPException(
-            status_code=500,
-            detail="No se pudo completar el reconocimiento facial.",
-        ) from error
+        # Incluye psycopg.errors.UndefinedTable: antes caía en un 500 genérico
+        # que ocultaba la causa real (esquema ausente).
+        raise _error_db("comparar el rostro con los registros", error) from error
 
 
 @app.post(
@@ -592,51 +842,32 @@ async def reconocer_rostro(file: UploadFile = File(...)):
     response_model=RegistroFotografico,
     status_code=201,
     tags=["Registros fotográficos"],
-    summary="Guardar una foto JPEG/WEBP con los datos del empleado",
+    summary="Guardar una foto JPEG con datos consultados desde PostgreSQL",
 )
 async def registrar_fotografia(
-    file: UploadFile = File(..., description="Foto JPEG o WEBP, máximo 2 MB."),
-    nombre: str = Form(..., description="Nombre completo del empleado."),
-    numero_empleado: str = Form(..., description="Número único del empleado."),
-    area: str = Form(..., description="Área del empleado."),
-    sede: str = Form(..., min_length=1, description="Sede del empleado (texto obligatorio)."),
-    estado: Literal["ACTIVO", "INACTIVO"] = Form(
-        "ACTIVO", description="Estado operativo del empleado."
-    ),
+    file: UploadFile = File(..., description="Foto JPEG real, máximo 2 MB."),
+    nombre: Any = Form(..., description="Nombre completo del empleado (texto)."),
+    numero_empleado: Any = Form(..., description="Número de empleado (solo dígitos como texto)."),
+    area: Any = Form(..., description="Área del empleado (texto)."),
+    sede: Any = Form(..., description="Sede del empleado (texto)."),
 ):
-    campos = {
-        "nombre": nombre,
-        "numero_empleado": numero_empleado,
-        "area": area,
-        "sede": sede,
-    }
-
-    if not all(isinstance(valor, str) for valor in (*campos.values(), estado)):
+    # Todo campo de texto se valida aquí: sin conversiones silenciosas de tipo.
+    # El estado que pudiera enviar el frontend se ignora y se toma de PostgreSQL.
+    try:
+        numero_limpio = _validar_numero_empleado(numero_empleado)
+        nombre_limpio = _validar_nombre(nombre)
+        area_limpia = _validar_catalogo(area, "area")
+        sede_limpia = _validar_catalogo(sede, "sede")
+    except ValueError as error:
         await file.close()
-        raise HTTPException(
-            status_code=422,
-            detail="Nombre, número de empleado, área, sede y estado deben ser texto.",
-        )
-    if estado not in {"ACTIVO", "INACTIVO"}:
-        await file.close()
-        raise HTTPException(status_code=422, detail="Estado debe ser ACTIVO o INACTIVO.")
-
-    campos_limpios = {clave: valor.strip() for clave, valor in campos.items()}
-
-    if any(not valor for valor in campos_limpios.values()):
-        await file.close()
-        raise HTTPException(
-            status_code=400,
-            detail="Nombre, número de empleado, área y sede son obligatorios.",
-        )
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
     tipo_archivo = file.content_type or ""
-    tipo_configuracion = RECORD_IMAGE_TYPES.get(tipo_archivo)
-    if not tipo_configuracion:
+    if tipo_archivo not in RECORD_IMAGE_TYPES:
         await file.close()
         raise HTTPException(
             status_code=415,
-            detail="Formato no permitido. Utiliza JPEG o WEBP.",
+            detail="Formato no permitido. Utiliza JPEG.",
         )
 
     try:
@@ -646,27 +877,19 @@ async def registrar_fotografia(
 
     if not contenido:
         raise HTTPException(status_code=400, detail="La imagen está vacía.")
-
     if len(contenido) > MAX_RECORD_IMAGE_SIZE:
         raise HTTPException(
             status_code=413,
             detail="La imagen supera el límite de 2 MB.",
         )
 
-    firma, extension = tipo_configuracion
-    formato_valido = contenido.startswith(firma)
-    if tipo_archivo == "image/webp":
-        formato_valido = (
-            len(contenido) >= 12
-            and contenido[:4] == b"RIFF"
-            and contenido[8:12] == b"WEBP"
-        )
-
-    if not formato_valido:
+    try:
+        extension = _validar_jpeg_de_registro(contenido, tipo_archivo)
+    except ValueError as error:
         raise HTTPException(
             status_code=415,
-            detail="El contenido de la imagen no coincide con su formato declarado.",
-        )
+            detail=f"Fotografía JPEG inválida: {error}",
+        ) from error
 
     try:
         rostros = await asyncio.to_thread(_extraer_rostros, contenido)
@@ -694,8 +917,10 @@ async def registrar_fotografia(
 
     registro = {
         "id": str(uuid.uuid4()),
-        **campos_limpios,
-        "estado": estado,
+        "numero_empleado": numero_limpio,
+        "nombre": nombre_limpio,
+        "area": area_limpia,
+        "sede": sede_limpia,
         "tipo_archivo": tipo_archivo,
         "rostros_detectados": len(rostros),
         "creado_en": datetime.now(timezone.utc).isoformat(),
@@ -711,18 +936,8 @@ async def registrar_fotografia(
         )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
-    except psycopg.OperationalError as error:
-        logging.exception("No se pudo conectar con PostgreSQL al guardar la referencia")
-        raise HTTPException(
-            status_code=503,
-            detail="PostgreSQL no está disponible o rechazó las credenciales. Verifica DATABASE_URL.",
-        ) from error
     except Exception as error:
-        logging.exception("Error al guardar el registro fotográfico")
-        raise HTTPException(
-            status_code=500,
-            detail="No se pudo guardar el registro fotográfico.",
-        ) from error
+        raise _error_db("guardar el registro fotográfico", error) from error
 
     return guardado
 
@@ -737,7 +952,10 @@ async def listar_registros_fotograficos(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
-    return await asyncio.to_thread(_listar_registros, limit, offset)
+    try:
+        return await asyncio.to_thread(_listar_registros, limit, offset)
+    except Exception as error:
+        raise _error_db("listar los registros fotográficos", error) from error
 
 
 @app.get(
@@ -747,7 +965,10 @@ async def listar_registros_fotograficos(
     summary="Listar empleados con fotografías registradas",
 )
 async def listar_empleados():
-    return await asyncio.to_thread(_listar_empleados)
+    try:
+        return await asyncio.to_thread(_listar_empleados)
+    except Exception as error:
+        raise _error_db("listar los empleados", error) from error
 
 
 @app.get(
@@ -757,7 +978,10 @@ async def listar_empleados():
     summary="Consultar un registro por su ID",
 )
 async def consultar_registro_fotografico(registro_id: str):
-    registro = await asyncio.to_thread(_obtener_registro, registro_id)
+    try:
+        registro = await asyncio.to_thread(_obtener_registro, registro_id)
+    except Exception as error:
+        raise _error_db("consultar el registro fotográfico", error) from error
     if not registro:
         raise HTTPException(status_code=404, detail="Registro fotográfico no encontrado.")
     return registro
@@ -769,7 +993,10 @@ async def consultar_registro_fotografico(registro_id: str):
     summary="Descargar la foto asociada al registro",
 )
 async def obtener_fotografia(registro_id: str):
-    registro = await asyncio.to_thread(_obtener_registro, registro_id)
+    try:
+        registro = await asyncio.to_thread(_obtener_registro, registro_id)
+    except Exception as error:
+        raise _error_db("obtener la fotografía", error) from error
     if not registro:
         raise HTTPException(status_code=404, detail="Registro fotográfico no encontrado.")
 
