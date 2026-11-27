@@ -39,15 +39,17 @@ export function EmployeeCrudTable({
               </tr>
             )}
             {employees.map((employee) => (
-              <tr key={employee.id}>
+              <tr key={employee.id ?? employee.employeeNumber}>
                 <td>
                   <span className="mono-chip">{employee.employeeNumber}</span>
                 </td>
                 <td className="cell-strong">{employee.fullName}</td>
-                <td>{employee.sede}</td>
-                <td>{employee.area}</td>
+                <td>{employee.sede || '—'}</td>
+                <td>{employee.area || '—'}</td>
                 <td className="cell-mono">
-                  {formatDateEs(employee.registeredAt.slice(0, 10))}
+                  {employee.registeredAt
+                    ? formatDateEs(employee.registeredAt.slice(0, 10))
+                    : '—'}
                 </td>
                 <td>
                   <div className="status-cell">

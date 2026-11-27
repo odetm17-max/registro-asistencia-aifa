@@ -1,4 +1,11 @@
-import type { AttendanceRecord, Employee } from '../types';
+import {
+  EVENT_TYPE_LABELS,
+  LATE_MINUTES_UNAVAILABLE,
+  lateMinutesOrNull,
+  punctualityLabel,
+  type AttendanceRecord,
+  type Employee,
+} from '../types';
 
 function pad(value: number): string {
   return String(value).padStart(2, '0');
@@ -48,15 +55,9 @@ function worksheetRow(cells: CellInput[], fallbackStyle?: string): string {
     .join('')}</Row>`;
 }
 
-function punctualityLabel(status: string, lateMinutes: number): string {
-  if (status === 'RETARDO') return `Retardo (+${lateMinutes} min)`;
-  if (status === 'A TIEMPO') return 'A tiempo';
-  return 'En horario';
-}
-
 function punctualityStyle(status: string): string {
   if (status === 'RETARDO') return 'StatusLate';
-  if (status === 'A TIEMPO') return 'StatusOk';
+  if (status === 'A_TIEMPO') return 'StatusOk';
   return 'StatusNeutral';
 }
 
@@ -154,6 +155,7 @@ interface EmployeeSummary {
   onTimeEntries: number;
   delays: number;
   lateMinutes: number;
+  lateMinutesMissing: boolean;
 }
 
 function buildSummaryWorksheet(
@@ -166,31 +168,32 @@ function buildSummaryWorksheet(
   const summaries = new Map<string, EmployeeSummary>();
 
   for (const record of records) {
-    let summary = summaries.get(record.employeeNumber);
-    if (!summary) {
-      const employee = employeesByNumber.get(record.employeeNumber);
-      summary = {
-        number: record.employeeNumber,
-        name: employee?.fullName ?? record.employeeName,
-        sede: employee?.sede ?? '—',
-        area: employee?.area ?? '—',
-        total: 0,
-        onTimeEntries: 0,
-        delays: 0,
-        lateMinutes: 0,
-      };
-      summaries.set(record.employeeNumber, summary);
-    }
+    const employee = employeesByNumber.get(record.employeeNumber);
+    const existingSummary = summaries.get(record.employeeNumber);
+    const summary: EmployeeSummary = existingSummary ?? {
+      number: record.employeeNumber,
+      name: employee?.fullName ?? record.employeeName,
+      sede: employee?.sede || '—',
+      area: employee?.area || '—',
+      total: 0,
+      onTimeEntries: 0,
+      delays: 0,
+      lateMinutes: 0,
+      lateMinutesMissing: false,
+    };
+    summaries.set(record.employeeNumber, summary);
     summary.total += 1;
     if (
       record.eventType === 'ENTRADA' &&
-      record.punctualityStatus === 'A TIEMPO'
+      record.punctualityStatus === 'A_TIEMPO'
     ) {
       summary.onTimeEntries += 1;
     }
     if (record.punctualityStatus === 'RETARDO') {
       summary.delays += 1;
-      summary.lateMinutes += record.lateMinutes;
+      const minutes = lateMinutesOrNull(record.lateMinutes);
+      if (minutes === null) summary.lateMinutesMissing = true;
+      else summary.lateMinutes += minutes;
     }
   }
 
@@ -210,7 +213,9 @@ function buildSummaryWorksheet(
           style: summary.delays > 0 ? 'StatusLate' : 'StatusOk',
         },
         {
-          value: summary.lateMinutes,
+          value: summary.lateMinutesMissing
+            ? LATE_MINUTES_UNAVAILABLE
+            : summary.lateMinutes,
           style: summary.lateMinutes > 0 ? 'StatusLate' : rowStyle,
         },
       ]);
@@ -223,8 +228,15 @@ function buildSummaryWorksheet(
       onTimeEntries: acc.onTimeEntries + summary.onTimeEntries,
       delays: acc.delays + summary.delays,
       lateMinutes: acc.lateMinutes + summary.lateMinutes,
+      lateMinutesMissing: acc.lateMinutesMissing || summary.lateMinutesMissing,
     }),
-    { total: 0, onTimeEntries: 0, delays: 0, lateMinutes: 0 },
+    {
+      total: 0,
+      onTimeEntries: 0,
+      delays: 0,
+      lateMinutes: 0,
+      lateMinutesMissing: false,
+    },
   );
 
   return `
@@ -275,7 +287,12 @@ function buildSummaryWorksheet(
       { value: totals.total, style: 'Total' },
       { value: totals.onTimeEntries, style: 'Total' },
       { value: totals.delays, style: 'Total' },
-      { value: totals.lateMinutes, style: 'Total' },
+      {
+        value: totals.lateMinutesMissing
+          ? LATE_MINUTES_UNAVAILABLE
+          : totals.lateMinutes,
+        style: 'Total',
+      },
     ])}
   </Table>
 </Worksheet>`;
@@ -290,15 +307,19 @@ function buildDayWorksheet(
     employees.map((employee) => [employee.employeeNumber, employee]),
   );
   const onTime = records.filter(
-    (record) => record.punctualityStatus === 'A TIEMPO',
+    (record) => record.punctualityStatus === 'A_TIEMPO',
   ).length;
   const delays = records.filter(
     (record) => record.punctualityStatus === 'RETARDO',
   ).length;
-  const lateMinutes = records.reduce(
-    (total, record) => total + record.lateMinutes,
-    0,
-  );
+  const delayMinutes = records
+    .filter((record) => record.punctualityStatus === 'RETARDO')
+    .map((record) => lateMinutesOrNull(record.lateMinutes));
+  const lateMinutes = delayMinutes.reduce<number>((total, minutes) => {
+    if (minutes === null) return total;
+    return total + minutes;
+  }, 0);
+  const lateMinutesMissing = delayMinutes.some((minutes) => minutes === null);
 
   const rows = records
     .map((record, index) => {
@@ -307,9 +328,12 @@ function buildDayWorksheet(
       return worksheetRow([
         { value: record.employeeNumber, style: rowStyle },
         { value: record.employeeName, style: rowStyle },
-        { value: employee?.sede ?? '—', style: rowStyle },
-        { value: employee?.area ?? '—', style: rowStyle },
-        { value: record.eventType, style: rowStyle },
+        { value: employee?.sede || '—', style: rowStyle },
+        { value: employee?.area || '—', style: rowStyle },
+        {
+          value: EVENT_TYPE_LABELS[record.eventType] ?? record.eventType,
+          style: rowStyle,
+        },
         { value: formatDateEs(record.date), style: rowStyle },
         { value: record.time, style: rowStyle },
         {
@@ -359,7 +383,10 @@ function buildDayWorksheet(
       { value: 'Retardos', style: 'Total' },
       { value: delays, style: 'Total' },
       { value: 'Min. retardo', style: 'Total' },
-      { value: lateMinutes, style: 'Total' },
+      {
+        value: lateMinutesMissing ? LATE_MINUTES_UNAVAILABLE : lateMinutes,
+        style: 'Total',
+      },
       { value: 'Capturada', style: 'Total' },
       { value: '', style: 'Total' },
     ])}

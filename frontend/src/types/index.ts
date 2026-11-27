@@ -27,9 +27,71 @@ export const PUNCTUALITY_LABELS: Record<PunctualityStatus, string> = {
   'A TIEMPO': 'A tiempo',
   RETARDO: 'Retardo',
   SALIDA_ANTICIPADA: 'Salida anticipada',
-  NO_APLICA: 'N/A',
+  NO_APLICA: 'No aplica',
   'EN HORARIO': 'En horario',
 };
+
+/** Texto único para estatus de puntualidad en reportes, dashboard, kiosco y exportación. */
+export function punctualityLabel(
+  status: string | null | undefined,
+  lateMinutes?: number | null,
+): string {
+  const parsed = parsePunctualityStatus(status);
+  if (!parsed) return PUNCTUALITY_LABELS.NO_APLICA;
+  if (parsed !== 'RETARDO') return PUNCTUALITY_LABELS[parsed];
+
+  // El backend no expone minutos de retardo: no inventarlos ni mostrar un 0 falso.
+  const minutes =
+    typeof lateMinutes === 'number' && Number.isFinite(lateMinutes)
+      ? lateMinutes
+      : null;
+  return minutes === null
+    ? `${PUNCTUALITY_LABELS.RETARDO} (minutos no disponibles)`
+    : `${PUNCTUALITY_LABELS.RETARDO} (+${minutes} min)`;
+}
+
+/**
+ * Minutos de retardo informados por el frontend, o null cuando no hay dato real.
+ * Nunca devuelve 0 como sustituto de un valor ausente.
+ */
+export function lateMinutesOrNull(
+  lateMinutes: number | null | undefined,
+): number | null {
+  return typeof lateMinutes === 'number' && Number.isFinite(lateMinutes)
+    ? lateMinutes
+    : null;
+}
+
+/** Etiqueta para totales/celdas de minutos cuando el dato no está disponible. */
+export const LATE_MINUTES_UNAVAILABLE = 'No disponible';
+
+const PUNCTUALITY_STATUS_ALIASES: Record<string, PunctualityStatus> = {
+  A_TIEMPO: 'A_TIEMPO',
+  RETARDO: 'RETARDO',
+  SALIDA_ANTICIPADA: 'SALIDA_ANTICIPADA',
+  NO_APLICA: 'NO_APLICA',
+  // Valor histórico local de la UI para eventos sin tolerancia.
+  EN_HORARIO: 'NO_APLICA',
+};
+
+function punctualityStatusKey(status: string): string {
+  return status.trim().toUpperCase().replace(/[\s_-]+/g, '_');
+}
+
+export function parsePunctualityStatus(status: unknown): PunctualityStatus | null {
+  if (typeof status !== 'string' || !status.trim()) return null;
+  return PUNCTUALITY_STATUS_ALIASES[punctualityStatusKey(status)] ?? null;
+}
+
+export function normalizePunctualityStatus(
+  status: string | null | undefined,
+): PunctualityStatus {
+  return parsePunctualityStatus(status) ?? 'NO_APLICA';
+}
+
+export function hasRecognizedPunctualityStatus(status: unknown): boolean {
+  return parsePunctualityStatus(status) !== null;
+}
 
 export interface Catalogo {
   id: string;
@@ -38,22 +100,25 @@ export interface Catalogo {
 }
 
 export interface Employee {
-  id: string;
-  employeeNumber: string;
-  fullName: string;
-  sede: string;
-  area: string;
-  status: EmployeeStatus;
-  registeredAt: string;
-  referencePhotoUrl?: string;
+  // Campos canónicos del backend; pueden derivarse de los aliases de UI.
   numeroEmpleado?: string;
   nombreCompleto?: string;
   sedeId?: string | null;
   areaId?: string | null;
   turnoId?: string | null;
-  turno?: Catalogo | null;
+  // El backend expone sede/area como cadenas; Catalogo se usa solo en catálogos.
+  sede: string;
+  area: string;
+  turno?: string | null;
   estado?: EmployeeStatus;
   fechaRegistro?: string;
+  // Campos de compatibilidad UI (derivados)
+  employeeNumber: string;   // = numeroEmpleado
+  fullName: string;         // = nombreCompleto
+  status: EmployeeStatus;   // = estado
+  id?: string;
+  registeredAt?: string;    // = fechaRegistro
+  referencePhotoUrl?: string;
 }
 
 export interface AttendanceRecord {
@@ -62,6 +127,9 @@ export interface AttendanceRecord {
   employeeName: string;
   eventType: EventType;
   punctualityStatus: PunctualityStatus;
+  /** Valor crudo del backend cuando no se reconoció; se recalcula localmente. */
+  punctualityStatusRaw?: string | null;
+  lateMinutes?: number;
   date: string;
   time: string;
   timestamp: number;
@@ -69,7 +137,6 @@ export interface AttendanceRecord {
   area: string | null;
   fotografiaId: string | null;
   photoUrl: string;
-  lateMinutes: number;
 }
 
 export interface AttendanceFilter {
@@ -87,7 +154,7 @@ export interface AdminUser {
   id: string;
   username: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
   mustChangePassword: boolean;
   updatedAt: string;
   rol?: 'SUPERADMIN' | 'ADMIN';

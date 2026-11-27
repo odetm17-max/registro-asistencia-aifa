@@ -8,7 +8,13 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import type { AdminTab, AttendanceRecord } from '../../types';
+import {
+  EVENT_TYPE_LABELS,
+  LATE_MINUTES_UNAVAILABLE,
+  lateMinutesOrNull,
+  type AdminTab,
+  type AttendanceRecord,
+} from '../../types';
 import {
   EVENT_SEQUENCE,
   getAttendanceRecords,
@@ -26,8 +32,8 @@ interface DashboardOverviewProps {
 
 const EVENT_COLORS: Record<string, string> = {
   ENTRADA: '#1C2A52',
-  'SALIDA A COMIDA': '#C82333',
-  'REGRESO DE COMIDA': '#B45309',
+  SALIDA_A_COMER: '#C82333',
+  REGRESO_DE_COMIDA: '#B45309',
   SALIDA: '#1C2438',
 };
 
@@ -51,6 +57,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
     latestRecords,
     lateCount,
     lateMinutes,
+    lateMinutesAvailable,
   } = useMemo(() => {
       const allEmployees = getEmployees();
       const today = getAttendanceRecords({ dateExact: clock.dateStr });
@@ -76,10 +83,15 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
         distribution: distributionCounts,
         latestRecords: getAttendanceRecords().slice(0, 5),
         lateCount: delayedRecords.length,
-        lateMinutes: delayedRecords.reduce(
-          (total, record) => total + record.lateMinutes,
-          0,
-        ),
+        lateMinutes: delayedRecords.reduce((total, record) => {
+          const minutes = lateMinutesOrNull(record.lateMinutes);
+          return minutes === null ? total : total + minutes;
+        }, 0),
+        lateMinutesAvailable:
+          delayedRecords.length > 0 &&
+          delayedRecords.every(
+            (record) => lateMinutesOrNull(record.lateMinutes) !== null,
+          ),
       };
     }, [tick, clock.dateStr]);
 
@@ -117,7 +129,11 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
               <p className="stat-label">Retardos</p>
               <p className="stat-value">{lateCount}</p>
               <p className="stat-label" style={{ marginTop: 4 }}>
-                {lateMinutes} min acumulados
+                {lateMinutesAvailable
+                  ? `${lateMinutes} min acumulados`
+                  : lateCount > 0
+                    ? `Minutos de retardo: ${LATE_MINUTES_UNAVAILABLE}`
+                    : '0 min acumulados'}
               </p>
             </div>
             <div className="stat-icon wine">
@@ -185,7 +201,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                         className="legend-swatch"
                         style={{ backgroundColor: EVENT_COLORS[event] }}
                       />
-                      {event}
+                      {EVENT_TYPE_LABELS[event]}
                       <span className="legend-count">{count}</span>
                     </li>
                   ))}
@@ -264,7 +280,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                         className="event-badge"
                         style={{ backgroundColor: EVENT_COLORS[record.eventType] }}
                       >
-                        {record.eventType}
+                        {EVENT_TYPE_LABELS[record.eventType] ?? record.eventType}
                       </span>
                       <span className="feed-time">
                         {record.date} {record.time}

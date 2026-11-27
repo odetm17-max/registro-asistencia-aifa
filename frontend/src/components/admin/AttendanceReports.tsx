@@ -6,7 +6,13 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
-import type { AttendanceFilter, AttendanceRecord, EventType } from '../../types';
+import {
+  EVENT_TYPE_LABELS,
+  punctualityLabel,
+  type AttendanceFilter,
+  type AttendanceRecord,
+  type EventType,
+} from '../../types';
 import {
   EVENT_SEQUENCE,
   getAreas,
@@ -38,12 +44,6 @@ const EMPTY_FILTER: AttendanceFilter = {
   eventType: 'TODOS',
   searchQuery: '',
 };
-
-function punctualityLabel(status: string, lateMinutes: number): string {
-  if (status === 'RETARDO') return `Retardo (+${lateMinutes} min)`;
-  if (status === 'A TIEMPO') return 'A tiempo';
-  return 'En horario';
-}
 
 export function AttendanceReports() {
   const clock = useServerClock();
@@ -236,7 +236,7 @@ export function AttendanceReports() {
               <option value="TODOS">Todos</option>
               {EVENT_SEQUENCE.map((event) => (
                 <option key={event} value={event}>
-                  {event}
+                  {EVENT_TYPE_LABELS[event]}
                 </option>
               ))}
             </select>
@@ -316,11 +316,13 @@ export function AttendanceReports() {
                     </td>
                     <td className="cell-strong">{record.employeeName}</td>
                     <td style={{ fontSize: 12 }}>
-                      {employee ? `${employee.sede} · ${employee.area}` : '—'}
+                      {employee
+                        ? `${employee.sede || '—'} · ${employee.area || '—'}`
+                        : '—'}
                     </td>
                     <td>
                       <span className={`event-badge ${EVENT_BADGE_CLASS[record.eventType]}`}>
-                        {record.eventType}
+                        {EVENT_TYPE_LABELS[record.eventType] ?? record.eventType}
                       </span>
                     </td>
                     <td>
@@ -329,7 +331,7 @@ export function AttendanceReports() {
                         style={
                           record.punctualityStatus === 'RETARDO'
                             ? { backgroundColor: '#FBEAEC', color: '#C82333' }
-                            : record.punctualityStatus === 'A TIEMPO'
+                            : record.punctualityStatus === 'A_TIEMPO'
                               ? { backgroundColor: '#E6F6F0', color: '#0E9F6E' }
                               : { backgroundColor: '#EDF0F7', color: '#1C2A52' }
                         }
