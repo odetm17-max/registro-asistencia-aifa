@@ -5,7 +5,7 @@
 Para la ejecución del Proyecto Integrador se adoptó la metodología ágil \textbf{Kanban}, la cual facilitó la entrega continua, la priorización dinámica y la mitigación de cuellos de botella mediante tableros visuales y control estricto del trabajo en curso (\textit{Work In Progress} - WIP). El ciclo de desarrollo e implantación se estructuró en cinco fases:
 \begin{enumerate}
     \item \textbf{Fase 1: Levantamiento de Requisitos y Modelado Conceptual/Físico:} Formalización de las reglas de negocio con autoridades operativas del AIFA, diseño entidad-relación y normalización estricta en Tercera Forma Normal (3FN).
-    \item \textbf{Fase 2: Infraestructura en la Nube y Migraciones (AWS RDS):} Aprovisionamiento de la instancia PostgreSQL 16 en Amazon Web Services, configuración de Grupos de Seguridad, definición del esquema en Prisma ORM v1.0 y despliegue de las 10 tablas, 5 enums y 7 triggers procedurales.
+    \item \textbf{Fase 2: Persistencia PostgreSQL y Migraciones:} Definición del esquema relacional en Prisma y de las migraciones SQL para PostgreSQL. El destino de la base se configura mediante \texttt{DATABASE\_URL}; la existencia de las migraciones en el repositorio no implica que se hayan aplicado a una instancia remota durante las validaciones locales.
     \item \textbf{Fase 3: Backend RESTful, Swagger UI y Motor de Negocio:} Construcción de los controladores en Express 5, motor secuencial de jornada, evaluación de puntualidad por turno, almacenamiento de fotos en disco y estandarización OpenAPI 3.0.
     \item \textbf{Fase 4: Terminal Kiosco y Hardware WebRTC:} Interfaz ergonómica en React 19 y Tailwind CSS, control periférico de cámara web, renderizado en canvas para compresión y previsualización de evidencias.
     \item \textbf{Fase 5: Panel Administrativo, Auditoría y Reportería:} Tableros con KPIs analíticos, procesador masivo de nóminas Excel con resolución automática de catálogos y generador de reportes multi-hoja.
@@ -19,7 +19,7 @@ La seguridad de la plataforma opera mediante segregación estricta de privilegio
 \begin{tabularx}{\textwidth}{|l|l|X|}
 \hline
 \rowcolor[gray]{0.9} \textbf{Rol / Actor} & \textbf{Mecanismo de Autenticación} & \textbf{Privilegios y Alcance Operativo} \\ \hline
-\textbf{Personal / Practicantes} & Sin contraseña. Identificación por \texttt{numero\_empleado} en el Kiosco. & No inicia sesión administrativa ni accede a métricas globales ni registros de días anteriores. Consulta sus datos básicos y el avance de sus 4 eventos del día en curso. Captura, previsualiza y confirma su fotografía. \\ \hline
+\textbf{Personal / Practicantes} & Sin contraseña ni número escrito. Identificación directa mediante reconocimiento facial en el kiosco compartido. & No inicia sesión administrativa ni accede a métricas globales ni registros de días anteriores. Tras la coincidencia, consulta sus datos y progreso diario; el kiosco registra automáticamente el siguiente evento y vuelve al estado neutro para la siguiente persona. \\ \hline
 \textbf{Administrador (\texttt{ADMIN})} & Credenciales (\texttt{username} + hash Bcrypt + Bearer JWT). & Gestión de empleados, visualización de dashboards, consulta de reportes con filtros, aprobación de asistencias y exportación a Excel. \\ \hline
 \textbf{Superadministrador (\texttt{SUPERADMIN})} & Credenciales de máximo privilegio + verificación \texttt{activo: true}. & Todas las atribuciones de Administrador más: alta y baja de administradores secundarios, gestión integral de catálogos maestros, configuración de turnos y consulta forense de la bitácora \texttt{auditoria\_logs}. \\ \hline
 \end{tabularx}
@@ -34,8 +34,8 @@ La seguridad de la plataforma opera mediante segregación estricta de privilegio
     \label{fig:casos_uso_9no}
 \end{figure}
 
-\section{Estructura de Datos Normalizada en AWS RDS (10 Tablas en 3FN)}
-El esquema desplegado en la nube Amazon Web Services está conformado por \textbf{10 tablas relacionales} agrupadas en tres capas de persistencia:
+\section{Estructura de Datos Normalizada en PostgreSQL (10 Tablas en 3FN)}
+El esquema definido en Prisma y las migraciones SQL del repositorio describen \textbf{10 tablas relacionales} agrupadas en tres capas de persistencia. El servidor PostgreSQL utilizado en ejecución se selecciona mediante \texttt{DATABASE\_URL}:
 
 \subsection{Capa 1: Catálogos Maestros Desacoplados}
 \begin{itemize}
@@ -47,7 +47,7 @@ El esquema desplegado en la nube Amazon Web Services está conformado por \textb
 \subsection{Capa 2: Núcleo Operativo de Asistencia y Biometría}
 \begin{itemize}
     \item \textbf{\texttt{empleados}:} Padrón maestro de colaboradores. Atributos: \texttt{numero\_empleado} (VARCHAR(50), PK natural), \texttt{nombre\_completo} (VARCHAR(200)), \texttt{sede\_id} (UUID, FK a \texttt{cat\_sedes}), \texttt{area\_id} (UUID, FK a \texttt{cat\_areas}), \texttt{turno\_id} (UUID, FK a \texttt{cat\_turnos}), \texttt{estado} (ENUM \texttt{estado\_empleado}: \texttt{ACTIVO}, \texttt{INACTIVO}), \texttt{fecha\_registro}, \texttt{updated\_at}. Restricciones: claves foráneas con directiva \texttt{ON DELETE RESTRICT}.
-    \item \textbf{\texttt{biometria\_empleado}:} Almacén de descriptores para reconocimiento facial continuo. Atributos: \texttt{numero\_empleado} (VARCHAR(50), PK y FK a \texttt{empleados} con \texttt{ON DELETE CASCADE}), \texttt{face\_descriptor} (JSONB, vector de 128 dimensiones), \texttt{fotos\_referencia} (JSONB), \texttt{activa} (BOOLEAN), \texttt{registrada\_por} (UUID, FK a \texttt{administradores}), marcas temporales.
+    \item \textbf{\texttt{biometria\_empleado}:} Almacén de descriptores y referencias para reconocimiento facial. Atributos: \texttt{numero\_empleado} (VARCHAR(50), PK y FK a \texttt{empleados} con \texttt{ON DELETE CASCADE}), \texttt{face\_descriptor} (JSONB generado por DeepFace/VGG-Face, sin dimensión fija en el esquema), \texttt{fotos\_referencia} (JSONB), \texttt{activa} (BOOLEAN), \texttt{registrada\_por} (UUID, FK a \texttt{administradores}) y marcas temporales. Los archivos de referencia se guardan aparte en el directorio de datos de FastAPI.
     \item \textbf{\texttt{asistencias}:} Registros de marcaje. Atributos: \texttt{id} (UUID, PK), \texttt{numero\_empleado} (VARCHAR(50), FK a \texttt{empleados}), \texttt{tipo\_asistencia} (ENUM: \texttt{ENTRADA}, \texttt{SALIDA\_A\_COMER}, \texttt{REGRESO\_DE\_COMIDA}, \texttt{SALIDA}), \texttt{estatus\_puntualidad} (ENUM: \texttt{A\_TIEMPO}, \texttt{RETARDO}, \texttt{SALIDA\_ANTICIPADA}, \texttt{NO\_APLICA}), \texttt{turno\_id} (UUID, FK a \texttt{cat\_turnos}, snapshot del turno aplicado), \texttt{fecha} (DATE, calculada por trigger), \texttt{hora} (TIME(0), calculada por trigger), \texttt{timestamp} (TIMESTAMPTZ, default \texttt{NOW()}). Restricción única compuesta: \texttt{UNIQUE (numero\_empleado, fecha, tipo\_asistencia)}.
     \item \textbf{\texttt{fotografias}:} Evidencias visuales de marcaje. Atributos: \texttt{id} (UUID, PK), \texttt{asistencia\_id} (UUID, FK a \texttt{asistencias} con \texttt{ON DELETE CASCADE}), \texttt{ruta\_referencia} (VARCHAR(500), ruta en disco local del servidor), \texttt{fecha\_captura} (TIMESTAMPTZ).
 \end{itemize}
@@ -56,13 +56,13 @@ El esquema desplegado en la nube Amazon Web Services está conformado por \textb
 \begin{itemize}
     \item \textbf{\texttt{administradores}:} Cuentas autorizadas para gestión. Atributos: \texttt{id} (UUID, PK), \texttt{username} (VARCHAR(100), UNIQUE), \texttt{password\_hash} (VARCHAR(255)), \texttt{nombre} (VARCHAR(150)), \texttt{rol} (ENUM \texttt{rol\_admin}: \texttt{SUPERADMIN}, \texttt{ADMIN}), \texttt{activo} (BOOLEAN), marcas temporales.
     \item \textbf{\texttt{cargas\_masivas}:} Bitácora de importación por lotes desde Excel. Atributos: \texttt{id} (UUID, PK), \texttt{administrador\_id} (UUID, FK a \texttt{administradores}), \texttt{nombre\_archivo} (VARCHAR(255)), \texttt{estado} (ENUM \texttt{estado\_carga}: \texttt{PENDIENTE}, \texttt{PROCESANDO}, \texttt{COMPLETADA}, \texttt{FALLIDA}), \texttt{total\_filas}, \texttt{insertados}, \texttt{actualizados}, \texttt{fallidos}, \texttt{detalle\_errores} (JSONB), \texttt{fecha\_carga}.
-    \item \textbf{\texttt{auditoria\_logs}:} Registro inmutable de trazabilidad forense. Atributos: \texttt{id} (UUID, PK), \texttt{administrador\_id} (UUID, FK a \texttt{administradores}), \texttt{accion} (VARCHAR(100)), \texttt{entidad\_afectada} (VARCHAR(50)), \texttt{referencia\_id} (VARCHAR(100)), \texttt{detalle} (JSONB), \texttt{ip\_origen} (VARCHAR(45)), \texttt{timestamp}.
+    \item \textbf{\texttt{auditoria\_logs}:} Registro de trazabilidad de operaciones administrativas. Atributos: \texttt{id} (UUID, PK), \texttt{administrador\_id} (UUID, FK a \texttt{administradores}), \texttt{accion} (VARCHAR(100)), \texttt{entidad\_afectada} (VARCHAR(50)), \texttt{referencia\_id} (VARCHAR(100)), \texttt{detalle} (JSONB), \texttt{ip\_origen} (VARCHAR(45)), \texttt{timestamp}.
 \end{itemize}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{imagenes/02-entidad-relacion.png}
-    \caption{Diagrama Entidad-Relación de la base de datos desplegada en AWS RDS.}
+    \caption{Diagrama Entidad-Relación del esquema PostgreSQL del sistema.}
     \label{fig:er_9no}
 \end{figure}
 
@@ -73,10 +73,10 @@ El esquema desplegado en la nube Amazon Web Services está conformado por \textb
     \label{fig:uml_clases_9no}
 \end{figure}
 
-\section{Implementación de Triggers Procedurales en AWS RDS}
-En la base de datos se compilaron 7 disparadores en PL/pgSQL: 6 para la actualización automática del campo \texttt{updated\_at} en catálogos y entidades maestras, y el disparador principal de cálculo cronológico:
+\section{Implementación de Triggers Procedurales en PostgreSQL}
+La migración SQL define 7 disparadores en PL/pgSQL: 6 para la actualización automática del campo \texttt{updated\_at} en catálogos y entidades maestras, y el disparador principal de cálculo cronológico. Su ejecución efectiva depende de que la migración se aplique a la base configurada:
 
-\begin{lstlisting}[language=SQL, caption={Trigger PL/pgSQL para sellado cronológico inmutable de asistencias.}]
+\begin{lstlisting}[language=SQL, caption={Trigger PL/pgSQL para calcular fecha y hora de las asistencias.}]
 CREATE OR REPLACE FUNCTION trigger_calc_asistencia_fecha_hora()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -103,7 +103,29 @@ Este disparador neutraliza de forma matemática y definitiva cualquier discrepan
     \item \textbf{RN-01.2 (Prohibición de Auto-Registro):} La terminal de kiosco carece deliberadamente de formularios de alta de personal para evitar autogestión no regulada.
     \item \textbf{RN-01.3 (Importación Masiva con Mapeo Dinámico):} El procesador de nóminas analiza archivos Excel resolviendo nombres de sedes, áreas y turnos contra las tablas correspondientes, insertando registros inexistentes y actualizando existentes con registro de auditoría en \texttt{cargas\_masivas}.
     \item \textbf{RN-01.4 (Baja Lógica Condicional):} Al solicitar la baja de un colaborador, el sistema verifica si cuenta con historial en \texttt{asistencias}. Si existen registros, no se elimina físicamente, sino que se conmuta su estado a \texttt{INACTIVO}, protegiendo el historial.
+    \item \textbf{RN-01.5 (Sincronización previa del alta biométrica):} Al crear o editar un empleado, el panel confirma primero el alta o actualización en PostgreSQL mediante Express. Solo después de que esa operación concluye correctamente envía la fotografía de referencia a FastAPI. Si Express devuelve un error, este se propaga y no se intenta el registro facial.
 \end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{imagenes/directorio_empleados.png}
+    \caption{Directorio administrativo para gestionar y consultar empleados persistidos en PostgreSQL.}
+    \label{fig:directorio_empleados}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.82\textwidth]{imagenes/alta_empleado_modal.png}
+    \caption{Modal de alta o edición de empleado con captura o adjunto de la fotografía de referencia.}
+    \label{fig:alta_empleado_modal}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{imagenes/alta_empleado_confirmacion.png}
+    \caption{Confirmación del alta de empleado y actualización del directorio administrativo.}
+    \label{fig:alta_empleado_confirmacion}
+\end{figure}
 
 \subsection{RN-02: Máquina de Estados y Evaluación de Puntualidad}
 \begin{itemize}
@@ -121,12 +143,20 @@ Este disparador neutraliza de forma matemática y definitiva cualquier discrepan
         \end{cases}
     \end{equation}
     Para eventos intermedios de comida y salida, el estatus se clasifica como \texttt{NO\_APLICA}.
+    \item \textbf{RN-02.4 (Kiosco compartido y avance automático):} La terminal no mantiene un empleado seleccionado entre marcajes. En cada captura, FastAPI intenta reconocer el rostro; si hay coincidencia, el kiosco consulta en Express el empleado y sus asistencias del día, y solicita el siguiente evento de la secuencia \texttt{ENTRADA}, \texttt{SALIDA\_A\_COMER}, \texttt{REGRESO\_DE\_COMIDA}, \texttt{SALIDA}. Express vuelve a validar el orden y persiste el evento. El kiosco muestra un comprobante temporal con el progreso actualizado y retorna al estado neutro de captura.
 \end{itemize}
 
-\subsection{RN-03: Evidencia Fotográfica y Atomicidad Transaccional}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{imagenes/kiosco_marcaje_exitoso.png}
+    \caption{Confirmación del marcaje facial y progreso actualizado de los eventos diarios del empleado.}
+    \label{fig:kiosco_marcaje_exitoso}
+\end{figure}
+
+\subsection{RN-03: Evidencia Fotográfica y Persistencia}
 \begin{itemize}
     \item \textbf{RN-03.1 / RN-03.2:} Captura visual obligatoria de frente con iluminación adecuada generada en base64 y verificada con una longitud mínima de bytes.
-    \item \textbf{RN-03.3 (Atomicidad Transaccional):} La inserción de la asistencia y la creación de la referencia fotográfica se ejecutan bajo una transacción coordinada con \texttt{prisma.\$transaction}:
+    \item \textbf{RN-03.3 (Transacción de asistencia y referencia):} La inserción de la asistencia y la creación de la referencia fotográfica en PostgreSQL se ejecutan bajo una transacción coordinada con \texttt{prisma.\$transaction}:
     \begin{lstlisting}[language={}, caption={Transacción atómica de asistencia y fotografía en Express 5.}]
     const resultado = await prisma.$transaction(async (tx) => {
       const asistencia = await tx.asistencia.create({
@@ -147,7 +177,7 @@ Este disparador neutraliza de forma matemática y definitiva cualquier discrepan
       return { asistencia, fotografia };
     });
     \end{lstlisting}
-    Si ocurre un fallo en el almacenamiento de la imagen, la base de datos ejecuta un \texttt{ROLLBACK} completo, garantizando que jamás existan asistencias sin fotografía o registros huérfanos.
+    El archivo JPEG se escribe en \texttt{uploads/asistencias/} antes de iniciar la transacción de PostgreSQL. La transacción garantiza consistencia entre las filas de asistencia y fotografía, pero no es atómica respecto al sistema de archivos: si la transacción falla después de escribir el archivo, puede quedar un archivo sin referencia que requiera limpieza.
 \end{itemize}
 
 \section{Documentación y Pruebas con OpenAPI 3.0, Swagger UI y Túneles}
@@ -174,5 +204,22 @@ Para asegurar la verificación rigurosa previa al despliegue en producción, se 
     \includegraphics[width=0.65\textwidth]{imagenes/04-2-flujo-admin.png}
     \caption{Diagrama de flujo operativo del Panel de Administración.}
     \label{fig:flujo_admin_9no}
+\end{figure}
+
+\section{Evidencias visuales de auditoría y exportación}
+La vista administrativa permite revisar asistencias mediante filtros y métricas, consultar las miniaturas de evidencia y exportar el periodo solicitado a un libro XLSX.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/auditoria_evidencia.png}
+    \caption{Auditoría de asistencias con filtros, métricas y miniaturas de evidencia fotográfica.}
+    \label{fig:auditoria_evidencia}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{imagenes/reporte_excel.png}
+    \caption{Reporte quincenal de asistencia exportado a una hoja de cálculo XLSX.}
+    \label{fig:reporte_excel}
 \end{figure}
 
