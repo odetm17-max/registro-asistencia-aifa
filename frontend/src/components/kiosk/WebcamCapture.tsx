@@ -30,10 +30,11 @@ interface WebcamCaptureProps {
   captureMissed: boolean;
   captureMessage: string | null;
   dailyLogs: AttendanceRecord[];
+  dailyLogsSyncing: boolean;
   nextEvent: EventType | null;
   onCapture: (photoUrl: string) => Promise<void>;
   onRetake: () => void;
-  onSave: (photoUrl: string, eventType: EventType) => void;
+  onSave: (photoUrl: string, eventType: EventType) => Promise<void>;
 }
 
 export function WebcamCapture({
@@ -43,6 +44,7 @@ export function WebcamCapture({
   captureMissed,
   captureMessage,
   dailyLogs,
+  dailyLogsSyncing,
   nextEvent,
   onCapture,
   onRetake,
@@ -224,10 +226,16 @@ export function WebcamCapture({
             {capturedPhoto
               ? captureMissed
                 ? 'Identidad no reconocida'
-                : `Siguiente evento: ${nextEvent ? EVENT_TYPE_LABELS[nextEvent] : 'Jornada completada'}`
-              : 'Registro fotográfico'}
+                : dailyLogsSyncing
+                  ? 'Consultando eventos del día...'
+                  : `Siguiente evento: ${nextEvent ? EVENT_TYPE_LABELS[nextEvent] : 'Jornada completada'}`
+              : capturedEmployee && !recognizing
+                ? dailyLogsSyncing
+                  ? 'Consultando eventos del día...'
+                  : `Siguiente evento: ${nextEvent ? EVENT_TYPE_LABELS[nextEvent] : 'Jornada completada'}`
+                : 'Registro fotográfico'}
           </p>
-          {capturedPhoto && (
+          {capturedEmployee && !captureMissed && !recognizing && !dailyLogsSyncing && (
             <div className="sequence-progress">
               {EVENT_SEQUENCE.map((event) => {
                 const done = completedEvents.has(event);
@@ -316,12 +324,14 @@ export function WebcamCapture({
             {!captureMissed && capturedEmployee?.status === 'ACTIVO' && (
               <button
                 type="button"
-                onClick={() => capturedPhoto && nextEvent && onSave(capturedPhoto, nextEvent)}
-                disabled={!nextEvent}
+                onClick={() => capturedPhoto && nextEvent && void onSave(capturedPhoto, nextEvent)}
+                disabled={!nextEvent || dailyLogsSyncing}
                 className="btn btn-primary btn-lg photo-btn"
               >
                 <Save size={20} />
-                Confirmar {nextEvent ? EVENT_TYPE_LABELS[nextEvent] : ''}
+                {dailyLogsSyncing
+                  ? 'Consultando eventos...'
+                  : `Confirmar ${nextEvent ? EVENT_TYPE_LABELS[nextEvent] : ''}`}
               </button>
             )}
           </div>
@@ -337,7 +347,29 @@ export function WebcamCapture({
                 {recognizing ? <LoaderCircle size={20} className="animate-spin" /> : <Video size={20} />}
                 {recognizing ? 'Reconociendo rostro...' : 'Capturar fotografía'}
               </button>
+              {capturedEmployee && !recognizing && (
+                <button
+                  type="button"
+                  onClick={onRetake}
+                  className="btn btn-outline btn-lg photo-btn"
+                >
+                  <RotateCcw size={20} />
+                  Cambiar empleado
+                </button>
+              )}
             </div>
+            {capturedEmployee && !recognizing && (
+              <div className="capture-context">
+                <div>
+                  <p className="capture-eyebrow">Empleado en curso</p>
+                  <h2 className="capture-name">{capturedEmployee.fullName}</h2>
+                  <p className="capture-meta">
+                    No. <span className="mono">{capturedEmployee.employeeNumber}</span> ·{' '}
+                    {capturedEmployee.sede} · {capturedEmployee.area}
+                  </p>
+                </div>
+              </div>
+            )}
             <p className="capture-note warn">
               <AlertTriangle size={18} />
               Se requiere 1 fotografía por evento · 4 al día.
@@ -345,7 +377,7 @@ export function WebcamCapture({
           </div>
         )}
 
-        {capturedPhoto && dailyLogs.length > 0 && (
+        {capturedEmployee && !recognizing && !dailyLogsSyncing && dailyLogs.length > 0 && (
           <div className="kiosk-logs">
             <h3 className="kiosk-logs-title">
               Historial de hoy ({dailyLogs.length}/4)
@@ -364,6 +396,12 @@ export function WebcamCapture({
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+        {capturedPhoto && !captureMissed && captureMessage && (
+          <div className="alert-banner" role="alert">
+            <AlertTriangle size={18} className="shrink-0" />
+            {captureMessage}
           </div>
         )}
       </div>

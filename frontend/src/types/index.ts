@@ -16,15 +16,19 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
 
 export type PunctualityStatus =
   | 'A_TIEMPO'
+  | 'A TIEMPO'
   | 'RETARDO'
   | 'SALIDA_ANTICIPADA'
-  | 'NO_APLICA';
+  | 'NO_APLICA'
+  | 'EN HORARIO';
 
 export const PUNCTUALITY_LABELS: Record<PunctualityStatus, string> = {
   A_TIEMPO: 'A tiempo',
+  'A TIEMPO': 'A tiempo',
   RETARDO: 'Retardo',
   SALIDA_ANTICIPADA: 'Salida anticipada',
   NO_APLICA: 'No aplica',
+  'EN HORARIO': 'En horario',
 };
 
 /** Texto único para estatus de puntualidad en reportes, dashboard, kiosco y exportación. */
