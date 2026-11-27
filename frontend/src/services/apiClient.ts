@@ -19,6 +19,7 @@ export function toFrontendEventType(tipo: string): EventType {
   switch (tipo) {
     case 'SALIDA_A_COMER':
     case 'SALIDA A COMER':
+    case 'SALIDA A COMIDA':
       return 'SALIDA_A_COMER';
     case 'REGRESO_DE_COMIDA':
     case 'REGRESO DE COMIDA':
@@ -135,17 +136,23 @@ export async function checkBackendHealth(): Promise<boolean> {
 // ============================================================
 
 export function mapBackendEmployee(b: any): Employee {
+  const registeredAt = b.fechaRegistro
+    ? new Date(b.fechaRegistro).toISOString()
+    : new Date().toISOString();
   return {
+    id: String(b.id || b.numeroEmpleado || ''),
     numeroEmpleado: String(b.numeroEmpleado || '').trim(),
     nombreCompleto: String(b.nombreCompleto || '').trim(),
     sedeId: b.sedeId ?? null,
     areaId: b.areaId ?? null,
     turnoId: b.turnoId ?? null,
-    sede: b.sede ?? null,
-    area: b.area ?? null,
+    sede: typeof b.sede === 'string' ? b.sede : String(b.sede?.nombre || ''),
+    area: typeof b.area === 'string' ? b.area : String(b.area?.nombre || ''),
     turno: b.turno ?? null,
     estado: (b.estado === 'INACTIVO' ? 'INACTIVO' : 'ACTIVO') as 'ACTIVO' | 'INACTIVO',
-    fechaRegistro: b.fechaRegistro ? new Date(b.fechaRegistro).toISOString() : new Date().toISOString(),
+    fechaRegistro: registeredAt,
+    registeredAt,
+    referencePhotoUrl: b.referencePhotoUrl ?? '',
     // Aliases de compatibilidad UI
     employeeNumber: String(b.numeroEmpleado || '').trim(),
     fullName: String(b.nombreCompleto || '').trim(),
@@ -161,13 +168,14 @@ export function mapBackendAttendanceRecord(b: any): AttendanceRecord {
     employeeName: String(b.nombre || (b.empleado?.nombreCompleto ?? '')),
     eventType,
     punctualityStatus: (b.estatusPuntualidad || 'NO_APLICA') as PunctualityStatus,
-    date: String(b.fecha || ''),
+    date: String(b.fecha || '').slice(0, 10),
     time: String(b.hora || '').slice(0, 8),
     timestamp: b.timestamp ? new Date(b.timestamp).getTime() : Date.now(),
-    sede: b.sede ?? null,
-    area: b.area ?? null,
+    sede: typeof b.sede === 'string' ? b.sede : b.sede?.nombre ?? null,
+    area: typeof b.area === 'string' ? b.area : b.area?.nombre ?? null,
     fotografiaId: b.fotografiaId ?? null,
     photoUrl: b.fotografiaId ? `/api/asistencias/${b.id}/fotografia` : '',
+    lateMinutes: Number(b.lateMinutes ?? b.minutosRetardo ?? 0),
   };
 }
 
@@ -508,18 +516,19 @@ export async function apiGetDailyLogs(numero: string): Promise<{
   asistencias: AttendanceRecord[];
 }> {
   const res = await apiRequest(`/api/asistencias/hoy/${encodeURIComponent(numero)}`);
-  if (res.ok && res.data) {
-    const rawEventos = Array.isArray(res.data.eventos) ? res.data.eventos : [];
-    const eventos = rawEventos.map(toFrontendEventType);
-    const siguiente =
-      res.data.siguiente === 'JORNADA_COMPLETADA' || !res.data.siguiente
-        ? null
-        : toFrontendEventType(res.data.siguiente);
-    const rawAsistencias = Array.isArray(res.data.asistencias) ? res.data.asistencias : [];
-    const asistencias = rawAsistencias.map(mapBackendAttendanceRecord);
-    return { eventos, siguiente, asistencias };
+  if (!res.ok || !res.data) {
+    throw new Error(res.error || 'No se pudieron consultar los eventos del día');
   }
-  return { eventos: [], siguiente: 'ENTRADA', asistencias: [] };
+
+  const rawEventos = Array.isArray(res.data.eventos) ? res.data.eventos : [];
+  const eventos = rawEventos.map(toFrontendEventType);
+  const siguiente =
+    res.data.siguiente === 'JORNADA_COMPLETADA' || !res.data.siguiente
+      ? null
+      : toFrontendEventType(res.data.siguiente);
+  const rawAsistencias = Array.isArray(res.data.asistencias) ? res.data.asistencias : [];
+  const asistencias = rawAsistencias.map(mapBackendAttendanceRecord);
+  return { eventos, siguiente, asistencias };
 }
 
 export async function apiAddAttendanceRecord(record: {

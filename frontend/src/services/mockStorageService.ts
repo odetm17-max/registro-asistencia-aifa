@@ -32,8 +32,8 @@ export const OFFICIAL_SCHEDULE: Record<
   { time: string; toleranceMinutes: number }
 > = {
   ENTRADA: { time: '09:00', toleranceMinutes: 15 },
-  'SALIDA A COMIDA': { time: '15:00', toleranceMinutes: 0 },
-  'REGRESO DE COMIDA': { time: '16:00', toleranceMinutes: 15 },
+  SALIDA_A_COMER: { time: '15:00', toleranceMinutes: 0 },
+  REGRESO_DE_COMIDA: { time: '16:00', toleranceMinutes: 15 },
   SALIDA: { time: '18:00', toleranceMinutes: 0 },
 };
 
@@ -79,6 +79,16 @@ function withPunctuality(record: AttendanceRecord): AttendanceRecord {
     return record;
   }
   return { ...record, ...evaluatePunctuality(record.eventType, record.time) };
+}
+
+function toBackendEmployeeUpdate(employee: Employee) {
+  return {
+    nombreCompleto: employee.fullName,
+    sedeId: employee.sedeId ?? null,
+    areaId: employee.areaId ?? null,
+    turnoId: employee.turnoId ?? null,
+    estado: employee.status,
+  };
 }
 
 export function hashPassword(password: string): string {
@@ -209,7 +219,6 @@ export async function registerAdminUser(
   try {
     const res = await apiRegisterAdmin({
       usuario: username,
-      email,
       password: input.password,
       authorizationCode: input.authorizationCode,
     });
@@ -283,8 +292,8 @@ export async function updateAdminPassword(newPassword: string, currentPassword?:
 
 export const EVENT_SEQUENCE: EventType[] = [
   'ENTRADA',
-  'SALIDA A COMIDA',
-  'REGRESO DE COMIDA',
+  'SALIDA_A_COMER',
+  'REGRESO_DE_COMIDA',
   'SALIDA',
 ];
 
@@ -387,22 +396,30 @@ export async function syncActiveEmployeesFromBackend(): Promise<Employee[]> {
   return readEmployees().filter((e) => e.status === 'ACTIVO');
 }
 
-export async function syncDailyLogsFromBackend(empNum: string): Promise<AttendanceRecord[]> {
+export async function syncDailyLogsFromBackend(
+  empNum: string,
+  dateStr: string,
+): Promise<AttendanceRecord[]> {
   try {
     const res = await apiGetDailyLogs(empNum);
-    if (res.asistencias && res.asistencias.length > 0) {
-      // Actualizar registros de asistencia locales
-      const current = readAttendance();
-      const ids = new Set(res.asistencias.map((a) => a.id));
-      const filtered = current.filter((a) => !ids.has(a.id));
-      const updated = [...filtered, ...res.asistencias];
-      writeAttendance(updated);
-      return res.asistencias;
-    }
-  } catch {
-    // Mantener
+    const serverRecords = res.asistencias.filter(
+      (record) =>
+        record.employeeNumber === empNum && record.date === dateStr,
+    );
+    const current = readAttendance();
+    const updated = current.filter(
+      (record) =>
+        record.employeeNumber !== empNum || record.date !== dateStr,
+    );
+    writeAttendance([...updated, ...serverRecords]);
+    return serverRecords;
+  } catch (error) {
+    console.warn(
+      `[syncDailyLogsFromBackend] No se pudieron consultar los eventos de ${empNum}:`,
+      error,
+    );
   }
-  return getDailyLogs(empNum, new Date().toISOString().slice(0, 10));
+  return getDailyLogs(empNum, dateStr);
 }
 
 export async function syncAttendanceRecordsFromBackend(filters?: AttendanceFilter): Promise<AttendanceRecord[]> {
@@ -459,7 +476,10 @@ export async function saveEmployee(employee: Employee): Promise<Employee> {
     writeEmployees(employees);
 
     // Completar la sincronización antes de registrar una referencia biométrica.
-    await apiUpdateEmployee(employee.employeeNumber, employee).catch((error: unknown) => {
+    await apiUpdateEmployee(
+      employee.employeeNumber,
+      toBackendEmployeeUpdate(employee),
+    ).catch((error: unknown) => {
       console.error('No se pudo sincronizar la actualización del empleado:', error);
     });
   } else {
@@ -473,7 +493,10 @@ export async function saveEmployee(employee: Employee): Promise<Employee> {
     writeEmployees(employees);
 
     // Completar la sincronización antes de registrar una referencia biométrica.
-    await apiCreateEmployee(created).catch((error: unknown) => {
+    await apiCreateEmployee({
+      numeroEmpleado: created.employeeNumber,
+      ...toBackendEmployeeUpdate(created),
+    }).catch((error: unknown) => {
       console.error('No se pudo sincronizar el alta del empleado:', error);
     });
   }
@@ -536,26 +559,25 @@ export function getNextEventType(
 }
 
 export async function addAttendanceRecord(record: AttendanceRecord): Promise<void> {
-  // 1. Guardar localmente
-  const records = readAttendance();
-  records.push(record);
-  writeAttendance(records);
-
-  // 2. Enviar inmediatamente al backend Express (con foto obligatoria y validación de secuencia)
-  try {
-    const backendResult = await apiAddAttendanceRecord({
-      numeroEmpleado: record.employeeNumber,
-      tipo: record.eventType,
-      fotoBase64: record.photoUrl,
-    });
-    // Si el backend asignó id de asistencia o timestamp de servidor, actualizar
-    if (backendResult?.asistencia?.id) {
-      record.id = backendResult.asistencia.id;
-      writeAttendance(records);
-    }
-  } catch (err) {
-    console.warn('[addAttendanceRecord] Aviso al sincronizar con backend:', err);
-  }
+  const backendResult = await apiAddAttendanceRecord({
+    numeroEmpleado: record.employeeNumber,
+    tipo: record.eventType,
+    fotoBase64: record.photoUrl,
+  });
+  const savedRecord: AttendanceRecord = {
+    ...record,
+    id: String(backendResult?.asistencia?.id || record.id),
+    timestamp: backendResult?.timestamp
+      ? new Date(backendResult.timestamp).getTime()
+      : record.timestamp,
+  };
+  const records = readAttendance().filter(
+    (existing) =>
+      existing.id !== savedRecord.id ||
+      existing.employeeNumber !== savedRecord.employeeNumber ||
+      existing.date !== savedRecord.date,
+  );
+  writeAttendance([...records, savedRecord]);
 }
 
 export function getAttendanceRecords(
@@ -621,7 +643,10 @@ export function bulkImportExcel(
           incoming.referencePhotoUrl ?? employees[index].referencePhotoUrl,
       };
       updated++;
-      void apiUpdateEmployee(incoming.employeeNumber, employees[index]).catch(() => undefined);
+      void apiUpdateEmployee(
+        incoming.employeeNumber,
+        toBackendEmployeeUpdate(employees[index]),
+      ).catch(() => undefined);
     } else {
       const nuevo: Employee = {
         id: `emp-${incoming.employeeNumber}-${Date.now()}-${created}`,
@@ -635,7 +660,10 @@ export function bulkImportExcel(
       };
       employees.push(nuevo);
       created++;
-      void apiCreateEmployee(nuevo).catch(() => undefined);
+      void apiCreateEmployee({
+        numeroEmpleado: nuevo.employeeNumber,
+        ...toBackendEmployeeUpdate(nuevo),
+      }).catch(() => undefined);
     }
   }
 

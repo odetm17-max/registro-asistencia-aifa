@@ -12,6 +12,11 @@
     "build:kiosk": "tsc -b && vite build . --config vite.kiosk.config.mjs",
     "preview:admin": "vite preview . --config vite.admin.config.mjs",
     "preview:kiosk": "vite preview . --config vite.kiosk.config.mjs",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vite": "6.4.6",
+    "vitest": "^3.2.4"
   }
 }

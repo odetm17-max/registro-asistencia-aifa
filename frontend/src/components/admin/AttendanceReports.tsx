@@ -22,8 +22,8 @@ import { useServerClock } from '../../hooks/useServerClock';
 
 const EVENT_BADGE_CLASS: Record<EventType, string> = {
   ENTRADA: 'event-entrada',
-  'SALIDA A COMIDA': 'event-comida',
-  'REGRESO DE COMIDA': 'event-regreso',
+  SALIDA_A_COMER: 'event-comida',
+  REGRESO_DE_COMIDA: 'event-regreso',
   SALIDA: 'event-salida',
 };
 

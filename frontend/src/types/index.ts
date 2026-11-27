@@ -16,15 +16,19 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
 
 export type PunctualityStatus =
   | 'A_TIEMPO'
+  | 'A TIEMPO'
   | 'RETARDO'
   | 'SALIDA_ANTICIPADA'
-  | 'NO_APLICA';
+  | 'NO_APLICA'
+  | 'EN HORARIO';
 
 export const PUNCTUALITY_LABELS: Record<PunctualityStatus, string> = {
   A_TIEMPO: 'A tiempo',
+  'A TIEMPO': 'A tiempo',
   RETARDO: 'Retardo',
   SALIDA_ANTICIPADA: 'Salida anticipada',
   NO_APLICA: 'N/A',
+  'EN HORARIO': 'En horario',
 };
 
 export interface Catalogo {
@@ -34,20 +38,22 @@ export interface Catalogo {
 }
 
 export interface Employee {
-  numeroEmpleado: string;
-  nombreCompleto: string;
-  sedeId: string | null;
-  areaId: string | null;
-  turnoId: string | null;
-  sede: Catalogo | null;
-  area: Catalogo | null;
-  turno: Catalogo | null;
-  estado: EmployeeStatus;
-  fechaRegistro: string;
-  // Campos de compatibilidad UI (derivados)
-  employeeNumber: string;   // = numeroEmpleado
-  fullName: string;         // = nombreCompleto
-  status: EmployeeStatus;   // = estado
+  id: string;
+  employeeNumber: string;
+  fullName: string;
+  sede: string;
+  area: string;
+  status: EmployeeStatus;
+  registeredAt: string;
+  referencePhotoUrl?: string;
+  numeroEmpleado?: string;
+  nombreCompleto?: string;
+  sedeId?: string | null;
+  areaId?: string | null;
+  turnoId?: string | null;
+  turno?: Catalogo | null;
+  estado?: EmployeeStatus;
+  fechaRegistro?: string;
 }
 
 export interface AttendanceRecord {
@@ -63,6 +69,7 @@ export interface AttendanceRecord {
   area: string | null;
   fotografiaId: string | null;
   photoUrl: string;
+  lateMinutes: number;
 }
 
 export interface AttendanceFilter {
@@ -79,9 +86,13 @@ export interface AttendanceFilter {
 export interface AdminUser {
   id: string;
   username: string;
-  rol: 'SUPERADMIN' | 'ADMIN';
-  nombre: string;
-  activo: boolean;
+  email: string;
+  passwordHash: string;
+  mustChangePassword: boolean;
+  updatedAt: string;
+  rol?: 'SUPERADMIN' | 'ADMIN';
+  nombre?: string;
+  activo?: boolean;
 }
 
 export type AdminTab = 'dashboard' | 'employees' | 'reports' | 'settings';

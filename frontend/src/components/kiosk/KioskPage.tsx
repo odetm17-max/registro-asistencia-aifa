@@ -25,6 +25,7 @@ export function KioskPage() {
   const [captureMissed, setCaptureMissed] = useState(false);
   const [captureMessage, setCaptureMessage] = useState<string | null>(null);
   const [logsVersion, setLogsVersion] = useState(0);
+  const [dailyLogsSyncing, setDailyLogsSyncing] = useState(false);
 
   // Sincronizar todo el padrón para validar el estado actual al reconocer un rostro.
   useEffect(() => {
@@ -37,12 +38,25 @@ export function KioskPage() {
 
   // Al seleccionar un empleado, consultar sus eventos reales del servidor para el día de hoy
   useEffect(() => {
+    let cancelled = false;
     if (capturedEmployee) {
-      void syncDailyLogsFromBackend(capturedEmployee.employeeNumber).then(() => {
+      setDailyLogsSyncing(true);
+      void syncDailyLogsFromBackend(
+        capturedEmployee.employeeNumber,
+        clock.dateStr,
+      ).then(() => {
+        if (cancelled) return;
         setLogsVersion((v) => v + 1);
+      }).finally(() => {
+        if (!cancelled) setDailyLogsSyncing(false);
       });
+    } else {
+      setDailyLogsSyncing(false);
     }
-  }, [capturedEmployee]);
+    return () => {
+      cancelled = true;
+    };
+  }, [capturedEmployee, clock.dateStr]);
 
   const dailyLogs = useMemo(
     () =>
@@ -88,6 +102,7 @@ export function KioskPage() {
         return;
       }
       setCapturedPhoto(photoUrl);
+      setDailyLogsSyncing(true);
       setCapturedEmployee(employee);
       setCaptureMissed(false);
     } catch (error) {
@@ -107,6 +122,7 @@ export function KioskPage() {
     setCapturedPhoto(null);
     setCaptureMissed(false);
     setCaptureMessage(null);
+    setDailyLogsSyncing(false);
   };
 
   const handleSave = async (photoUrl: string, eventType: EventType) => {
@@ -115,18 +131,30 @@ export function KioskPage() {
     }
 
     const punctuality = evaluatePunctuality(eventType, clock.timeStr);
-    await addAttendanceRecord({
-      id: createRecordId(clock.dateStr, clock.timeStr),
-      employeeNumber: capturedEmployee.employeeNumber,
-      employeeName: capturedEmployee.fullName,
-      eventType,
-      date: clock.dateStr,
-      time: clock.timeStr,
-      timestamp: clock.now.getTime(),
-      photoUrl,
-      punctualityStatus: punctuality.status,
-      lateMinutes: punctuality.lateMinutes,
-    });
+    try {
+      await addAttendanceRecord({
+        id: createRecordId(clock.dateStr, clock.timeStr),
+        employeeNumber: capturedEmployee.employeeNumber,
+        employeeName: capturedEmployee.fullName,
+        eventType,
+        date: clock.dateStr,
+        time: clock.timeStr,
+        timestamp: clock.now.getTime(),
+        sede: capturedEmployee.sede || null,
+        area: capturedEmployee.area || null,
+        fotografiaId: null,
+        photoUrl,
+        punctualityStatus: punctuality.status,
+        lateMinutes: punctuality.lateMinutes,
+      });
+    } catch (error) {
+      setCaptureMessage(
+        error instanceof Error
+          ? `No se guardó el evento. ${error.message}`
+          : 'No se pudo guardar el evento. Intente nuevamente.',
+      );
+      return;
+    }
 
     const remaining = getNextEventType(
       capturedEmployee.employeeNumber,
@@ -171,6 +199,7 @@ export function KioskPage() {
             captureMissed={captureMissed}
             captureMessage={captureMessage}
             dailyLogs={dailyLogs}
+            dailyLogsSyncing={dailyLogsSyncing}
             nextEvent={nextEvent}
             onCapture={handleCapture}
             onRetake={handleRetake}
