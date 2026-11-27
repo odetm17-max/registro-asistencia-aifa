@@ -1,94 +1,139 @@
 %! TEX root = ../Proeycto.tex
 \chapter{Resultados y Conclusiones}
 
-\section{Resultados de Implementación y Validación Local}
-El repositorio contiene el esquema Prisma, las migraciones PostgreSQL y el código de los servicios Express y FastAPI. La conexión real depende de \texttt{DATABASE\_URL}; las validaciones locales descritas en este capítulo no aplicaron migraciones ni certificaron la disponibilidad de una instancia remota de AWS RDS.
+\section{Estado de Verificación del Producto Mínimo Viable (MVP)}
+La inspección del repositorio encontró scripts manuales de integración, pero no una tarea \texttt{test} en \texttt{package.json} ni salidas o reportes que demuestren que esos scripts se ejecutaron y aprobaron. Los scripts requieren el backend y una base de datos con datos de prueba; por ello, su contenido se considera cobertura prevista, no resultados comprobados. En esta revisión sí se ejecutó \texttt{npm run build}: las compilaciones de los frontends administrativo y de kiosco terminaron correctamente; esto no valida la integración con Express, Prisma ni PostgreSQL.
 
-\subsection{Esquema y Migraciones Definidos}
-\begin{itemize}
-    \item \textbf{Modelos definidos:} El esquema Prisma describe 10 modelos de negocio: \texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos}, \texttt{empleados}, \texttt{administradores}, \texttt{biometria\_empleado}, \texttt{asistencias}, \texttt{fotografias}, \texttt{cargas\_masivas} y \texttt{auditoria\_logs}; Prisma mantiene además su tabla de control de migraciones.
-    \item \textbf{Triggers en la migración:} El SQL define un disparador para calcular fecha y hora de asistencia y seis para actualizar marcas temporales. Su presencia en el repositorio no sustituye la verificación de que estén instalados en una base concreta.
-    \item \textbf{Datos iniciales:} El proyecto dispone de un script de seed para catálogos y administración. No se reporta aquí una ejecución reciente contra una base PostgreSQL, por lo que no se afirma qué cuentas o datos están actualmente cargados.
-\end{itemize}
+\subsection{Validaciones presentes en el código y scripts disponibles}
+La ruta de asistencia contiene una validación de presencia y formato básico de la imagen. El siguiente extracto documenta una condición escrita en el código; no demuestra que se haya ejecutado una prueba exitosa ni que los datos se persistan correctamente.
 
-\section{Comportamiento de la API y Validación con Swagger UI}
-El backend expone documentación interactiva en Swagger UI (\texttt{/api/docs}) para inspeccionar sus contratos. Los comportamientos siguientes se describen a partir de las rutas y validaciones del código; no se presentan como una batería de pruebas ejecutada contra una base remota:
+\begin{lstlisting}[caption={Validación de fotografía en server/index.ts.},label={lst:validacion-fotografia},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'\i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1]
+if (!fotoBase64 || typeof fotoBase64 !== 'string' || fotoBase64.trim().length < 100) {
+  return res.status(400).json({ mensaje: 'No se puede registrar la asistencia sin fotografía.' })
+}
 
-\subsection{Reglas de la Secuencia Diaria y Concurrencia}
-\begin{itemize}
-    \item \textbf{Validación de secuencia:} La ruta pública de asistencia calcula el siguiente evento del empleado y rechaza con HTTP 400 una solicitud que no corresponda con el evento esperado.
-    \item \textbf{Prevención de duplicados:} La ruta y la restricción única de PostgreSQL protegen contra la repetición del mismo tipo de evento para un empleado y fecha; ante un conflicto, Express responde con HTTP 409.
-    \item \textbf{Cierre de jornada:} Cuando ya existen los cuatro eventos, la ruta responde que la jornada está completada y no registra un quinto marcaje.
-\end{itemize}
+// Validación básica de data URL
+if (!fotoBase64.startsWith('data:image/')) {
+  return res.status(400).json({ mensaje: 'Formato de fotografía no válido.' })
+}
+\end{lstlisting}
+
+El objeto \texttt{scripts} de \texttt{package.json} no define un script automatizado \texttt{test}. Sí contiene comandos de desarrollo, compilación y ejecución:
+
+\begin{lstlisting}[caption={Scripts declarados en package.json; no se define el comando test.},label={lst:package-scripts},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+"scripts": {
+  "dev": "concurrently \"npm:server\" \"npm:dev:admin\" --names \"backend,admin\" --kill-others",
+  "dev:all": "concurrently \"npm:server\" \"npm:dev:admin\" \"npm:dev:kiosk\" --names \"backend,admin,kiosk\" --kill-others",
+  "dev:frontend": "vite --config vite.admin.config.mjs",
+  "dev:admin": "vite --config vite.admin.config.mjs",
+  "dev:kiosk": "vite --config vite.kiosk.config.mjs",
+  "dev:server": "tsx server/index.ts",
+  "build": "npm run build:admin && npm run build:kiosk",
+  "build:admin": "tsc -b && vite build --config vite.admin.config.mjs",
+  "build:kiosk": "tsc -b && vite build --config vite.kiosk.config.mjs",
+  "preview": "vite preview --config vite.admin.config.mjs",
+  "preview:admin": "vite preview --config vite.admin.config.mjs",
+  "preview:kiosk": "vite preview --config vite.kiosk.config.mjs",
+  "serve:admin": "node serve.cjs dist-admin 4173",
+  "serve:kiosk": "node serve.cjs dist-kiosk 4174",
+  "server": "tsx server/index.ts",
+  "seed": "tsx prisma/seed.ts",
+  "prisma:generate": "prisma generate",
+  "prisma:migrate": "prisma migrate dev",
+  "typecheck": "tsc -b --noEmit"
+}
+\end{lstlisting}
+
+\subsection{Secuencia Diaria y Concurrencia}
+\texttt{scripts/test\_asistencias.ts} y \texttt{scripts/test\_integracion.ts} contienen solicitudes secuenciales para revisar el orden de los eventos, el rechazo de un evento fuera de secuencia, el cierre de jornada y algunos rechazos por empleado inactivo o fotografía ausente. Usan una cadena de imagen simulada y requieren servicios activos; no se encontró evidencia de ejecución que permita presentar esas respuestas como resultados observados.
+
+No se encontró una prueba de concurrencia para dos marcajes simultáneos de asistencia. \texttt{scripts/test\_solicitudes.ts} sí define solicitudes concurrentes, pero corresponde al flujo de activación de empleados, no al de asistencia. Prisma y Express usan las propiedades declaradas por el modelo; la restricción única compuesta protege contra la repetición del mismo evento diario. La concurrencia específica de la validación biométrica se describe a continuación.
+
+\begin{lstlisting}[caption={Secuencia determinista declarada en server/index.ts.},label={lst:secuencia-express},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+const SECUENCIA = ['ENTRADA', 'SALIDA_A_COMER', 'REGRESO_DE_COMIDA', 'SALIDA'] as const
+type TipoAsistencia = (typeof SECUENCIA)[number]
+
+function determinarSiguienteEvento(eventosHoy: string[]): TipoAsistencia | 'JORNADA_COMPLETADA' {
+  if (eventosHoy.length === 0) return 'ENTRADA'
+  if (eventosHoy.length === 1) return 'SALIDA_A_COMER'
+  if (eventosHoy.length === 2) return 'REGRESO_DE_COMIDA'
+  if (eventosHoy.length === 3) return 'SALIDA'
+  return 'JORNADA_COMPLETADA'
+}
+\end{lstlisting}
+Este fragmento acredita la regla codificada, no su ejecución ni la protección efectiva ante solicitudes concurrentes.
 
 \subsection{Validación de duplicados biométricos}
-Antes de persistir una fotografía nueva, \texttt{POST /registros-fotograficos} compara la captura con todas las referencias biométricas de los demás empleados, incluidas las asociadas a empleados inactivos; excluye las referencias del mismo número de empleado para permitir su actualización legítima. Cuando varias comparaciones resultan verificadas, selecciona al empleado con la menor distancia (\texttt{distance}) y responde HTTP 409 con su identificación, sin guardar la nueva fotografía. Si una referencia no se puede leer o la comprobación falla o devuelve una distancia inválida, el servicio falla cerrado con HTTP 503 y tampoco persiste la foto.
+Antes de guardar una fotografía base en \texttt{POST /registros-fotograficos}, el servicio compara la imagen contra todas las referencias de los demás empleados y excluye las del mismo número de empleado para permitir su actualización legítima. Si hay varias coincidencias verificadas, selecciona al empleado con la menor distancia \texttt{distance} y responde HTTP \texttt{409}; la imagen no se guarda. Si alguna verificación es inválida o no puede completarse, el servicio falla cerrado con HTTP \texttt{503} y tampoco persiste la fotografía.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
    \centering
-   \includegraphics[width=0.9\textwidth]{imagenes/duplicado_biometrico_409.png}
-   \caption{Rechazo HTTP 409 al intentar asociar con otro empleado un rostro ya registrado; la imagen no se guarda.}
+   \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/duplicado_biometrico_409.png}
+   \caption{Respuesta HTTP 409 al detectar un rostro ya asociado con otro empleado; la fotografía nueva no se registra.}
    \label{fig:duplicado_biometrico_409}
 \end{figure}
 
 \subsection{Limitación conocida de concurrencia biométrica}
-La comprobación de duplicidad y el guardado de la nueva referencia todavía son operaciones separadas y no están protegidas por un bloqueo global. Dos altas simultáneas podrían completar la comparación antes de que cualquiera persista su fotografía y superar la validación. Por ello, la protección actual cubre solicitudes secuenciales, pero no elimina por completo esa condición de carrera; una serialización transaccional o un mecanismo equivalente queda como trabajo futuro.
+La consulta de referencias y el guardado de una nueva fotografía son operaciones separadas. Dos solicitudes simultáneas pueden completar la comparación antes de que cualquiera persista su referencia y superar ambas la validación; se requiere serializar o proteger de otra forma ese intervalo.
 
-\subsection{Regla de Puntualidad y Turnos}
-Para la entrada, Express compara la hora del marcaje con la hora de entrada del turno y su tolerancia; el resultado se almacena como \texttt{A\_TIEMPO} o \texttt{RETARDO}. Para la salida se determina si corresponde \texttt{A\_TIEMPO} o \texttt{SALIDA\_ANTICIPADA}; los eventos de comida quedan como \texttt{NO\_APLICA}. Estas son reglas implementadas y no resultados de una prueba de integración con datos productivos.
+\subsection{Puntualidad y Hora Oficial}
+\texttt{scripts/test\_fecha\_hora.ts} define casos para conversiones de fecha y hora en \texttt{America/Mexico\_City} y comprobaciones mediante API y base de datos; no se encontraron resultados de ejecución. En el código actual, Express calcula y persiste la puntualidad con el turno del empleado y su tolerancia. La existencia de esa regla no significa que se hayan comprobado sus límites en una prueba de integración.
 
-\subsection{Persistencia de Evidencia y Transacción en Base de Datos}
-\begin{itemize}
-   \item Express guarda la evidencia JPEG en \texttt{uploads/asistencias/} y conserva en PostgreSQL una referencia relativa asociada al marcaje.
-   \item La ruta de auditoría \texttt{GET /api/asistencias/:id/fotografia} exige JWT de administrador y entrega los bytes de imagen. El cliente envía \texttt{Authorization: Bearer ...}, descarga un \texttt{Blob} y lo presenta en la tabla de auditoría; no depende de que un elemento \texttt{img} adjunte credenciales.
-   \item La transacción de PostgreSQL agrupa las filas de asistencia y fotografía, pero el archivo se escribe antes de esa transacción. Por ello, un fallo posterior de base de datos puede dejar un archivo sin referencia; no se afirma atomicidad entre disco y PostgreSQL.
-\end{itemize}
+\subsection{Reconocimiento Facial, Fotografía y Transacción}
+El kiosco compartido captura una imagen, consulta FastAPI + DeepFace sin solicitar contraseña ni número de empleado y, si el rostro coincide, obtiene el empleado y sus eventos diarios desde Express/PostgreSQL. El sistema registra automáticamente el siguiente evento, muestra el comprobante y regresa al estado neutro para una persona distinta. Las pruebas de integración disponibles no acreditan un reconocimiento con cámara real.
 
-\subsection{Carga Masiva y Exportación a Excel Multi-Hoja}
-\begin{itemize}
-   \item La ruta administrativa de importación acepta archivos de hoja de cálculo y registra los resultados del lote en \texttt{cargas\_masivas}; no se afirma aquí un volumen ni un tiempo de procesamiento medido.
-   \item La exportación \texttt{GET /api/asistencias/exportar} requiere autenticación administrativa y genera un archivo \texttt{.xlsx} con una hoja por cada fecha del periodo solicitado, con un límite de 31 días para rangos.
-\end{itemize}
-
-\subsection{Validaciones Ejecutadas}
-En la validación local más reciente del repositorio se ejecutaron los siguientes comandos y comprobaciones:
-\begin{itemize}
-   \item \texttt{npm run typecheck}: finalizó correctamente.
-   \item \texttt{npm run build}: compilaron las aplicaciones de administración (\texttt{dist-admin}) y kiosco (\texttt{dist-kiosk}).
-   \item \texttt{npm test} en \texttt{frontend}: Vitest reportó 19 pruebas aprobadas y ninguna fallida.
-   \item Las pruebas focalizadas del microservicio facial reportaron 6 pruebas aprobadas, incluidas la selección de la menor distancia entre coincidencias y el rechazo cerrado HTTP 503.
-   \item Se realizó un typecheck estático del punto de entrada de Express y una comprobación de formato del diff; ambos finalizaron sin errores.
-   \item Las rutas \texttt{/api/health} reenviadas por \texttt{serve.cjs} y por \texttt{vite preview} respondieron HTTP 200 desde Express.
-\end{itemize}
-Estas comprobaciones no ejecutaron un marcaje real contra PostgreSQL ni una captura reconocida de extremo a extremo con FastAPI. Por tanto, esos escenarios no se reportan como pruebas realizadas.
-
-\subsection{Notas de integración y despliegue}
-En los flujos revisados, Express utiliza las propiedades Prisma \texttt{numeroEmpleado}, \texttt{tipoAsistencia} y \texttt{rutaReferencia}, mapeadas a las columnas PostgreSQL correspondientes mediante \texttt{@map}; la conciliación de esos nombres está reflejada en el código actual. La integración efectiva sigue dependiendo de una base PostgreSQL disponible y no se certifica aquí mediante una prueba extremo a extremo. El repositorio no incluye \texttt{Dockerfile} ni archivos Compose; la contenerización y el despliegue reproducible permanecen pendientes.
-
-\section{Prueba negativa de reconocimiento facial}
-La captura de un rostro que FastAPI no puede asociar a una referencia no debe registrar asistencia; el kiosco presenta el resultado de identidad no reconocida y vuelve al flujo de captura.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
    \centering
-   \includegraphics[width=0.9\textwidth]{imagenes/kiosco_identidad_no_reconocida.png}
-   \caption{Prueba negativa en el kiosco: identidad no reconocida y sin registro de asistencia.}
+   \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/kiosco_identidad_no_reconocida.png}
+   \caption{Resultado negativo del kiosco: identidad no reconocida y asistencia no registrada.}
    \label{fig:kiosco_identidad_no_reconocida}
 \end{figure}
 
+\begin{lstlisting}[caption={Escrituras de asistencia y fotografía dentro de la transacción de Express.},label={lst:transaccion-express},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+const resultado = await prisma.$transaction(async (tx) => {
+  const asistencia = await tx.asistencia.create({
+    data: {
+      numeroEmpleado: numero,
+      tipoAsistencia: tipo as any,
+      estatusPuntualidad: estatusPuntualidad as any,
+      turnoId: empleado.turnoId ?? null,
+      timestamp: now,
+    },
+  })
+
+  const fotografia = await tx.fotografia.create({
+    data: {
+      asistenciaId: asistencia.id,
+      rutaReferencia,
+    },
+  })
+
+  return { asistencia, fotografia }
+})
+\end{lstlisting}
+Las escrituras de la asistencia y la referencia fotográfica usan las propiedades del modelo Prisma. Express guarda el archivo JPEG bajo \texttt{uploads/asistencias} antes de crear ambas filas; por ello, el archivo en disco no forma parte de la transacción PostgreSQL y un error de base de datos podría dejar un archivo sin referencia.
+
+La ruta \texttt{GET /api/asistencias/:id/fotografia} requiere el JWT administrativo en \texttt{Authorization: Bearer ...}. El cliente descarga los bytes como \texttt{Blob} y los presenta en la columna de evidencia, evitando una URL de imagen que omita el token.
+
+\subsection{Carga Masiva y Reportes Excel}
+\texttt{scripts/test\_importacion.ts} define casos de importación, actualización de empleados y deshacer un lote, pero no se encontraron salidas que acrediten su ejecución. No comprueba la creación de registros en catálogos normalizados. \texttt{scripts/test\_fecha\_hora.ts} comprueba en su código un archivo Excel de una fecha; no verifica un libro de varias hojas para un rango o mes completo. La ruta Express contiene la generación de hojas por día, pero no se presenta como comportamiento probado.
+
+La exportación administrativa genera libros \texttt{.xlsx}, con una hoja por cada fecha del periodo solicitado; el reporte quincenal corresponde al rango de fechas seleccionado. La ruta requiere autenticación administrativa. La existencia de la función en el código no sustituye una ejecución comprobada del flujo completo.
+
 \section{Conclusiones del Proyecto Integrador}
-El desarrollo del Sistema Web de Registro de Asistencia AIFA (Versión 2.0) representa una solución de ingeniería de software robusta, escalable y plenamente alineada con los estándares de la industria:
+El código revisado contiene el flujo de kiosco compartido con identificación facial directa, gestión administrativa protegida por JWT, evidencia fotográfica y reportes. La compilación de ambos frontends se verificó correctamente. No se encontraron resultados de ejecución de los scripts de integración contra una base PostgreSQL real; por ello, no se afirma que la operación integral haya sido aceptada.
 \begin{enumerate}
-    \item \textbf{Calidad de Datos e Integridad Referencial:} La normalización en Tercera Forma Normal (3FN) sobre 10 modelos PostgreSQL gestionados mediante Prisma reduce redundancias y establece restricciones de integridad; la disponibilidad de la base depende del despliegue configurado.
-    \item \textbf{Soberanía y Certeza Cronométrica:} La implementación de triggers procedurales en PL/pgSQL garantiza que la base de datos sea la única autoridad temporal en el huso horario oficial (\texttt{America/Mexico\_City}), anulando cualquier riesgo derivado de la manipulación de relojes locales en estaciones de trabajo.
-    \item \textbf{Arquitectura Desacoplada:} La separación entre panel administrativo, kiosco, backend RESTful Express, microservicio facial FastAPI y almacenamiento de evidencia en disco delimita responsabilidades y permite validar cada servicio de forma independiente.
-    \item \textbf{Estandarización y Trazabilidad:} La documentación OpenAPI 3.0 mediante Swagger UI y la bitácora de operaciones en \texttt{auditoria\_logs} facilitan la revisión técnica del sistema y su mantenimiento por equipos multidisciplinarios.
+    \item \textbf{Modelo de Datos:} Prisma y las migraciones describen los modelos operativos; Express usa propiedades Prisma como \texttt{numeroEmpleado}, \texttt{tipoAsistencia} y \texttt{rutaReferencia}, mapeadas a las columnas físicas de PostgreSQL.
+    \item \textbf{Flujo del Kiosco:} La terminal compartida en el puerto 5174 identifica al empleado, consulta su progreso diario a Express, registra el evento siguiente y vuelve al estado neutro tras mostrar el comprobante.
+    \item \textbf{Pruebas Funcionales:} Los scripts existentes describen comprobaciones de secuencia, fecha/hora e importación; sus resultados no están registrados. La concurrencia entre verificación y guardado de referencias biométricas permanece como limitación conocida.
 \end{enumerate}
 
 \section{Líneas de Trabajo Futuro}
-Para fases subsecuentes del proyecto se establecen las siguientes directrices tecnológicas:
+Para etapas evolutivas posteriores del sistema se proponen las siguientes directrices:
 \begin{itemize}
-    \item \textbf{Mejora del reconocimiento facial:} Evaluar mecanismos de prueba de vida, calibración del umbral y métricas de precisión del flujo DeepFace/FastAPI, conservando el servicio centralizado y sin trasladar el reconocimiento al navegador.
-    \item \textbf{Módulo de Permisos e Incidencias Laborales:} Permitir al personal registrar solicitudes de pase de salida o justificaciones médicas con firma electrónica, asociándolas a las ausencias detectadas en los reportes.
-    \item \textbf{Aplicación Progresiva (PWA) con Almacenamiento Local Temporal:} Habilitar capacidades \textit{offline-first} para permitir marcajes continuos en terminales de acceso que sufran cortes esporádicos de conectividad a internet, sincronizándose de forma diferida hacia PostgreSQL.
+    \item Ejecutar las pruebas de integración sobre una base de datos aislada y conservar resultados reproducibles para asistencia, auditoría y exportación.
+    \item Fortalecer el reconocimiento facial existente mediante la evaluación de técnicas de detección de vida y pruebas ante distintas condiciones de iluminación.
+    \item Módulo de justificaciones y permisos laborales con firma electrónica avanzada.
+    \item Implementación de notificaciones automáticas a supervisores vía mensajería instantánea o correo electrónico ante ausencias consecutivas o acumulación de retardos.
+    \item Configurar y validar Docker/Compose y la persistencia de PostgreSQL y evidencias antes de declarar listo el despliegue contenedorizado.
 \end{itemize}
-

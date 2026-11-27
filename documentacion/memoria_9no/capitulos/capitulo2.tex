@@ -8,148 +8,124 @@ Bohórquez Tinizaray (2024) desarrolló \textit{Sistema web para el registro y c
 
 Saldaña Ochavano (2024), en la tesis \textit{Desarrollo de un sistema web de control de asistencia de personal con tecnología contactless código QR para empresas del sector PYMES}, propuso utilizar códigos QR para registrar entradas y salidas sin contacto físico. La propuesta busca reducir las dificultades de los métodos tradicionales y facilitar la consulta en línea de información de asistencia y absentismo. Este trabajo permite comparar diferentes mecanismos de identificación con el flujo de AIFA, que incorpora reconocimiento facial, evidencia fotográfica y validación secuencial de los movimientos de asistencia \cite{saldana2024}.
 
-Mohd Kamil, Zaini, Mazalan y Ahamad (2023), en el artículo \textit{Online attendance system based on facial recognition with face mask detection}, presentaron un sistema web de asistencia con reconocimiento facial y detección de cubrebocas. La solución utiliza una cámara para capturar imágenes y enviarlas a un servidor; para su desarrollo se reportan Python, OpenCV, un modelo basado en Máquinas de Soporte Vectorial (SVM), PHP y MySQL. Los autores reportaron una precisión aproximada de 81.8\,\% en reconocimiento facial y 80\,\% en detección de cubrebocas, y señalaron que la cantidad de imágenes disponibles influye en la precisión. Este trabajo es una referencia directa para el uso de cámaras y reconocimiento facial en el registro de asistencia. A diferencia de esa propuesta, AIFA integra el reconocimiento en el módulo Kiosko junto con el control secuencial de los cuatro movimientos de asistencia, sin incluir detección de cubrebocas \cite{mohdkamil2023}.
+Mohd Kamil, Zaini, Mazalan y Ahamad (2023), en el artículo \textit{Online attendance system based on facial recognition with face mask detection}, presentaron un sistema web de asistencia con reconocimiento facial y detección de cubrebocas. La solución utiliza una cámara para capturar imágenes y enviarlas a un servidor; para su desarrollo se reportan Python, OpenCV, un modelo basado en Máquinas de Soporte Vectorial (SVM), PHP y MySQL. Los autores reportaron una precisión aproximada de 81.8\,\% en reconocimiento facial y 80\,\% en detección de cubrebocas, y señalaron que la cantidad de imágenes disponibles influye en la precisión. Este trabajo es una referencia directa para el uso de cámaras y reconocimiento facial en el registro de asistencia. AIFA también integra reconocimiento facial en el kiosco, mediante un microservicio FastAPI + DeepFace y referencias biométricas asociadas con el empleado; no incluye detección de cubrebocas \cite{mohdkamil2023}.
 
 \section{Estado del Arte}
 Se comparan trabajos relacionados con sistemas web para el registro y control de asistencia, considerando sus objetivos, tecnologías, resultados y aportaciones al proyecto.
 
-{\small
-\setlength{\tabcolsep}{3pt}
-\begin{longtable}{|p{0.6cm}|p{2.3cm}|p{2.7cm}|p{2.6cm}|p{2.8cm}|p{4.0cm}|}
+\begin{table}[p]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{|p{2.7cm}|X|p{2.8cm}|X|}
+\hline
+\textbf{Estudio} & \textbf{Objetivo} & \textbf{Tecnología o método} & \textbf{Resultados y relación con AIFA} \\
+\hline
+Carhuapoma Romero (2023) \cite{carhuapoma2023} & Mejorar el control de asistencia del personal de Secure Digital Technologies SAC mediante un sistema web. & Sistema web; las fuentes consultadas no especifican el stack. & Reporta alfa de Cronbach de 0.906 y significancia de 0.000. Aporta evidencia sobre digitalización y centralización del proceso. \\
+\hline
+Bohórquez Tinizaray (2024) \cite{bohorquez2024} & Automatizar el registro y control de asistencia de empleados administrativos. & PHP, MySQL, XAMPP y arquitectura MVC. & Incluye administración de empleados, horarios, asistencias, justificaciones y reportes; es referente para el panel administrativo de AIFA. \\
+\hline
+Saldaña Ochavano (2024) \cite{saldana2024} & Desarrollar un sistema web de asistencia para PYMES mediante marcaje sin contacto. & Códigos QR y consulta web. & Propone registrar entradas y salidas y consultar asistencia y absentismo; permite comparar QR con el reconocimiento facial integrado en AIFA. \\
+\hline
+Mohd Kamil et al. (2023) \cite{mohdkamil2023} & Registrar asistencia mediante reconocimiento facial y detección de cubrebocas. & Python, OpenCV, SVM, PHP y MySQL. & Reporta 81.8\,\% de precisión facial y 80\,\% en detección de cubrebocas. AIFA integra FastAPI + DeepFace y referencias en \texttt{BiometriaEmpleado}, sin detectar cubrebocas. \\
+\hline
+\end{tabularx}
 \caption{Comparación de trabajos relacionados con el control de asistencia.}
-\label{tab:estado-arte}\\
-\hline
-\textbf{Ref.} & \textbf{Autor(es) / Año} & \textbf{Objetivo} & \textbf{Tecnologías} & \textbf{Resultados} & \textbf{Relación con AIFA} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Ref.} & \textbf{Autor(es) / Año} & \textbf{Objetivo} & \textbf{Tecnologías} & \textbf{Resultados} & \textbf{Relación con AIFA} \\
-\hline
-\endhead
-\hline
-\multicolumn{6}{r}{Continúa en la siguiente página.}\\
-\endfoot
-\hline
-\endlastfoot
-\cite{carhuapoma2023} & Carhuapoma Romero (2023) & Mejorar el control de asistencia del personal de Secure Digital Technologies SAC mediante un sistema web. & No se especifican tecnologías concretas en la información consultada. & Se reportó una relación estadísticamente significativa entre el sistema web y la mejora del control de asistencia (significancia de 0.000). & Muestra la utilidad de digitalizar el control de asistencia y centralizar la información. \\
-\hline
-\cite{bohorquez2024} & Bohórquez Tinizaray (2024) & Desarrollar un sistema web para el registro y control de asistencia de empleados administrativos. & PHP, MySQL, XAMPP y arquitectura Modelo-Vista-Controlador (MVC). & Aplicación funcional con módulos de usuarios, roles, horarios, empleados, asistencias, justificaciones, entradas, salidas y reportes. & Aporta referencias sobre la organización de módulos administrativos y la gestión centralizada de registros y reportes. \\
-\hline
-\cite{saldana2024} & Saldaña Ochavano (2024) & Desarrollar un sistema web de asistencia para PYMES mediante códigos QR sin contacto. & Códigos QR y sistema web; no se especifica un stack completo. & Propone registrar entradas y salidas sin contacto y consultar en línea información de asistencia y absentismo. & Permite comparar mecanismos de identificación; AIFA integra reconocimiento facial, evidencia fotográfica y validación secuencial. \\
-\hline
-\cite{mohdkamil2023} & Mohd Kamil et al. (2023) & Desarrollar un sistema web de asistencia basado en reconocimiento facial y detección de cubrebocas. & Python, OpenCV, SVM, PHP, MySQL, HTML, JavaScript y CSS. & Precisión reportada de 81.8\,\% en reconocimiento facial y 80\,\% en detección de cubrebocas. & Comparte el uso de reconocimiento facial para asistencia; AIFA lo integra en Kiosko y lo combina con el control secuencial, sin detección de cubrebocas. \\
-\end{longtable}
-}
+\label{tab:estado-arte}
+\end{table}
 
 \subsection{Análisis del Estado del Arte}
 A partir de los trabajos revisados, se identifica que los sistemas web pueden mejorar el registro y control de asistencia al centralizar información, facilitar la administración y agilizar la consulta de datos. Las propuestas analizadas presentan enfoques distintos: Carhuapoma Romero (2023) estudia la mejora del proceso mediante un sistema web; Bohórquez Tinizaray (2024) desarrolla módulos administrativos para gestionar empleados, horarios, asistencias y reportes; Saldaña Ochavano (2024) incorpora códigos QR como mecanismo sin contacto; y Mohd Kamil et al. (2023) integran cámaras, reconocimiento facial y detección de cubrebocas.
 
 Aunque los trabajos comparten el propósito de optimizar el control de asistencia, difieren en sus mecanismos de identificación y funcionalidades. En conjunto, ofrecen referencias para diseñar herramientas que faciliten la administración, el almacenamiento y la consulta de información laboral.
 
-El proyecto \textit{Desarrollo de un sistema web para el control de asistencia del personal de AIFA} integra el reconocimiento facial en el módulo Kiosko y registra los movimientos de entrada, salida a comida, regreso de comida y salida, solicitando una fotografía como evidencia y validando el orden correspondiente. A diferencia de Mohd Kamil et al. (2023), el sistema AIFA no contempla detección de cubrebocas; combina el reconocimiento facial con el control secuencial y la gestión de personal, solicitudes de activación y consulta de asistencias. De esta manera, retoma enfoques de los trabajos revisados y los adapta a las necesidades de control de asistencia de la empresa Carga Aérea Consolidada, S. A. de C. V.
+El proyecto \textit{Desarrollo de un sistema web para el control de asistencia del personal de AIFA} integra el reconocimiento facial en el módulo Kiosko mediante un microservicio FastAPI + DeepFace. El sistema compara la imagen capturada con las fotografías de referencia del empleado almacenadas en \texttt{BiometriaEmpleado} y registra los movimientos de entrada, salida a comida, regreso de comida y salida, solicitando una fotografía como evidencia y validando el orden correspondiente. A diferencia de Mohd Kamil et al. (2023), AIFA no contempla detección de cubrebocas; combina el reconocimiento facial con el control secuencial y la gestión de personal, solicitudes de activación y consulta de asistencias. De esta manera, retoma enfoques de los trabajos revisados y los adapta a las necesidades de control de asistencia de la empresa Carga Aérea Consolidada, S. A. de C. V.
 
 \section{Patrón Arquitectónico del Sistema}
-El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado. El panel y el kiosco consumen la API REST de Express; para reconocimiento y registro de referencias faciales, el frontend también se comunica con FastAPI. Esta separación distribuye las responsabilidades entre los siguientes componentes:
+El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado y utiliza servicios HTTP con interfaces REST para comunicar el frontend con Express y el microservicio facial. Este diseño separa las responsabilidades:
 \begin{itemize}
-    \item \textbf{Capa de Presentación (Frontend):} Construida con React 19, TypeScript, Vite y Tailwind CSS. Se generan dos aplicaciones: el panel administrativo en el puerto \texttt{5173}, que utiliza JWT en las operaciones protegidas, y el kiosco compartido en \texttt{5174}, que no requiere sesión administrativa ni captura manual del número de empleado. Al servirse en orígenes distintos, cada aplicación mantiene su propio almacenamiento del navegador.
-    \item \textbf{Backend de negocio (Express y Prisma):} El servidor Node.js/Express 5 escucha en \texttt{3001}, usa Prisma para acceder a PostgreSQL y aplica JWT a las operaciones administrativas. El kiosco consume sin sesión de administrador las rutas públicas de consulta del empleado, progreso diario y registro de asistencia; el backend valida el empleado y el orden del evento.
-    \item \textbf{Microservicio facial (FastAPI):} El servicio Python/FastAPI recibe las solicitudes de reconocimiento y alta biométrica; en desarrollo local el frontend lo busca en \texttt{localhost:8000}, y su URL puede configurarse mediante \texttt{VITE\_FACE\_API\_URL}. DeepFace con VGG-Face compara las capturas con las referencias; la identidad y los datos biométricos se consultan o guardan en PostgreSQL. Las fotografías de referencia facial se almacenan en el directorio de datos configurable del servicio.
-    \item \textbf{Persistencia y evidencia:} Express y el microservicio utilizan PostgreSQL mediante \texttt{DATABASE\_URL}. Las fotografías de evidencia de asistencia se guardan por separado en \texttt{uploads/asistencias/}, bajo la raíz del proyecto, y PostgreSQL conserva su referencia relativa. Este repositorio no presupone que una instancia de producción o AWS RDS esté activa.
+    \item \textbf{Capa de Presentación (Frontend):} Aplicación React 19 y TypeScript con dos entradas Vite: panel administrativo en \texttt{localhost:5173}, protegido mediante JWT, y kiosco compartido en \texttt{localhost:5174}, sin sesión de administrador.
+    \item \textbf{Capa de Negocio y Servicios (Backend):} Node.js y Express 5 con Prisma ORM; aplica las reglas de empleados, asistencia y puntualidad, valida JWT en operaciones administrativas y expone el registro de asistencia utilizado por el kiosco.
+    \item \textbf{Servicio de Reconocimiento Facial:} Microservicio Python con FastAPI y DeepFace (modelo VGG-Face) que recibe la captura del kiosco, compara el rostro con referencias biométricas y devuelve la identidad reconocida.
+    \item \textbf{Capa de Persistencia:} PostgreSQL almacena empleados, asistencia y referencias biométricas. Las fotografías de evidencia de los marcajes se guardan en disco, bajo \texttt{uploads/asistencias}, con su referencia asociada en la base de datos.
 \end{itemize}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth]{imagenes/05-bloques-arquitectura.png}
-    \caption{Diagrama de bloques de la arquitectura desacoplada del sistema.}
+    \caption{Diagrama de bloques de la arquitectura desacoplada; el flujo de kiosco se complementa con el microservicio FastAPI + DeepFace descrito en este capítulo.}
     \label{fig:arquitectura_bloques_9no}
 \end{figure}
 
-Las siguientes capturas muestran los dos puntos de entrada de la plataforma: la administración protegida mediante JWT y el kiosco compartido listo para una nueva captura facial.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.88\textwidth]{imagenes/login_admin.png}
-    \caption{Acceso administrativo protegido por JWT en el panel local de \texttt{localhost:5173}.}
-    \label{fig:login_admin}
-\end{figure}
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.88\textwidth]{imagenes/kiosco_neutro.png}
-    \caption{Estado neutro inicial del kiosco compartido en \texttt{localhost:5174}, con guía de captura facial.}
+    \includegraphics[width=0.88\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/kiosco_neutro.png}
+    \caption{Estado inicial del kiosco compartido en \texttt{localhost:5174}, listo para una nueva captura facial.}
     \label{fig:kiosco_neutro}
 \end{figure}
 
-\section{PostgreSQL y Configuración de Despliegue}
-El esquema de datos utiliza PostgreSQL y Prisma obtiene la conexión desde \texttt{DATABASE\_URL}. La misma base relacional es consultada por Express y por el servicio facial para mantener sincronizados el directorio de empleados y sus registros biométricos. La conexión puede apuntar a una instancia local o administrada; la configuración del repositorio no demuestra por sí sola que un clúster de producción esté activo.
-
-\subsection{Conexión y Seguridad de la Persistencia}
-\begin{itemize}
-    \item \textbf{Configuración externa:} Las credenciales y el destino de PostgreSQL se proporcionan mediante variables de entorno; no se codifican en el frontend ni en el repositorio.
-    \item \textbf{Acceso de red:} El despliegue debe permitir la comunicación del backend y del servicio facial con PostgreSQL por el puerto configurado para la base de datos. Las reglas de red, respaldos y alta disponibilidad dependen del entorno donde se despliegue.
-    \item \textbf{Cifrado en tránsito:} El uso de SSL/TLS se define en la cadena de conexión y en la configuración del proveedor de base de datos; no se presenta como una validación realizada por las pruebas locales descritas en este documento.
-\end{itemize}
-
-\section{Lógica Procedural en Base de Datos: Triggers en PL/pgSQL}
-La migración PostgreSQL define un disparador para calcular la fecha y hora del registro en el huso horario configurado. Cuando la migración está aplicada, esta lógica evita depender de fechas enviadas por el cliente web o calculadas por la aplicación.
-
-En este proyecto, se implementó un disparador procedural (\textit{Trigger}) nativo en lenguaje \textbf{PL/pgSQL}: \texttt{trigger\_calc\_asistencia\_fecha\_hora()}. Cada vez que una tupla de asistencia es insertada o actualizada, el motor PostgreSQL intercepta la estampa universal \texttt{timestamp} y deriva de forma determinista y atómica las columnas \texttt{fecha} (tipo \texttt{DATE}) y \texttt{hora} (tipo \texttt{TIME(0)}) aplicando la conversión explícita:
-\begin{equation}
-    \text{columna} = \left(\text{NEW.timestamp} \text{ AT TIME ZONE } \texttt{'America/Mexico\_City'}\right)::\text{tipo}
-\end{equation}
-Cuando la migración está aplicada, PostgreSQL calcula la fecha y hora que corresponden al huso horario configurado; no se trata de una garantía de que el trigger esté activo en cualquier instancia sin verificar su despliegue.
-
 \section{Modelo Relacional y Normalización (3FN)}
-La base de datos se reestructuró a partir de las tres formas normales de Edgar F. Codd:
+A diferencia de sistemas preliminares con tablas planas o desnormalizadas, el esquema relacional se organiza siguiendo las tres formas normales de Codd:
 \begin{enumerate}
-    \item \textbf{Primera Forma Normal (1FN):} Todos los atributos son atómicos. Se eliminaron cadenas compuestas y listas separadas por comas, asignando tipos de datos unívocos (\texttt{UUID}, \texttt{VARCHAR}, \texttt{TIMESTAMPTZ}).
-    \item \textbf{Segunda Forma Normal (2FN):} Cumpliendo 1FN, todos los atributos no clave dependen en su totalidad de la clave primaria. En la entidad \texttt{empleados}, la clave primaria natural es \texttt{numero\_empleado}, y todos sus datos personales dependen directamente de ella.
-    \item \textbf{Tercera Forma Normal (3FN):} Cumpliendo 2FN, se eliminan dependencias transitivas. Los nombres y descripciones de sedes, áreas y turnos se extrajeron hacia catálogos maestros independientes (\texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos}), relacionándose con los empleados a través de identificadores \texttt{UUID} (\texttt{sede\_id}, \texttt{area\_id}, \texttt{turno\_id}) con integridad foránea (\texttt{FOREIGN KEY}).
+    \item \textbf{Primera Forma Normal (1FN):} Todos los atributos son atómicos y no existen grupos repetitivos. Cada campo contiene un valor indivisible (por ejemplo, separación de fecha y hora, y eliminación de cadenas compuestas).
+    \item \textbf{Segunda Forma Normal (2FN):} Cumpliendo 1FN, todos los atributos que no forman parte de la clave primaria dependen de manera funcional completa de dicha clave, eliminando dependencias parciales.
+    \item \textbf{Tercera Forma Normal (3FN):} Cumpliendo 2FN, no existen dependencias funcionales transitivas entre atributos no clave. La información repetitiva (sedes, áreas y turnos) se desacopla en catálogos maestros independientes (\texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos}) vinculados a la entidad \texttt{empleados} mediante claves foráneas (\texttt{FOREIGN KEY}).
 \end{enumerate}
 
-\section{Estrategia de Persistencia Multimedia: Disco vs. Base de Datos}
-Un dilema clásico en ingeniería de software consiste en definir el almacenamiento de imágenes: inserción directa en base de datos como tipos binarios (\texttt{BLOB} / \texttt{BYTEA} o Base64) versus almacenamiento en el sistema de archivos con referencia unívoca en la base de datos.
-
-En el sistema AIFA se adoptó de manera justificada el almacenamiento en \textbf{disco físico con referencia URL}:
-\begin{itemize}
-    \item Almacenar cadenas Base64 o binarios directamente en tablas PostgreSQL satura el tamaño de la base de datos (un incremento del 33\% en tamaño por codificación Base64), degrada los respaldos automáticos y eleva el consumo de memoria RAM en el \textit{buffer pool} de PostgreSQL.
-    \item En la arquitectura implementada, las fotografías capturadas en el kiosco se decodifican y guardan bajo \texttt{uploads/asistencias/} en la raíz del proyecto; la ruta se resuelve desde el archivo del backend y no depende del directorio de trabajo del proceso.
-    \item En la tabla \texttt{fotografias}, únicamente se persiste la clave foránea hacia la asistencia y la cadena de ruta relativa (\texttt{ruta\_referencia}), asegurando transacciones hiper-ligeras de pocos bytes.
-\end{itemize}
-
-\section{Fundamento de Biometría Facial Vectorizada}
-El reconocimiento está implementado en el microservicio FastAPI con DeepFace y el modelo \texttt{VGG-Face}. El servicio genera un descriptor facial y lo guarda como \texttt{JSONB} en \texttt{biometria\_empleado}; su dimensión depende del modelo y no se fija en 128. Para comparar la captura con las referencias registradas se utiliza la métrica coseno y el umbral que devuelve DeepFace. La fotografía de referencia se conserva como archivo bajo el directorio \texttt{fotos} del almacén de datos del servicio (configurable mediante \texttt{AIFA\_FACIAL\_DATA\_DIR}); PostgreSQL conserva sus metadatos y descriptor. Este proceso ocurre en FastAPI, no en el navegador.
-
-\section{Estandarización Contractual con OpenAPI 3.0 y Swagger UI}
-El desarrollo moderno de microservicios y APIs REST requiere contratos formales independientes del código de implementación. Se integró la especificación \textbf{OpenAPI 3.0} a través de \textbf{Swagger UI} en el backend Express:
-\begin{itemize}
-    \item \textbf{Diseño por Contrato:} Cada ruta, método HTTP, esquema de solicitud (\textit{requestBody}), código de respuesta y formato de error se encuentra documentado bajo un esquema canónico.
-    \item \textbf{Consola Interactiva:} Swagger UI (\texttt{/api/docs}) permite inspeccionar y ejecutar peticiones contra la instancia configurada cuando el backend está disponible; \textit{Authorize} permite proporcionar el JWT administrativo para las rutas protegidas. Su presencia no implica que se hayan ejecutado pruebas contra AWS RDS.
-    \item \textbf{Compatibilidad con Túneles de Exposición:} Al configurar rutas relativas (\texttt{url: '/'}), la documentación opera fluidamente tanto en entornos de laboratorio local (\texttt{localhost:3001}) como en despliegues distribuidos expuestos vía HTTPS mediante herramientas de túnel (\texttt{localtunnel} y \texttt{ngrok}).
-\end{itemize}
+Esta normalización reduce la redundancia y favorece la consistencia de las actualizaciones y la consulta de información.
 
 \section{Tecnologías de la Capa de Datos}
 
-\subsection{Motor PostgreSQL}
-PostgreSQL se distingue por su robustez, fidelidad a los estándares ANSI SQL y extensibilidad:
+\subsection{PostgreSQL}
+PostgreSQL es el sistema gestor de bases de datos relacional utilizado en el proyecto. El esquema y las operaciones documentadas incluyen:
 \begin{itemize}
-    \item Tipos enumerados (\texttt{ENUM}) gestionados a nivel de catálogo para estados cerrados (\texttt{estado\_empleado}, \texttt{tipo\_asistencia}, \texttt{estatus\_puntualidad}, \texttt{rol\_admin}, \texttt{estado\_carga}).
-    \item Tipos estructurados \texttt{JSONB} para detalle de errores de carga masiva y cargas forenses de auditoría.
-    \item Claves foráneas con integridad referencial (\texttt{ON DELETE RESTRICT} para proteger asistencias y empleados, y \texttt{ON DELETE CASCADE} para fotografías vinculadas).
+    \item Soporte nativo para tipos estructurados modernos: \texttt{UUID} para identificadores globales unívocos, tipos enumerados (\texttt{ENUM}) para estados cerrados (\texttt{ACTIVO}, \texttt{INACTIVO}, tipos de asistencia), y tipos nativos \texttt{DATE}, \texttt{TIME} y \texttt{TIMESTAMPTZ} para control cronométrico sin desfasamientos.
+    \item Soporte para documentos semiestructurados \texttt{JSONB} en campos de detalle de errores de importación y cargas útiles de auditoría.
+    \item Índices y restricciones únicas (\texttt{UNIQUE}) para prevenir registros duplicados en los marcajes.
 \end{itemize}
 
 \subsection{Prisma ORM 6}
-Prisma funge como la capa de abstracción de datos con seguridad de tipos (\textit{Type-Safety}):
+Prisma funge como puente entre el tipado estático de TypeScript y el motor PostgreSQL en el backend Express. A través de su cliente generado:
 \begin{itemize}
-    \item Genera un cliente tipado a partir del archivo \texttt{schema.prisma}; el destino PostgreSQL se determina mediante \texttt{DATABASE\_URL}.
-    \item Control estricto de migraciones reproducibles (\texttt{prisma migrate deploy}) con tabla interna de seguimiento \texttt{\_prisma\_migrations}.
-    \item Orquestación de transacciones atómicas (\texttt{prisma.\$transaction}) para las filas relacionadas de asistencia y fotografía en PostgreSQL. La escritura del archivo de evidencia ocurre fuera de esa transacción de base de datos.
+    \item Asegura seguridad de tipos (\textit{Type-Safety}) de extremo a extremo en todas las consultas.
+    \item Provee control de migraciones versionadas y reproducibles (\texttt{prisma migrate}).
+    \item Ejecuta transacciones atómicas (\texttt{prisma.\$transaction}) para agrupar operaciones relacionadas en la base de datos; ante un error, los cambios de la transacción se revierten (\texttt{ROLLBACK}).
 \end{itemize}
 
-\section{Tecnologías de la Capa de Negocio y Presentación}
+\subsection{FastAPI y DeepFace}
+El reconocimiento facial se implementa en un microservicio Python con FastAPI. Al registrar referencias, el servicio utiliza DeepFace con el modelo VGG-Face para generar un descriptor y conserva este dato junto con referencias fotográficas asociadas al número de empleado en el modelo \texttt{BiometriaEmpleado} y la tabla \texttt{biometria\_empleado}. Durante el reconocimiento, compara la imagen enviada desde el kiosco con esas fotografías de referencia y devuelve si existe una coincidencia.
+
+\section{Tecnologías de la Capa de Negocio}
+
+\subsection{Node.js y Express 5}
+Node.js ofrece el entorno de ejecución basado en el motor V8 de Google con arquitectura asíncrona no bloqueante dirigida por eventos. Express 5 actúa como enrutador y framework middleware para:
 \begin{itemize}
-    \item \textbf{Node.js y Express 5:} Entorno de ejecución asíncrono no bloqueante con middleware de autenticación JWT, manejo de subida de archivos multipart con \texttt{multer} y procesamiento de hojas de cálculo con la biblioteca \texttt{xlsx}.
-    \item \textbf{React 19, TypeScript y Tailwind CSS:} Capa cliente reactiva con tipado estricto, gestión de estado local y maquetación responsiva con estilos utilitarios optimizados.
-    \item \textbf{WebRTC y Canvas API:} Acceso directo y seguro al periférico de cámara mediante \texttt{navigator.mediaDevices.getUserMedia}, proyectando el fotograma en un canvas para compresión instantánea en JPEG.
+    \item Filtrado y validación de cabeceras de autorización.
+    \item Procesamiento de archivos de importación mediante \texttt{multer}; las fotografías de asistencia se reciben en la API y se asocian a sus registros.
+    \item Gobernanza horaria centralizada bajo el estándar de zona horaria oficial \texttt{America/\allowbreak Mexico\_City}, evitando que el reloj de un dispositivo cliente altere la hora de marcaje.
 \end{itemize}
 
+\section{Tecnologías de la Capa de Presentación}
+
+\subsection{React 19 y Vite}
+React 19 proporciona el modelo declarativo basado en componentes reactivos y ganchos (\textit{hooks}). Vite ofrece un servidor de desarrollo ultra-rápido basado en ESM y empaquetado optimizado mediante Rollup para entornos productivos.
+
+\subsection{TypeScript y Tailwind CSS}
+TypeScript añade tipado estático riguroso a toda la base de código. Por su parte, Tailwind CSS implementa un diseño basado en clases de utilidad (\textit{utility-first}) que optimiza el rendimiento y proporciona una experiencia de usuario ergonómica, limpia y adaptada a terminales fijas o móviles de marcaje.
+
+\section{Captura Multimedia con WebRTC y Canvas API}
+La captura en tiempo real prescinde de plugins propietarios o dependencias nativas al utilizar el estándar web abierto \texttt{navigator.mediaDevices.getUserMedia}. La transmisión del flujo de vídeo se proyecta en un componente \texttt{<video>} y se rasteriza en un lienzo virtual \texttt{<canvas>} para exportar fotogramas comprimidos en formato JPEG, asegurando fidelidad visual con un peso inferior a 2 MB por captura.
+
+\section{Seguridad y Control de Acceso (RBAC)}
+El sistema implementa dos mecanismos complementarios:
+\begin{itemize}
+    \item \textbf{Criptografía y Autenticación con Bcrypt y JWT:} Las contraseñas administrativas se verifican con Bcrypt y el panel usa tokens JWT firmados para autorizar sus solicitudes al backend.
+    \item \textbf{Bitácora de Auditoría:} Las operaciones administrativas registradas por Express se guardan en \texttt{auditoria\_logs} con estampa temporal, dirección IP y detalle JSON.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/login_admin.png}
+    \caption{Acceso al panel administrativo en \texttt{localhost:5173}, protegido por autenticación y JWT.}
+    \label{fig:login_admin}
+\end{figure}
