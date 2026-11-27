@@ -4,6 +4,7 @@ Servicio de reconocimiento facial para el sistema AIFA.
 
 import asyncio
 import logging
+import math
 import os
 import re
 import unicodedata
@@ -540,10 +541,11 @@ def _listar_empleados() -> list[dict]:
     return empleados
 
 
-def _listar_fotos_para_reconocimiento() -> list[dict]:
+def _listar_fotos_para_reconocimiento(
+    incluir_inactivos: bool = False,
+) -> list[dict]:
     with closing(_connect_database()) as connection, connection:
-        rows = connection.execute(
-            """
+        query = """
             SELECT
                 empleado.numero_empleado,
                 empleado.nombre_completo AS nombre,
@@ -556,10 +558,11 @@ def _listar_fotos_para_reconocimiento() -> list[dict]:
             LEFT JOIN cat_sedes AS sede ON sede.id = empleado.sede_id
             JOIN biometria_empleado AS biometria
                 ON biometria.numero_empleado = empleado.numero_empleado
-            WHERE biometria.activa = TRUE
-            ORDER BY empleado.numero_empleado
-            """
-        ).fetchall()
+        """
+        if not incluir_inactivos:
+            query += " WHERE biometria.activa = TRUE"
+        query += " ORDER BY empleado.numero_empleado"
+        rows = connection.execute(query).fetchall()
         registros = []
         for empleado in rows:
             referencias = _referencias_validas(empleado["fotos_referencia"])
@@ -574,6 +577,79 @@ def _listar_fotos_para_reconocimiento() -> list[dict]:
                 )
 
     return registros
+
+
+def _comparar_fotografia_con_referencia(
+    contenido: bytes,
+    ruta_foto: Path,
+) -> dict:
+    return DeepFace.verify(
+        img1_path=BytesIO(contenido),
+        img2_path=str(ruta_foto),
+        model_name="VGG-Face",
+        detector_backend="opencv",
+        distance_metric="cosine",
+        align=True,
+    )
+
+
+def _buscar_rostro_duplicado(
+    contenido: bytes,
+    numero_empleado: str,
+) -> dict | None:
+    mejor_coincidencia: dict | None = None
+    menor_distancia = float("inf")
+
+    for registro in _listar_fotos_para_reconocimiento(incluir_inactivos=True):
+        if registro["numero_empleado"] == numero_empleado:
+            continue
+
+        archivo = registro.get("archivo")
+        if (
+            not isinstance(archivo, str)
+            or not archivo
+            or Path(archivo).name != archivo
+        ):
+            raise RuntimeError(
+                "No se pudo verificar una fotografía biométrica existente."
+            )
+
+        ruta_foto = PHOTOS_DIR / archivo
+        if not ruta_foto.is_file():
+            raise RuntimeError(
+                "No se pudo verificar una fotografía biométrica existente."
+            )
+
+        try:
+            comparacion = _comparar_fotografia_con_referencia(contenido, ruta_foto)
+        except Exception as error:
+            logging.exception(
+                "Error al comprobar duplicidad con la referencia facial %s",
+                archivo,
+            )
+            raise RuntimeError(
+                "No se pudo completar la validación de rostros duplicados."
+            ) from error
+
+        if comparacion["verified"]:
+            try:
+                distancia = float(comparacion["distance"])
+            except (KeyError, TypeError, ValueError, OverflowError) as error:
+                raise RuntimeError(
+                    "No se pudo determinar la similitud de una referencia facial."
+                ) from error
+            if not math.isfinite(distancia) or distancia < 0:
+                raise RuntimeError(
+                    "No se pudo determinar la similitud de una referencia facial."
+                )
+            if distancia < menor_distancia:
+                menor_distancia = distancia
+                mejor_coincidencia = {
+                    "numero_empleado": registro["numero_empleado"],
+                    "nombre": registro["nombre"],
+                }
+
+    return mejor_coincidencia
 
 
 def _reconocer_fotografia(contenido: bytes) -> dict:
@@ -594,14 +670,7 @@ def _reconocer_fotografia(contenido: bytes) -> dict:
         # Una foto de referencia corrupta no debe invalidar a las demás, pero
         # si todas fallan se propaga el error para no simular un "no reconocido".
         try:
-            comparacion = DeepFace.verify(
-                img1_path=BytesIO(contenido),
-                img2_path=str(ruta_foto),
-                model_name="VGG-Face",
-                detector_backend="opencv",
-                distance_metric="cosine",
-                align=True,
-            )
+            comparacion = _comparar_fotografia_con_referencia(contenido, ruta_foto)
         except Exception as error:
             ultimo_error = error
             logging.exception(
@@ -914,6 +983,33 @@ async def registrar_fotografia(
             status_code=422,
             detail="No se pudo generar la referencia biométrica de la fotografía.",
         ) from error
+
+    try:
+        rostro_duplicado = await asyncio.to_thread(
+            _buscar_rostro_duplicado,
+            contenido,
+            numero_limpio,
+        )
+    except Exception as error:
+        logging.exception("No se pudo validar la duplicidad de la fotografía facial")
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "No se pudo comprobar si el rostro ya está asociado a otro empleado. "
+                "No se registró la fotografía; intente nuevamente."
+            ),
+        ) from error
+
+    if rostro_duplicado:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "El rostro ya está asociado al empleado "
+                f"{rostro_duplicado['numero_empleado']} "
+                f"({rostro_duplicado['nombre']}). Verifique el número de empleado "
+                "antes de registrar esta fotografía."
+            ),
+        )
 
     registro = {
         "id": str(uuid.uuid4()),

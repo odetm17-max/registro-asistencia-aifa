@@ -4,12 +4,14 @@ import { getAdminUser } from '../services/mockStorageService';
 import { AdminLoginPage } from '../components/admin/AdminLoginPage';
 import { AdminDashboardPage } from '../components/admin/AdminDashboardPage';
 import { ForcePasswordChangeModal } from '../components/admin/ForcePasswordChangeModal';
+import { getStoredToken, removeStoredToken } from '../services/apiClient';
 
 const SESSION_KEY = 'cargo_admin_session_v1';
 
 function hasStoredSession(): boolean {
   return !!(
-    localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY)
+    getStoredToken() &&
+    (localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY))
   );
 }
 
@@ -25,10 +27,9 @@ export function AdminApp() {
   );
 
   const handleLoginSuccess = (remember: boolean) => {
-    (remember ? localStorage : sessionStorage).setItem(
-      SESSION_KEY,
-      String(Date.now()),
-    );
+    localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+    (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, String(Date.now()));
     setAdminAuthed(true);
     setAdminInitialTab('dashboard');
     setAdminKey((k) => k + 1);
@@ -37,6 +38,7 @@ export function AdminApp() {
   const handleLogout = () => {
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
+    removeStoredToken();
     setAdminAuthed(false);
     setAdminInitialTab('dashboard');
   };

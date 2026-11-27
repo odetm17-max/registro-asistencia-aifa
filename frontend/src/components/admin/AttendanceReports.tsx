@@ -19,6 +19,7 @@ import {
 import { PhotoLightboxModal } from './PhotoLightboxModal';
 import { exportAttendanceToExcel, formatDateEs } from '../../utils/exportUtils';
 import { useServerClock } from '../../hooks/useServerClock';
+import { AttendanceEvidenceImage } from './AttendanceEvidenceImage';
 
 const EVENT_BADGE_CLASS: Record<EventType, string> = {
   ENTRADA: 'event-entrada',
@@ -346,9 +347,9 @@ export function AttendanceReports() {
                         className="thumb-btn"
                         aria-label={`Ver fotografía del marcaje ${record.id}`}
                       >
-                        <img
-                          src={record.photoUrl}
-                          alt={`Fotoverificación de ${record.employeeName}`}
+                        <AttendanceEvidenceImage
+                          record={record}
+                          alt={`Fotografía de evidencia de ${record.employeeName}`}
                         />
                       </button>
                     </td>

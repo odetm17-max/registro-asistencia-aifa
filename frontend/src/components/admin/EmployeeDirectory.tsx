@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, FileSpreadsheet, Filter, Search, UserPlus } from 'lucide-react';
 import type { Employee } from '../../types';
 import {
@@ -12,6 +12,7 @@ import {
   toggleEmployeeStatus,
 } from '../../services/mockStorageService';
 import { apiRegistrarFotoBiometrica } from '../../services/apiClient';
+import { KIOSK_URL } from '../../admin/config';
 import { EmployeeCrudTable } from './EmployeeCrudTable';
 import { EmployeeFormModal, type EmployeeDraft } from './EmployeeFormModal';
 import { ExcelImportModal } from './ExcelImportModal';
@@ -28,7 +29,12 @@ export function EmployeeDirectory() {
     draft: EmployeeDraft | null;
   }>({ open: false, mode: 'create', draft: null });
   const [importOpen, setImportOpen] = useState(false);
-  const [flash, setFlash] = useState<{ ok: boolean; message: string } | null>(null);
+  const [flash, setFlash] = useState<{
+    ok: boolean;
+    message: string;
+    action?: 'open-kiosk';
+  } | null>(null);
+  const flashTimer = useRef<number | null>(null);
 
   const employees = useMemo(
     () => getEmployees(),
@@ -43,9 +49,22 @@ export function EmployeeDirectory() {
     [version],
   );
 
-  const notify = (ok: boolean, message: string) => {
-    setFlash({ ok, message });
-    window.setTimeout(() => setFlash(null), 3500);
+  const notify = (
+    ok: boolean,
+    message: string,
+    action?: 'open-kiosk',
+  ) => {
+    if (flashTimer.current !== null) {
+      window.clearTimeout(flashTimer.current);
+      flashTimer.current = null;
+    }
+    setFlash({ ok, message, action });
+    if (!action) {
+      flashTimer.current = window.setTimeout(() => {
+        setFlash(null);
+        flashTimer.current = null;
+      }, 3500);
+    }
   };
 
   const refresh = () => setVersion((v) => v + 1);
@@ -100,7 +119,6 @@ export function EmployeeDirectory() {
       }
     }
 
-    setFormState({ open: false, mode: 'create', draft: null });
     notify(
       true,
       `${mode === 'edit' || original
@@ -108,6 +126,7 @@ export function EmployeeDirectory() {
         : `Empleado ${draft.fullName} registrado con el número ${draft.employeeNumber}`}${
         photo ? ' y fotografía facial registrada.' : '.'
       }`,
+      mode === 'create' && !original ? 'open-kiosk' : undefined,
     );
     return null;
   };
@@ -157,6 +176,18 @@ export function EmployeeDirectory() {
         <div className={`admin-flash animate-fade-in ${flash.ok ? 'ok' : 'err'}`}>
           <CheckCircle2 size={16} />
           {flash.message}
+          {flash.action === 'open-kiosk' && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                window.open(KIOSK_URL, '_blank', 'noopener,noreferrer');
+                setFlash(null);
+              }}
+            >
+              Abrir kiosco para reconocimiento
+            </button>
+          )}
         </div>
       )}
 
@@ -254,14 +285,16 @@ export function EmployeeDirectory() {
         onDelete={handleDelete}
       />
 
-      <EmployeeFormModal
-        open={formState.open}
-        mode={formState.mode}
-        initialDraft={formState.draft}
-        existingEmployees={employees}
-        onClose={() => setFormState({ open: false, mode: 'create', draft: null })}
-        onSave={handleSave}
-      />
+      {formState.open && (
+        <EmployeeFormModal
+          open={formState.open}
+          mode={formState.mode}
+          initialDraft={formState.draft}
+          existingEmployees={employees}
+          onClose={() => setFormState({ open: false, mode: 'create', draft: null })}
+          onSave={handleSave}
+        />
+      )}
 
       <ExcelImportModal
         open={importOpen}

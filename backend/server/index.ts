@@ -9,6 +9,7 @@ import multer from 'multer'
 import * as XLSX from 'xlsx'
 import { PrismaClient, Prisma } from '@prisma/client'
 import swaggerUi from 'swagger-ui-express'
+import { fileURLToPath } from 'node:url'
 import { swaggerDocument } from './swagger.js'
 import {
   getTodayDate,
@@ -24,6 +25,8 @@ import {
 const app = express()
 const prisma = new PrismaClient()
 const PORT = 3001
+const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url))
+const PROJECT_ROOT = path.resolve(SERVER_DIR, '../..')
 
 // JWT_SECRET es obligatoria
 const JWT_SECRET = process.env.JWT_SECRET ?? ''
@@ -33,13 +36,14 @@ if (!JWT_SECRET) {
 }
 
 // Directorio para guardar fotografías de asistencia en disco
-const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads', 'asistencias')
+const UPLOADS_ROOT = path.join(PROJECT_ROOT, 'uploads')
+const UPLOADS_DIR = path.join(UPLOADS_ROOT, 'asistencias')
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true })
 
 app.use(cors())
 app.use(express.json({ limit: '10mb' }))
 // Servir fotos guardadas en disco
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')))
+app.use('/uploads', express.static(UPLOADS_ROOT))
 
 // Swagger UI - Documentación interactiva
 app.get('/', (_req, res) => res.redirect('/api/docs'))
@@ -1011,14 +1015,30 @@ app.get('/api/asistencias/exportar', autenticarAdmin, async (req, res) => {
   }
 })
 
-// GET /api/asistencias/:id/fotografia — devuelve URL de la foto
+// GET /api/asistencias/:id/fotografia — entrega la imagen de evidencia
 app.get('/api/asistencias/:id/fotografia', autenticarAdmin, async (req, res) => {
   const id = (req.params.id || '').trim()
   if (!id) return res.status(400).json({ mensaje: 'Id requerido.' })
   try {
     const foto = await prisma.fotografia.findFirst({ where: { asistenciaId: id } })
     if (!foto) return res.status(404).json({ mensaje: 'Fotografía no encontrada.' })
-    return res.json({ rutaReferencia: foto.rutaReferencia, id: foto.id })
+    const fileName = path.basename(foto.rutaReferencia)
+    if (!fileName || fileName === '.' || fileName === '..') {
+      return res.status(404).json({ mensaje: 'Archivo de fotografía no encontrado.' })
+    }
+
+    const filePath = path.resolve(UPLOADS_DIR, fileName)
+    const relativePath = path.relative(UPLOADS_DIR, filePath)
+    if (
+      relativePath.startsWith('..') ||
+      path.isAbsolute(relativePath) ||
+      !fs.existsSync(filePath)
+    ) {
+      return res.status(404).json({ mensaje: 'Archivo de fotografía no encontrado.' })
+    }
+
+    res.setHeader('Cache-Control', 'private, no-store')
+    return res.sendFile(filePath)
   } catch (error) {
     console.error('[GET /api/asistencias/:id/fotografia] error:', error)
     return res.status(500).json({ mensaje: 'Error interno.' })

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { CalendarDays, Clock, Hash, User, X } from 'lucide-react';
 import type { AttendanceRecord } from '../../types';
 import { formatDateEs } from '../../utils/exportUtils';
+import { AttendanceEvidenceImage } from './AttendanceEvidenceImage';
 
 interface PhotoLightboxModalProps {
   record: AttendanceRecord | null;
@@ -48,8 +49,8 @@ export function PhotoLightboxModal({ record, onClose }: PhotoLightboxModalProps)
         </div>
 
         <div className="mt-4 overflow-hidden rounded-lg border-2 border-cargo-navy bg-slate-900">
-          <img
-            src={record.photoUrl}
+          <AttendanceEvidenceImage
+            record={record}
             alt={`Fotografía de ${record.employeeName} al registrar ${record.eventType}`}
             className="block h-[300px] w-full bg-slate-900 object-contain"
           />

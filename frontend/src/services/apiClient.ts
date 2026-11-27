@@ -10,6 +10,17 @@ import type {
 const API_BASE = '/api';
 const TOKEN_KEY = 'cargo_jwt_token';
 
+function apiUrl(path: string): string {
+  return path.startsWith('/') ? path : `${API_BASE}/${path}`;
+}
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 // ============================================================
 // CONVERSIÓN DE EVENTOS
 // ============================================================
@@ -51,10 +62,14 @@ export function getStoredToken(): string | null {
 }
 
 export function setStoredToken(token: string, remember = true): void {
+  const preferredStorage = remember ? localStorage : sessionStorage;
+  const otherStorage = remember ? sessionStorage : localStorage;
   try {
-    if (remember) localStorage.setItem(TOKEN_KEY, token);
-    else sessionStorage.setItem(TOKEN_KEY, token);
-  } catch { /* ignorar */ }
+    otherStorage.removeItem(TOKEN_KEY);
+    preferredStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    throw new Error('No se pudo guardar la sesión administrativa en este navegador.');
+  }
 }
 
 export function removeStoredToken(): void {
@@ -92,7 +107,7 @@ export async function apiRequest<T = any>(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const url = path.startsWith('/') ? path : `${API_BASE}/${path}`;
+    const url = apiUrl(path);
     const response = await fetch(url, { ...rest, headers: reqHeaders, signal: controller.signal });
     clearTimeout(timer);
 
@@ -253,7 +268,8 @@ export async function apiGetActiveEmployees(): Promise<Employee[]> {
 export async function apiGetEmployeeByNumber(numero: string): Promise<Employee | null> {
   const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`);
   if (res.ok && res.data) return mapBackendEmployee(res.data);
-  return null;
+  if (res.status === 404) return null;
+  throw new ApiError(res.error || 'No se pudo consultar el empleado', res.status);
 }
 
 export async function apiCreateEmployee(employee: {
@@ -269,7 +285,7 @@ export async function apiCreateEmployee(employee: {
     body: JSON.stringify(employee),
   });
   if (res.ok && res.data) return mapBackendEmployee(res.data);
-  throw new Error(res.error || 'Error al crear empleado');
+  throw new ApiError(res.error || 'Error al crear empleado', res.status);
 }
 
 async function toBiometricPhotoFile(photo: string | File): Promise<File> {
@@ -486,7 +502,7 @@ export async function apiUpdateEmployee(
     body: JSON.stringify(employee),
   });
   if (res.ok && res.data) return mapBackendEmployee(res.data);
-  throw new Error(res.error || 'Error al actualizar empleado');
+  throw new ApiError(res.error || 'Error al actualizar empleado', res.status);
 }
 
 export async function apiToggleEmployeeStatus(
@@ -527,7 +543,10 @@ export async function apiGetDailyLogs(numero: string): Promise<{
       ? null
       : toFrontendEventType(res.data.siguiente);
   const rawAsistencias = Array.isArray(res.data.asistencias) ? res.data.asistencias : [];
-  const asistencias = rawAsistencias.map(mapBackendAttendanceRecord);
+  const asistencias = rawAsistencias.map((record: any) => ({
+    ...mapBackendAttendanceRecord(record),
+    employeeNumber: numero,
+  }));
   return { eventos, siguiente, asistencias };
 }
 
@@ -573,4 +592,42 @@ export async function apiGetAttendanceRecords(
     return res.data.data.map(mapBackendAttendanceRecord);
   }
   return [];
+}
+
+export async function apiGetAttendancePhoto(attendanceId: string): Promise<Blob> {
+  const headers = new Headers({ Accept: 'image/*' });
+  const token = getStoredToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  let response: Response;
+  try {
+    response = await fetch(
+      apiUrl(`/api/asistencias/${encodeURIComponent(attendanceId)}/fotografia`),
+      { headers, signal: controller.signal },
+    );
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('La descarga de la fotografía tardó demasiado.');
+    }
+    throw new Error('No se pudo conectar para descargar la fotografía.');
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const message =
+      body && typeof body === 'object' && (body.mensaje || body.error)
+        ? body.mensaje || body.error
+        : `Error HTTP ${response.status} al descargar la fotografía.`;
+    throw new ApiError(message, response.status);
+  }
+
+  const photo = await response.blob();
+  if (!photo.type.startsWith('image/')) {
+    throw new Error('El servidor no devolvió un archivo de imagen válido.');
+  }
+  return photo;
 }

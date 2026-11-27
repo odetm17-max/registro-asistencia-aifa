@@ -16,6 +16,7 @@ import {
 } from '../../services/mockStorageService';
 import { useServerClock } from '../../hooks/useServerClock';
 import { KPICards } from './KPICards';
+import { AttendanceEvidenceImage } from './AttendanceEvidenceImage';
 import { PhotoLightboxModal } from './PhotoLightboxModal';
 import { formatDateEs } from '../../utils/exportUtils';
 
@@ -251,9 +252,9 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                   onClick={() => setSelectedRecord(record)}
                   className="feed-item"
                 >
-                  <img
-                    src={record.photoUrl}
-                    alt={`Fotoverificación de ${record.employeeName}`}
+                  <AttendanceEvidenceImage
+                    record={record}
+                    alt={`Fotografía de evidencia de ${record.employeeName}`}
                     className="feed-photo"
                   />
                   <div className="min-w-0 flex-1">

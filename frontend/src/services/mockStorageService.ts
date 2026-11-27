@@ -7,6 +7,7 @@ import type {
   PunctualityStatus,
 } from '../types';
 import {
+  ApiError,
   apiAddAttendanceRecord,
   apiCreateEmployee,
   apiDeleteEmployee,
@@ -14,6 +15,7 @@ import {
   apiGetAttendanceRecords,
   apiGetDailyLogs,
   apiGetEmployees,
+  apiGetEmployeeByNumber,
   apiLogin,
   apiRegisterAdmin,
   apiToggleEmployeeStatus,
@@ -139,53 +141,30 @@ export function getAdminUser(): AdminUser {
   return readAdminUser();
 }
 
-/**
- * Autenticación administrativa contra el backend Express (JWT + bcrypt).
- * Si el servidor está apagado o falla la red, recurre al almacenamiento local.
- */
+/** Autenticación administrativa contra el backend Express (JWT + bcrypt). */
 export async function authenticateAdmin(
   identifier: string,
   password: string,
   remember = true,
 ): Promise<AdminUser | null> {
   const cleanId = identifier.trim();
-
-  // 1. Intentar autenticar contra el backend real /api/admin/login
-  try {
-    const res = await apiLogin(cleanId, password, remember);
-    if (res.ok && res.data?.token) {
-      const username = res.data.usuario || cleanId;
-      const user: AdminUser = {
-        id: `admin-${username}`,
-        username,
-        email: `${username}@carga-aerea.com`,
-        passwordHash: hashPassword(password),
-        mustChangePassword: false,
-        updatedAt: new Date().toISOString(),
-      };
-      writeAdminUser(user);
-      return user;
-    }
-  } catch {
-    // Si falla la conexión de red, pasar al fallback local
+  const res = await apiLogin(cleanId, password, remember);
+  if (!res.ok || !res.data?.token) {
+    if (res.status === 401) return null;
+    throw new Error(res.error || 'No se pudo completar el inicio de sesión.');
   }
 
-  // 2. Fallback local si el backend no está disponible o credenciales de contingencia
-  const localUser = readAdminUser();
-  const idLower = cleanId.toLowerCase();
-  const matchesIdentity =
-    localUser.username.toLowerCase() === idLower ||
-    localUser.email.toLowerCase() === idLower;
-
-  const validPassword =
-    localUser.passwordHash === hashPassword(password) ||
-    (cleanId === 'admin' && (password === 'cargo2026' || password === 'adminpassword123'));
-
-  if (matchesIdentity && validPassword) {
-    return localUser;
-  }
-
-  return null;
+  const username = res.data.usuario || cleanId;
+  const user: AdminUser = {
+    id: `admin-${username}`,
+    username,
+    email: `${username}@carga-aerea.com`,
+    passwordHash: hashPassword(password),
+    mustChangePassword: false,
+    updatedAt: new Date().toISOString(),
+  };
+  writeAdminUser(user);
+  return user;
 }
 
 export interface AdminRegistrationInput {
@@ -401,18 +380,7 @@ export async function syncDailyLogsFromBackend(
   dateStr: string,
 ): Promise<AttendanceRecord[]> {
   try {
-    const res = await apiGetDailyLogs(empNum);
-    const serverRecords = res.asistencias.filter(
-      (record) =>
-        record.employeeNumber === empNum && record.date === dateStr,
-    );
-    const current = readAttendance();
-    const updated = current.filter(
-      (record) =>
-        record.employeeNumber !== empNum || record.date !== dateStr,
-    );
-    writeAttendance([...updated, ...serverRecords]);
-    return serverRecords;
+    return (await fetchDailyLogsFromBackend(empNum, dateStr)).records;
   } catch (error) {
     console.warn(
       `[syncDailyLogsFromBackend] No se pudieron consultar los eventos de ${empNum}:`,
@@ -420,6 +388,24 @@ export async function syncDailyLogsFromBackend(
     );
   }
   return getDailyLogs(empNum, dateStr);
+}
+
+export async function fetchDailyLogsFromBackend(
+  empNum: string,
+  dateStr: string,
+): Promise<{ records: AttendanceRecord[]; nextEvent: EventType | null }> {
+  const response = await apiGetDailyLogs(empNum);
+  const serverRecords = response.asistencias.filter(
+    (record) =>
+      record.employeeNumber === empNum && record.date === dateStr,
+  );
+  const current = readAttendance();
+  const updated = current.filter(
+    (record) =>
+      record.employeeNumber !== empNum || record.date !== dateStr,
+  );
+  writeAttendance([...updated, ...serverRecords]);
+  return { records: serverRecords, nextEvent: response.siguiente };
 }
 
 export async function syncAttendanceRecordsFromBackend(filters?: AttendanceFilter): Promise<AttendanceRecord[]> {
@@ -455,6 +441,24 @@ export function getEmployeeByNumber(empNum: string): Employee | undefined {
   return readEmployees().find((e) => e.employeeNumber === clean);
 }
 
+export async function syncEmployeeByNumberFromBackend(
+  empNum: string,
+): Promise<Employee | null> {
+  const clean = empNum.trim();
+  const serverEmployee = await apiGetEmployeeByNumber(clean);
+  if (!serverEmployee) return null;
+
+  const employees = readEmployees();
+  const index = employees.findIndex(
+    (employee) => employee.employeeNumber === clean,
+  );
+  if (index >= 0) employees[index] = serverEmployee;
+  else employees.push(serverEmployee);
+  writeEmployees(employees);
+
+  return serverEmployee;
+}
+
 export async function saveEmployee(employee: Employee): Promise<Employee> {
   const employees = readEmployees();
   const index = employees.findIndex(
@@ -463,7 +467,7 @@ export async function saveEmployee(employee: Employee): Promise<Employee> {
 
   let resultEmp: Employee;
   if (index >= 0) {
-    employees[index] = {
+    const updatedEmployee: Employee = {
       ...employees[index],
       fullName: employee.fullName,
       sede: employee.sede,
@@ -472,33 +476,46 @@ export async function saveEmployee(employee: Employee): Promise<Employee> {
       referencePhotoUrl:
         employee.referencePhotoUrl ?? employees[index].referencePhotoUrl,
     };
-    resultEmp = employees[index];
-    writeEmployees(employees);
 
-    // Completar la sincronización antes de registrar una referencia biométrica.
-    await apiUpdateEmployee(
-      employee.employeeNumber,
-      toBackendEmployeeUpdate(employee),
-    ).catch((error: unknown) => {
-      console.error('No se pudo sincronizar la actualización del empleado:', error);
-    });
+    try {
+      await apiUpdateEmployee(
+        employee.employeeNumber,
+        toBackendEmployeeUpdate(employee),
+      );
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 404) {
+        throw error;
+      }
+
+      const backendEmployee = await apiCreateEmployee({
+        numeroEmpleado: updatedEmployee.employeeNumber,
+        ...toBackendEmployeeUpdate(updatedEmployee),
+      });
+      if (!backendEmployee) {
+        throw new Error('El servidor no confirmó el alta del empleado.');
+      }
+    }
+
+    employees[index] = updatedEmployee;
+    resultEmp = updatedEmployee;
+    writeEmployees(employees);
   } else {
     const created: Employee = {
       ...employee,
       id: `emp-${employee.employeeNumber}-${Date.now()}`,
       registeredAt: new Date().toISOString(),
     };
+    const backendEmployee = await apiCreateEmployee({
+      numeroEmpleado: created.employeeNumber,
+      ...toBackendEmployeeUpdate(created),
+    });
+    if (!backendEmployee) {
+      throw new Error('El servidor no confirmó el alta del empleado.');
+    }
+
     employees.push(created);
     resultEmp = created;
     writeEmployees(employees);
-
-    // Completar la sincronización antes de registrar una referencia biométrica.
-    await apiCreateEmployee({
-      numeroEmpleado: created.employeeNumber,
-      ...toBackendEmployeeUpdate(created),
-    }).catch((error: unknown) => {
-      console.error('No se pudo sincronizar el alta del empleado:', error);
-    });
   }
 
   return resultEmp;
@@ -558,7 +575,9 @@ export function getNextEventType(
   return null;
 }
 
-export async function addAttendanceRecord(record: AttendanceRecord): Promise<void> {
+export async function addAttendanceRecord(
+  record: AttendanceRecord,
+): Promise<AttendanceRecord> {
   const backendResult = await apiAddAttendanceRecord({
     numeroEmpleado: record.employeeNumber,
     tipo: record.eventType,
@@ -578,6 +597,7 @@ export async function addAttendanceRecord(record: AttendanceRecord): Promise<voi
       existing.date !== savedRecord.date,
   );
   writeAttendance([...records, savedRecord]);
+  return savedRecord;
 }
 
 export function getAttendanceRecords(

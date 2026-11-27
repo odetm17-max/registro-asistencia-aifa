@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   Camera,
@@ -45,7 +46,9 @@ export function EmployeeFormModal({
   onClose,
   onSave,
 }: EmployeeFormModalProps) {
-  const [draft, setDraft] = useState<EmployeeDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<EmployeeDraft>(
+    () => initialDraft ?? EMPTY_DRAFT,
+  );
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [photoForRegistration, setPhotoForRegistration] = useState<string | File | null>(null);
   const [uploadedPhotoPreview, setUploadedPhotoPreview] = useState<string | null>(null);
@@ -59,17 +62,6 @@ export function EmployeeFormModal({
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
   }, []);
-
-  useEffect(() => {
-    if (open) {
-      setDraft(initialDraft ?? EMPTY_DRAFT);
-      setCameraError(null);
-      setPhotoForRegistration(null);
-      setUploadedPhotoPreview(null);
-      setSaveError(null);
-      setSaving(false);
-    }
-  }, [open, initialDraft]);
 
   useEffect(() => {
     if (!photoForRegistration || typeof photoForRegistration === 'string') {
@@ -129,10 +121,10 @@ export function EmployeeFormModal({
       draft.fullName.trim() || 'Foto base',
       'Captura simulada · lista para el registro biométrico',
     );
-    setDraft({
-      ...draft,
+    setDraft((current) => ({
+      ...current,
       referencePhotoUrl: simulatedPhoto,
-    });
+    }));
     setPhotoForRegistration(simulatedPhoto);
   };
 
@@ -170,7 +162,7 @@ export function EmployeeFormModal({
     );
     ctx.restore();
     const capturedPhoto = canvas.toDataURL('image/jpeg', 0.85);
-    setDraft({ ...draft, referencePhotoUrl: capturedPhoto });
+    setDraft((current) => ({ ...current, referencePhotoUrl: capturedPhoto }));
     setPhotoForRegistration(capturedPhoto);
   };
 
@@ -187,7 +179,11 @@ export function EmployeeFormModal({
         sede: draft.sede.trim() || 'Sede Central',
         area: draft.area.trim() || 'Sin área',
       }, photoForRegistration ?? undefined);
-      if (error) setSaveError(error);
+      if (error) {
+        setSaveError(error);
+      } else {
+        onClose();
+      }
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'No se pudo guardar el empleado.');
     } finally {
@@ -198,13 +194,13 @@ export function EmployeeFormModal({
   const inputClass =
     'w-full rounded-lg border border-slate-300 bg-cargo-card px-4 py-3.5 text-base text-slate-900 outline-none transition focus:border-cargo-navy focus:ring-2 focus:ring-cargo-navy/20';
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+      className="employee-form-modal-overlay"
       onClick={onClose}
     >
       <div
-        className="animate-scale-in w-full max-w-md rounded-2xl bg-cargo-card p-6 shadow-xl"
+        className="employee-form-modal-card animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -229,7 +225,7 @@ export function EmployeeFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
           <div>
             <label className="mb-2 block text-sm font-bold uppercase tracking-wide text-slate-500">
               Número de empleado *
@@ -238,9 +234,10 @@ export function EmployeeFormModal({
               type="text"
               inputMode="numeric"
               value={draft.employeeNumber}
-              onChange={(e) =>
-                setDraft({ ...draft, employeeNumber: e.target.value.replace(/\D/g, '') })
-              }
+              onChange={(event) => {
+                const employeeNumber = event.currentTarget.value.replace(/\D/g, '');
+                setDraft((current) => ({ ...current, employeeNumber }));
+              }}
               placeholder="Ej. 12345"
               className={`${inputClass} font-mono tracking-widest ${mode === 'edit' ? 'bg-slate-100' : ''}`}
               readOnly={mode === 'edit'}
@@ -260,7 +257,10 @@ export function EmployeeFormModal({
             <input
               type="text"
               value={draft.fullName}
-              onChange={(e) => setDraft({ ...draft, fullName: e.target.value })}
+              onChange={(event) => {
+                const fullName = event.currentTarget.value;
+                setDraft((current) => ({ ...current, fullName }));
+              }}
               placeholder="Nombre y apellidos"
               className={inputClass}
             />
@@ -273,7 +273,10 @@ export function EmployeeFormModal({
               <input
                 type="text"
                 value={draft.sede}
-                onChange={(e) => setDraft({ ...draft, sede: e.target.value })}
+                onChange={(event) => {
+                  const sede = event.currentTarget.value;
+                  setDraft((current) => ({ ...current, sede }));
+                }}
                 className={inputClass}
               />
             </div>
@@ -284,7 +287,10 @@ export function EmployeeFormModal({
               <input
                 type="text"
                 value={draft.area}
-                onChange={(e) => setDraft({ ...draft, area: e.target.value })}
+                onChange={(event) => {
+                  const area = event.currentTarget.value;
+                  setDraft((current) => ({ ...current, area }));
+                }}
                 className={inputClass}
               />
             </div>
@@ -298,7 +304,9 @@ export function EmployeeFormModal({
                 <button
                   key={status}
                   type="button"
-                  onClick={() => setDraft({ ...draft, status })}
+                  onClick={() =>
+                    setDraft((current) => ({ ...current, status }))
+                  }
                   className={`flex-1 rounded-lg border px-3 py-2.5 text-xs font-bold transition ${
                     draft.status === status
                       ? status === 'ACTIVO'
@@ -323,7 +331,7 @@ export function EmployeeFormModal({
                 Opcional
               </span>
             </div>
-            <div className="relative mt-3 h-36 overflow-hidden rounded-lg bg-[#0D1428]">
+            <div className="relative mt-3 h-40 overflow-hidden rounded-lg bg-[#0D1428] sm:h-48">
               <video
                 ref={videoRef}
                 muted
@@ -359,7 +367,10 @@ export function EmployeeFormModal({
                     const file = event.currentTarget.files?.[0];
                     if (!file) return;
                     setPhotoForRegistration(file);
-                    setDraft({ ...draft, referencePhotoUrl: undefined });
+                    setDraft((current) => ({
+                      ...current,
+                      referencePhotoUrl: undefined,
+                    }));
                     setSaveError(null);
                     event.currentTarget.value = '';
                   }}
@@ -385,7 +396,10 @@ export function EmployeeFormModal({
                   type="button"
                   onClick={() => {
                     setPhotoForRegistration(null);
-                    setDraft({ ...draft, referencePhotoUrl: undefined });
+                    setDraft((current) => ({
+                      ...current,
+                      referencePhotoUrl: undefined,
+                    }));
                     setSaveError(null);
                   }}
                   className="btn btn-ghost btn-sm"
@@ -407,7 +421,7 @@ export function EmployeeFormModal({
             </p>
           )}
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row">
             <button
               type="button"
               onClick={onClose}
@@ -426,6 +440,7 @@ export function EmployeeFormModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -46,7 +46,7 @@ export function AdminLoginPage({
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [pendingUser, setPendingUser] = useState<AdminUser | null>(null);
   const [registration, setRegistration] = useState<RegistrationForm>(
@@ -59,16 +59,25 @@ export function AdminLoginPage({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const user = await authenticateAdmin(identifier, password, remember);
-    if (!user) {
-      setError(true);
-      return;
+    setError('');
+    try {
+      const user = await authenticateAdmin(identifier, password, remember);
+      if (!user) {
+        setError('Credenciales incorrectas. Verifique usuario y contraseña.');
+        return;
+      }
+      if (user.mustChangePassword) {
+        setPendingUser(user);
+        return;
+      }
+      onSuccess(remember);
+    } catch (loginError) {
+      setError(
+        loginError instanceof Error
+          ? loginError.message
+          : 'No se pudo completar el inicio de sesión.',
+      );
     }
-    if (user.mustChangePassword) {
-      setPendingUser(user);
-      return;
-    }
-    onSuccess(remember);
   };
 
   const handleRegistration = async (event: FormEvent<HTMLFormElement>) => {
@@ -134,7 +143,7 @@ export function AdminLoginPage({
               type="button"
               onClick={() => {
                 setMode('register');
-                setError(false);
+                setError('');
               }}
               className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition ${
                 mode === 'register'
@@ -168,7 +177,7 @@ export function AdminLoginPage({
                     value={identifier}
                     onChange={(e) => {
                       setIdentifier(e.target.value);
-                      setError(false);
+                      setError('');
                     }}
                     placeholder="Tu usuario o correo"
                     className={inputClass}
@@ -195,7 +204,7 @@ export function AdminLoginPage({
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
-                      setError(false);
+                      setError('');
                     }}
                     placeholder="••••••••"
                     className={inputClass}
@@ -205,7 +214,7 @@ export function AdminLoginPage({
 
               {error && (
                 <p className="animate-fade-in rounded-xl bg-[#C82333]/10 px-4 py-3 text-center text-sm font-bold text-[#C82333]">
-                  Credenciales incorrectas. Verifique usuario y contraseña.
+                  {error}
                 </p>
               )}
 

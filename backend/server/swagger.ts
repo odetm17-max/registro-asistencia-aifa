@@ -413,11 +413,14 @@ export const swaggerDocument = {
     '/api/asistencias/{id}/fotografia': {
       get: {
         tags: ['Asistencias'],
-        summary: 'Obtener la URL y ruta de referencia de una foto de asistencia',
+        summary: 'Descargar la imagen de evidencia de una asistencia',
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
         responses: {
-          200: { description: 'Ruta de referencia de la foto' },
+          200: {
+            description: 'Imagen JPEG de evidencia',
+            content: { 'image/jpeg': { schema: { type: 'string', format: 'binary' } } },
+          },
           404: { description: 'Fotografía no encontrada' },
         },
       },

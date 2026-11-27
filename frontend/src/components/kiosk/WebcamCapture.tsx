@@ -2,19 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Camera,
-  CheckCircle2,
-  Clock,
   LoaderCircle,
   RotateCcw,
-  Save,
   Video,
   VideoOff,
 } from 'lucide-react';
-import type { AttendanceRecord, Employee, EventType } from '../../types';
-import {
-  EVENT_SEQUENCE,
-  evaluatePunctuality,
-} from '../../services/mockStorageService';
+import type { Employee } from '../../types';
 import type { ServerClock } from '../../hooks/useServerClock';
 
 interface WebcamCaptureProps {
@@ -23,18 +16,8 @@ interface WebcamCaptureProps {
   capturedPhoto: string | null;
   captureMissed: boolean;
   captureMessage: string | null;
-  dailyLogs: AttendanceRecord[];
-  dailyLogsSyncing: boolean;
-  nextEvent: EventType | null;
   onCapture: (photoUrl: string) => Promise<void>;
   onRetake: () => void;
-  onSave: (photoUrl: string, eventType: EventType) => Promise<void>;
-}
-
-function punctualityLabel(status: string, lateMinutes: number): string {
-  if (status === 'RETARDO') return `Retardo (+${lateMinutes} min)`;
-  if (status === 'A TIEMPO') return 'A tiempo';
-  return 'En horario';
 }
 
 export function WebcamCapture({
@@ -43,12 +26,8 @@ export function WebcamCapture({
   capturedPhoto,
   captureMissed,
   captureMessage,
-  dailyLogs,
-  dailyLogsSyncing,
-  nextEvent,
   onCapture,
   onRetake,
-  onSave,
 }: WebcamCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -144,78 +123,42 @@ export function WebcamCapture({
     await commitCapture(canvas.toDataURL('image/jpeg', 0.85));
   };
 
-  const completedEvents = new Set(dailyLogs.map((log) => log.eventType));
-  const punctuality = nextEvent
-    ? evaluatePunctuality(nextEvent, clock.timeStr)
-    : null;
-  const punctualityStyle =
-    punctuality?.status === 'RETARDO'
-      ? { backgroundColor: '#FBEAEC', color: '#C82333' }
-      : punctuality?.status === 'A TIEMPO'
-        ? { backgroundColor: '#E6F6F0', color: '#0E9F6E' }
-        : { backgroundColor: '#EDF0F7', color: '#1C2A52' };
-
   return (
     <div className="kiosk-stage animate-fade-in">
       {capturedPhoto && (
-        <>
-          {captureMissed || capturedEmployee?.status === 'INACTIVO' ? (
-            <div className="inactive-card animate-scale-in">
-              <div className="inactive-row">
-                <div className="inactive-icon">
-                  <AlertTriangle size={28} />
-                </div>
-                <div className="inactive-body">
-                  <p className="inactive-kicker">
-                    {captureMissed
-                      ? 'Identidad no reconocida'
-                      : `Registro bloqueado · Empleado ${capturedEmployee?.employeeNumber}`}
-                  </p>
-                  <h3 className="inactive-name">
-                    {captureMissed
-                      ? 'No se encontró una identidad válida para registrar asistencia.'
-                      : capturedEmployee?.fullName}
-                  </h3>
-                  <div className="alert-banner">
-                    <AlertTriangle size={18} className="shrink-0" />
-                    {captureMissed
-                      ? captureMessage || 'No se encontró un empleado registrado. Intente capturar la foto nuevamente.'
-                      : 'El empleado se encuentra INACTIVO y no puede registrar asistencia.'}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onRetake}
-                    className="btn btn-wine btn-lg inactive-btn"
-                  >
-                    <RotateCcw size={20} />
-                    Volver a tomar / Reintentar
-                  </button>
-                </div>
-              </div>
+        <div className="inactive-card animate-scale-in">
+          <div className="inactive-row">
+            <div className="inactive-icon">
+              <AlertTriangle size={28} />
             </div>
-          ) : (
-            <div className="capture-context">
-              <div>
-                <p className="capture-eyebrow">Empleado identificado</p>
-                <h2 className="capture-name">{capturedEmployee?.fullName}</h2>
-                <p className="capture-meta">
-                  No. <span className="mono">{capturedEmployee?.employeeNumber}</span> ·{' '}
-                  {capturedEmployee?.sede} · {capturedEmployee?.area}
-                </p>
+            <div className="inactive-body">
+              <p className="inactive-kicker">
+                {captureMissed
+                  ? 'Verificación no completada'
+                  : `Registro bloqueado · Empleado ${capturedEmployee?.employeeNumber}`}
+              </p>
+              <h3 className="inactive-name">
+                {captureMissed
+                  ? 'No fue posible completar el registro de asistencia.'
+                  : capturedEmployee?.fullName}
+              </h3>
+              <div className="alert-banner">
+                <AlertTriangle size={18} className="shrink-0" />
+                {captureMissed
+                  ? captureMessage || 'No se encontró un empleado registrado. Intente capturar la foto nuevamente.'
+                  : 'El empleado se encuentra INACTIVO y no puede registrar asistencia.'}
               </div>
-              <div className="capture-context-actions">
-                {punctuality && (
-                  <span
-                    className="chip"
-                    style={punctualityStyle}
-                  >
-                    {punctualityLabel(punctuality.status, punctuality.lateMinutes)}
-                  </span>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={onRetake}
+                className="btn btn-wine btn-lg inactive-btn"
+              >
+                <RotateCcw size={20} />
+                Volver a tomar / Reintentar
+              </button>
             </div>
-          )}
-        </>
+          </div>
+        </div>
       )}
 
       <div className="capture-card">
@@ -224,40 +167,14 @@ export function WebcamCapture({
             <Camera size={20} />
             {capturedPhoto
               ? captureMissed
-                ? 'Identidad no reconocida'
-                : dailyLogsSyncing
-                  ? 'Consultando eventos del día...'
-                  : `Siguiente evento: ${nextEvent ?? 'Jornada completada'}`
-              : capturedEmployee && !recognizing
-                ? dailyLogsSyncing
-                  ? 'Consultando eventos del día...'
-                  : `Siguiente evento: ${nextEvent ?? 'Jornada completada'}`
-                : 'Registro fotográfico'}
+                ? 'Verificación no completada'
+                : 'Registro bloqueado'
+              : recognizing
+                ? 'Reconociendo rostro...'
+                : 'Terminal de registro de asistencia'}
           </p>
-          {capturedEmployee && !captureMissed && !recognizing && !dailyLogsSyncing && (
-            <div className="sequence-progress">
-              {EVENT_SEQUENCE.map((event) => {
-                const done = completedEvents.has(event);
-                const isNext = event === nextEvent;
-                return (
-                  <span
-                    key={event}
-                    title={event}
-                    className={`seq-dot ${done ? 'done' : isNext ? 'next' : ''}`}
-                  >
-                    {done ? (
-                      <CheckCircle2 size={15} />
-                    ) : (
-                      EVENT_SEQUENCE.indexOf(event) + 1
-                    )}
-                  </span>
-                );
-              })}
-            </div>
-          )}
           {!capturedPhoto && (
             <span className="chip chip-navy">
-              <Clock size={14} />
               {clock.time12}
             </span>
           )}
@@ -310,29 +227,7 @@ export function WebcamCapture({
           </span>
         </div>
 
-        {capturedPhoto ? (
-          <div className="photo-actions">
-            <button
-              type="button"
-              onClick={onRetake}
-              className="btn btn-outline btn-lg photo-btn"
-            >
-              <RotateCcw size={20} />
-              Volver a tomar
-            </button>
-            {!captureMissed && capturedEmployee?.status === 'ACTIVO' && (
-              <button
-                type="button"
-                onClick={() => capturedPhoto && nextEvent && void onSave(capturedPhoto, nextEvent)}
-                disabled={!nextEvent || dailyLogsSyncing}
-                className="btn btn-primary btn-lg photo-btn"
-              >
-                <Save size={20} />
-                {dailyLogsSyncing ? 'Consultando eventos...' : `Confirmar ${nextEvent}`}
-              </button>
-            )}
-          </div>
-        ) : (
+        {!capturedPhoto && (
           <div>
             <div className="photo-actions">
               <button
@@ -344,61 +239,11 @@ export function WebcamCapture({
                 {recognizing ? <LoaderCircle size={20} className="animate-spin" /> : <Video size={20} />}
                 {recognizing ? 'Reconociendo rostro...' : 'Capturar fotografía'}
               </button>
-              {capturedEmployee && !recognizing && (
-                <button
-                  type="button"
-                  onClick={onRetake}
-                  className="btn btn-outline btn-lg photo-btn"
-                >
-                  <RotateCcw size={20} />
-                  Cambiar empleado
-                </button>
-              )}
             </div>
-            {capturedEmployee && !recognizing && (
-              <div className="capture-context">
-                <div>
-                  <p className="capture-eyebrow">Empleado en curso</p>
-                  <h2 className="capture-name">{capturedEmployee.fullName}</h2>
-                  <p className="capture-meta">
-                    No. <span className="mono">{capturedEmployee.employeeNumber}</span> ·{' '}
-                    {capturedEmployee.sede} · {capturedEmployee.area}
-                  </p>
-                </div>
-              </div>
-            )}
             <p className="capture-note warn">
               <AlertTriangle size={18} />
-              Se requiere 1 fotografía por evento · 4 al día.
+              Identificación facial automática · hasta 4 eventos al día.
             </p>
-          </div>
-        )}
-
-        {capturedEmployee && !recognizing && !dailyLogsSyncing && dailyLogs.length > 0 && (
-          <div className="kiosk-logs">
-            <h3 className="kiosk-logs-title">
-              Historial de hoy ({dailyLogs.length}/4)
-            </h3>
-            <ul className="kiosk-logs-list">
-              {dailyLogs.map((log) => (
-                <li key={log.id} className="kiosk-log-item">
-                  <span className="kiosk-log-event">
-                    <CheckCircle2 size={18} className="kiosk-log-check" />
-                    {log.eventType}
-                  </span>
-                  <span className="kiosk-log-time">
-                    {log.time} ·{' '}
-                    {punctualityLabel(log.punctualityStatus, log.lateMinutes)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {capturedPhoto && !captureMissed && captureMessage && (
-          <div className="alert-banner" role="alert">
-            <AlertTriangle size={18} className="shrink-0" />
-            {captureMessage}
           </div>
         )}
       </div>
