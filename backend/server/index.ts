@@ -89,6 +89,69 @@ function isValidPrefix(tipos: string[]): boolean {
 }
 
 // ============================================================
+// VALIDACIONES COMPARTIDAS
+// ============================================================
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const esUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v)
+
+// Misma regla que frontend/src/utils/passwordSecurity.ts
+const PASSWORD_REGLA =
+  'La contraseña debe tener al menos 8 caracteres e incluir mayúscula, minúscula, número y carácter especial.'
+function passwordSegura(p: string): boolean {
+  return (
+    p.length >= 8 &&
+    /[A-Z]/.test(p) &&
+    /[a-z]/.test(p) &&
+    /\d/.test(p) &&
+    /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(p)
+  )
+}
+
+// Valida sedeId/areaId/turnoId: deben ser UUID y existir en su catálogo.
+// Devuelve un mensaje de error o null si todo es válido. Los valores vacíos/null se permiten.
+async function validarCatalogos(ids: { sedeId?: string | null; areaId?: string | null; turnoId?: string | null }) {
+  const checks: [string, string | null | undefined, (id: string) => Promise<unknown>][] = [
+    ['Sede', ids.sedeId, (id) => prisma.catSede.findUnique({ where: { id } })],
+    ['Área', ids.areaId, (id) => prisma.catArea.findUnique({ where: { id } })],
+    ['Turno', ids.turnoId, (id) => prisma.catTurno.findUnique({ where: { id } })],
+  ]
+  for (const [nombre, valor, buscar] of checks) {
+    if (valor === undefined || valor === null || valor === '') continue
+    if (!esUuid(valor) || !(await buscar(valor))) return `${nombre} no válida o inexistente.`
+  }
+  return null
+}
+
+// Código para registrar administradores: configurable por entorno.
+const CODIGO_REGISTRO_ADMIN = (process.env.ADMIN_REGISTRO_CODIGO || '').trim() || 'CARGA-AEREA-2026'
+if (!process.env.ADMIN_REGISTRO_CODIGO) {
+  console.warn('AVISO: ADMIN_REGISTRO_CODIGO no está definido; se usa el código por defecto.')
+}
+
+// Intervalo mínimo entre dos registros de asistencia del mismo empleado (evita doble toque).
+const INTERVALO_MIN_ASISTENCIA_SEG = Math.max(0, Number(process.env.ASISTENCIA_INTERVALO_MIN_SEG ?? 60) || 0)
+// Empleados con un registro de asistencia en curso (evita carreras dentro del proceso).
+const asistenciasEnProceso = new Set<string>()
+
+// Límite de intentos fallidos de login por IP + usuario.
+const LOGIN_MAX_FALLOS = 5
+const LOGIN_VENTANA_MS = 15 * 60 * 1000
+const fallosLogin = new Map<string, { count: number; desde: number }>()
+function loginBloqueado(clave: string): number {
+  const f = fallosLogin.get(clave)
+  if (!f) return 0
+  const restante = f.desde + LOGIN_VENTANA_MS - Date.now()
+  if (restante <= 0) { fallosLogin.delete(clave); return 0 }
+  return f.count >= LOGIN_MAX_FALLOS ? restante : 0
+}
+function registrarFalloLogin(clave: string) {
+  const f = fallosLogin.get(clave)
+  if (!f || f.desde + LOGIN_VENTANA_MS < Date.now()) fallosLogin.set(clave, { count: 1, desde: Date.now() })
+  else f.count++
+}
+
+// ============================================================
 // MIDDLEWARE DE AUTENTICACIÓN
 // ============================================================
 
@@ -313,6 +376,9 @@ app.post('/api/empleados', autenticarAdmin, async (req, res) => {
   }
 
   try {
+    const errorCatalogo = await validarCatalogos({ sedeId, areaId, turnoId })
+    if (errorCatalogo) return res.status(400).json({ mensaje: errorCatalogo })
+
     const nuevo = await prisma.empleado.create({
       data: {
         numeroEmpleado: numero,
@@ -379,6 +445,9 @@ app.put('/api/empleados/:numero', autenticarAdmin, async (req, res) => {
   try {
     const existente = await prisma.empleado.findUnique({ where: { numeroEmpleado: numero } })
     if (!existente) return res.status(404).json({ mensaje: 'Empleado no encontrado.' })
+
+    const errorCatalogo = await validarCatalogos(updates)
+    if (errorCatalogo) return res.status(400).json({ mensaje: errorCatalogo })
 
     const actualizado = await prisma.empleado.update({
       where: { numeroEmpleado: numero },
@@ -588,12 +657,24 @@ app.post('/api/empleados/importar', autenticarAdmin, (req, res, next) => {
       const areaId = areaNombre ? findArea(areaNombre) : null
       const turnoId = turnoNombre ? findTurno(turnoNombre) : null
 
+      const noEncontrados = [
+        sedeNombre && !sedeId ? `sede "${sedeNombre}"` : null,
+        areaNombre && !areaId ? `área "${areaNombre}"` : null,
+        turnoNombre && !turnoId ? `turno "${turnoNombre}"` : null,
+      ].filter(Boolean)
+      if (noEncontrados.length > 0) {
+        errores.push({ fila: filaNum, numero, motivo: `No existe en catálogo: ${noEncontrados.join(', ')}.` })
+        fallidos++
+        continue
+      }
+
       try {
         const existente = await prisma.empleado.findUnique({ where: { numeroEmpleado: numero } })
+        // Las celdas vacías conservan el valor actual del empleado existente.
         const updateData: any = { nombreCompleto: nombre }
-        if (sedeId !== undefined) updateData.sedeId = sedeId
-        if (areaId !== undefined) updateData.areaId = areaId
-        if (turnoId !== undefined) updateData.turnoId = turnoId
+        if (sedeId) updateData.sedeId = sedeId
+        if (areaId) updateData.areaId = areaId
+        if (turnoId) updateData.turnoId = turnoId
         if (estadoStr === 'ACTIVO' || estadoStr === 'INACTIVO') updateData.estado = estadoStr
 
         await prisma.empleado.upsert({
@@ -712,6 +793,13 @@ app.post('/api/asistencias', async (req, res) => {
     return res.status(400).json({ mensaje: 'Formato de fotografía no válido.' })
   }
 
+  // Un solo registro a la vez por empleado (doble toque / peticiones simultáneas)
+  if (asistenciasEnProceso.has(numero)) {
+    return res.status(429).json({ mensaje: 'Ya se está procesando un registro para este empleado. Espere un momento.' })
+  }
+  asistenciasEnProceso.add(numero)
+
+  let fotoPath: string | null = null
   try {
     const empleado = await prisma.empleado.findUnique({
       where: { numeroEmpleado: numero },
@@ -725,8 +813,19 @@ app.post('/api/asistencias', async (req, res) => {
     const asistenciasHoy = await prisma.asistencia.findMany({
       where: { numeroEmpleado: numero, fecha: hoy },
       orderBy: { timestamp: 'asc' },
-      select: { tipoAsistencia: true },
+      select: { tipoAsistencia: true, timestamp: true },
     })
+
+    const ultimo = asistenciasHoy[asistenciasHoy.length - 1]
+    if (ultimo && INTERVALO_MIN_ASISTENCIA_SEG > 0) {
+      const transcurridoSeg = (Date.now() - ultimo.timestamp.getTime()) / 1000
+      if (transcurridoSeg < INTERVALO_MIN_ASISTENCIA_SEG) {
+        const espera = Math.ceil(INTERVALO_MIN_ASISTENCIA_SEG - transcurridoSeg)
+        return res.status(429).json({
+          mensaje: `Ya se registró ${ultimo.tipoAsistencia} hace unos segundos. Espere ${espera} s antes del siguiente registro.`,
+        })
+      }
+    }
 
     const tiposHoy = asistenciasHoy.map((a) => a.tipoAsistencia as string)
     const siguiente = determinarSiguienteEvento(tiposHoy)
@@ -771,7 +870,7 @@ app.post('/api/asistencias', async (req, res) => {
     // Guardar foto en disco
     const base64Data = fotoBase64.replace(/^data:image\/\w+;base64,/, '')
     const fotoFilename = `${numero}_${Date.now()}.jpg`
-    const fotoPath = path.join(UPLOADS_DIR, fotoFilename)
+    fotoPath = path.join(UPLOADS_DIR, fotoFilename)
     fs.writeFileSync(fotoPath, Buffer.from(base64Data, 'base64'))
     const rutaReferencia = `/uploads/asistencias/${fotoFilename}`
 
@@ -795,6 +894,7 @@ app.post('/api/asistencias', async (req, res) => {
       })
       return { asistencia, fotografia }
     })
+    fotoPath = null // guardada correctamente; no borrar
 
     return res.status(201).json({
       mensaje: `Asistencia registrada: ${tipo}`,
@@ -810,6 +910,10 @@ app.post('/api/asistencias', async (req, res) => {
       return res.status(409).json({ mensaje: 'Ya existe registro para ese evento hoy.' })
     console.error('[POST /api/asistencias] error:', error)
     return res.status(500).json({ mensaje: 'Error interno al registrar asistencia.' })
+  } finally {
+    // Si la transacción falló, eliminar la foto huérfana del disco
+    if (fotoPath) fs.rmSync(fotoPath, { force: true })
+    asistenciasEnProceso.delete(numero)
   }
 })
 
@@ -1019,6 +1123,7 @@ app.get('/api/asistencias/exportar', autenticarAdmin, async (req, res) => {
 app.get('/api/asistencias/:id/fotografia', autenticarAdmin, async (req, res) => {
   const id = (req.params.id || '').trim()
   if (!id) return res.status(400).json({ mensaje: 'Id requerido.' })
+  if (!esUuid(id)) return res.status(404).json({ mensaje: 'Fotografía no encontrada.' })
   try {
     const foto = await prisma.fotografia.findFirst({ where: { asistenciaId: id } })
     if (!foto) return res.status(404).json({ mensaje: 'Fotografía no encontrada.' })
@@ -1054,6 +1159,7 @@ app.patch('/api/asistencias/:id', autenticarAdmin, async (req, res) => {
   const nuevoTipo = String(tipo).trim().toUpperCase()
   if (!SECUENCIA.includes(nuevoTipo as any))
     return res.status(400).json({ mensaje: 'Tipo inválido.' })
+  if (!esUuid(id)) return res.status(404).json({ mensaje: 'Asistencia no encontrada.' })
 
   try {
     const existente = await prisma.asistencia.findUnique({
@@ -1079,6 +1185,14 @@ app.patch('/api/asistencias/:id', autenticarAdmin, async (req, res) => {
       data: { tipoAsistencia: nuevoTipo as any },
       select: { id: true, tipoAsistencia: true },
     })
+    await registrarAuditoria({
+      administradorId: (req as any).admin?.id,
+      accion: 'CORREGIR_ASISTENCIA',
+      entidadAfectada: 'asistencias',
+      referenciaId: id,
+      detalle: { numeroEmpleado: existente.numeroEmpleado, de: existente.tipoAsistencia, a: nuevoTipo },
+      ipOrigen: req.ip,
+    })
     return res.json({ mensaje: 'Asistencia corregida.', asistencia: actualizado })
   } catch (error: any) {
     if (error?.code === 'P2002') return res.status(409).json({ mensaje: 'Ya existe ese tipo ese día.' })
@@ -1091,6 +1205,7 @@ app.patch('/api/asistencias/:id', autenticarAdmin, async (req, res) => {
 app.delete('/api/asistencias/:id', autenticarAdmin, async (req, res) => {
   const id = (req.params.id || '').trim()
   if (!id) return res.status(400).json({ mensaje: 'Id requerido.' })
+  if (!esUuid(id)) return res.status(404).json({ mensaje: 'Asistencia no encontrada.' })
   try {
     const existente = await prisma.asistencia.findUnique({
       where: { id },
@@ -1107,8 +1222,25 @@ app.delete('/api/asistencias/:id', autenticarAdmin, async (req, res) => {
     if (!isValidPrefix(restantes))
       return res.status(400).json({ mensaje: 'No se puede eliminar: dejaría secuencia inválida. Elimine desde el último evento.' })
 
+    const fotos = await prisma.fotografia.findMany({ where: { asistenciaId: id }, select: { rutaReferencia: true } })
     await prisma.asistencia.delete({ where: { id } })
-    // Fotografia se borra por CASCADE
+    // Fotografia (registro) se borra por CASCADE; el archivo en disco se elimina aquí
+    for (const f of fotos) {
+      const nombre = path.basename(f.rutaReferencia)
+      if (nombre && nombre !== '.' && nombre !== '..') fs.rmSync(path.join(UPLOADS_DIR, nombre), { force: true })
+    }
+    await registrarAuditoria({
+      administradorId: (req as any).admin?.id,
+      accion: 'ELIMINAR_ASISTENCIA',
+      entidadAfectada: 'asistencias',
+      referenciaId: id,
+      detalle: {
+        numeroEmpleado: existente.numeroEmpleado,
+        tipo: existente.tipoAsistencia,
+        fecha: fechaString(existente.fecha as Date),
+      },
+      ipOrigen: req.ip,
+    })
     return res.json({ mensaje: 'Asistencia eliminada.' })
   } catch (error) {
     console.error('[DELETE /api/asistencias/:id] error:', error)
@@ -1126,13 +1258,28 @@ app.post('/api/admin/login', async (req, res) => {
   if (!usuario?.trim() || !password?.trim())
     return res.status(400).json({ mensaje: 'Ingrese usuario y contraseña.' })
 
+  const claveIntentos = `${req.ip}|${usuario.trim().toLowerCase()}`
+  const bloqueoMs = loginBloqueado(claveIntentos)
+  if (bloqueoMs > 0) {
+    return res.status(429).json({
+      mensaje: `Demasiados intentos fallidos. Intente de nuevo en ${Math.ceil(bloqueoMs / 60000)} min.`,
+    })
+  }
+
   try {
     const admin = await prisma.administrador.findUnique({ where: { username: usuario.trim() } })
-    if (!admin) return res.status(401).json({ mensaje: 'Usuario o contraseña incorrectos.' })
+    if (!admin) {
+      registrarFalloLogin(claveIntentos)
+      return res.status(401).json({ mensaje: 'Usuario o contraseña incorrectos.' })
+    }
     if (!admin.activo) return res.status(403).json({ mensaje: 'La cuenta está desactivada.' })
 
     const ok = await bcrypt.compare(password, admin.passwordHash)
-    if (!ok) return res.status(401).json({ mensaje: 'Usuario o contraseña incorrectos.' })
+    if (!ok) {
+      registrarFalloLogin(claveIntentos)
+      return res.status(401).json({ mensaje: 'Usuario o contraseña incorrectos.' })
+    }
+    fallosLogin.delete(claveIntentos)
 
     const token = jwt.sign({ id: admin.id, usuario: admin.username, rol: admin.rol }, JWT_SECRET, { expiresIn: '8h' })
     await registrarAuditoria({
@@ -1162,12 +1309,13 @@ app.post('/api/admin/registro', async (req, res) => {
     authorizationCode?: string
   }
 
-  if (authorizationCode?.trim() !== 'CARGA-AEREA-2026')
+  if (authorizationCode?.trim() !== CODIGO_REGISTRO_ADMIN)
     return res.status(403).json({ mensaje: 'Código de autorización inválido.' })
 
   const u = (usuario || '').trim()
   const p = (password || '').trim()
   if (!u || !p) return res.status(400).json({ mensaje: 'Usuario y contraseña son requeridos.' })
+  if (!passwordSegura(p)) return res.status(400).json({ mensaje: PASSWORD_REGLA })
 
   try {
     const existe = await prisma.administrador.findUnique({ where: { username: u } })
@@ -1177,6 +1325,14 @@ app.post('/api/admin/registro', async (req, res) => {
     const nuevo = await prisma.administrador.create({
       data: { username: u, passwordHash: hash, nombre: u, rol: 'ADMIN' },
       select: { id: true, username: true, rol: true },
+    })
+    await registrarAuditoria({
+      administradorId: nuevo.id,
+      accion: 'REGISTRO_ADMIN',
+      entidadAfectada: 'administradores',
+      referenciaId: nuevo.id,
+      detalle: { username: nuevo.username, rol: nuevo.rol },
+      ipOrigen: req.ip,
     })
     return res.status(201).json(nuevo)
   } catch (error) {
@@ -1195,6 +1351,7 @@ app.put('/api/admin/password', autenticarAdmin, async (req, res) => {
   if (!adminId) return res.status(401).json({ mensaje: 'No autenticado.' })
   if (!currentPassword?.trim() || !newPassword?.trim())
     return res.status(400).json({ mensaje: 'Contraseña actual y nueva son requeridas.' })
+  if (!passwordSegura(newPassword)) return res.status(400).json({ mensaje: PASSWORD_REGLA })
 
   try {
     const admin = await prisma.administrador.findUnique({ where: { id: adminId } })
