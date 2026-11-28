@@ -7,6 +7,23 @@
       name="description"
       content="Sistema Web de Registro de Asistencia - Carga-Aerea.com"
     />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      /* Aplica el tema antes del primer render para evitar destellos (FOUC). */
+      (function () {
+        var theme = 'light';
+        try {
+          var stored = localStorage.getItem('cargo_admin_theme');
+          if (stored === 'light' || stored === 'dark') {
+            theme = stored;
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            theme = 'dark';
+          }
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

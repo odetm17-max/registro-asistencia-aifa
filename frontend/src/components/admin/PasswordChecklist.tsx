@@ -15,27 +15,20 @@ const ITEMS: Array<{ key: keyof PasswordChecks; label: string }> = [
 
 export function PasswordChecklist({ checks }: PasswordChecklistProps) {
   return (
-    <ul className="space-y-2.5">
+    <ul className="pw-checklist">
       {ITEMS.map((item) => {
         const passed = checks[item.key];
         return (
           <li
             key={item.key}
-            className={`flex items-center gap-2.5 text-sm font-semibold ${
-              passed ? 'text-emerald-600' : 'text-slate-500'
-            }`}
+            className={`pw-check ${passed ? 'is-pass' : ''}`}
           >
-            <span
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                passed ? 'bg-[#10B981]' : 'bg-[#BD2537]'
-              }`}
-            >
-              {passed ? (
-                <Check size={13} className="text-white" />
-              ) : (
-                <X size={13} className="text-white" />
-              )}
+            {/* Ambos íconos se montan y se cruzan con una transición suave */}
+            <span className="pw-check-icon" aria-hidden="true">
+              <X size={12} strokeWidth={3} className="pw-x" />
+              <Check size={12} strokeWidth={3} className="pw-ok" />
             </span>
+            <span className="sr-only">{passed ? 'Cumple: ' : 'Pendiente: '}</span>
             {item.label}
           </li>
         );

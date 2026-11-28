@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   ClipboardList,
   LayoutDashboard,
@@ -37,30 +38,40 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const admin = getAdminUser();
   const initials = initialsFor(admin.username);
+  const activeIndex = Math.max(
+    0,
+    NAV_ITEMS.findIndex((item) => item.id === currentTab),
+  );
 
   return (
     <aside className="admin-sidebar">
       <div className="admin-sidebar-brand">
-        <BrandLogo inverse className="h-8 md:h-9" />
+        <BrandLogo wrapperClassName="logo-plate" className="h-9 md:h-10" />
       </div>
 
       <nav className="admin-nav">
         <p className="admin-nav-label">Menú</p>
-        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-          const isActive = currentTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onTabChange(id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`admin-nav-item ${isActive ? 'active' : ''}`}
-            >
-              <Icon size={19} />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+        <div
+          className="admin-nav-list"
+          style={{ '--nav-index': activeIndex } as CSSProperties}
+        >
+          <span className="admin-nav-indicator" aria-hidden="true" />
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            const isActive = currentTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onTabChange(id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`admin-nav-item ${isActive ? 'active' : ''}`}
+              >
+                <Icon size={18} strokeWidth={isActive ? 2.2 : 1.9} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       <div className="admin-profile">

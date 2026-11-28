@@ -6,6 +6,7 @@ import { DashboardOverview } from './DashboardOverview';
 import { EmployeeDirectory } from './EmployeeDirectory';
 import { AttendanceReports } from './AttendanceReports';
 import { ChangePasswordSettings } from './ChangePasswordSettings';
+import { ThemeToggle } from './ThemeToggle';
 import { useServerClock } from '../../hooks/useServerClock';
 import {
   getAdminUser,
@@ -74,6 +75,7 @@ export function AdminDashboardPage({
             <p className="page-subtitle">{meta.subtitle}</p>
           </div>
           <div className="admin-header-meta">
+            <ThemeToggle />
             <span
               className="sync-chip"
               title="Fecha y hora del servidor"
@@ -88,9 +90,11 @@ export function AdminDashboardPage({
         </div>
 
         <div className="admin-content">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C82333]/25 bg-[#FBEAEC] px-4 py-3">
-            <p className="flex items-center gap-2 text-sm font-bold text-[#C82333]">
-              <AlertTriangle size={16} className="shrink-0" />
+          <div className="notice-banner animate-fade-in" role="note">
+            <p className="notice-banner-text">
+              <span className="notice-banner-icon">
+                <AlertTriangle size={15} className="shrink-0" />
+              </span>
               {DELETION_NOTICE}
             </p>
             <button
@@ -114,12 +118,14 @@ export function AdminDashboardPage({
             </button>
           </div>
 
-          {currentTab === 'dashboard' && (
-            <DashboardOverview onNavigate={handleTabChange} />
-          )}
-          {currentTab === 'employees' && <EmployeeDirectory />}
-          {currentTab === 'reports' && <AttendanceReports />}
-          {currentTab === 'settings' && <ChangePasswordSettings />}
+          <div key={currentTab} className="view-enter">
+            {currentTab === 'dashboard' && (
+              <DashboardOverview onNavigate={handleTabChange} />
+            )}
+            {currentTab === 'employees' && <EmployeeDirectory />}
+            {currentTab === 'reports' && <AttendanceReports />}
+            {currentTab === 'settings' && <ChangePasswordSettings />}
+          </div>
         </div>
       </main>
     </div>

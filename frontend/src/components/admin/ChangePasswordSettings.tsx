@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  Check,
   CheckCircle2,
   KeyRound,
   Lock,
   Mail,
   ShieldCheck,
   User,
+  X,
 } from 'lucide-react';
 import {
   getAdminUser,
@@ -55,65 +57,55 @@ export function ChangePasswordSettings() {
     setVersion((v) => v + 1);
   };
 
-  const inputClass =
-    'h-14 w-full rounded-xl border-2 border-slate-300 bg-white pl-12 pr-4 text-lg font-semibold text-slate-900 outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-[#1D2659] focus:ring-2 focus:ring-cargo-navy/20';
+  const inputClass = 'field-input field-input--lg';
 
   return (
-    <div className="space-y-6">
+    <div className="admin-stack">
       {success && (
-        <div className="animate-fade-in flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 shadow-card">
-          <CheckCircle2 size={26} className="shrink-0 text-[#10B981]" />
-          <p className="text-base font-bold text-emerald-700">
+        <div className="success-banner" role="status">
+          <CheckCircle2 size={22} className="shrink-0" />
+          <p>
             Contraseña actualizada correctamente. Su nueva contraseña quedó
             activa para los próximos inicios de sesión.
           </p>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="rounded-2xl bg-cargo-card p-6 shadow-card xl:col-span-1">
-          <h3 className="font-display text-lg font-bold text-[#1D2659]">
-            Configuración de Cuenta
-          </h3>
-          <div className="mt-5 space-y-3.5">
-            <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3.5">
-              <User size={22} className="shrink-0 text-[#1D2659]" />
+      <div className="settings-grid">
+        <div className="panel">
+          <h3 className="panel-title">Configuración de Cuenta</h3>
+          <div className="info-list">
+            <div className="info-row">
+              <span className="info-row-icon">
+                <User size={18} />
+              </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Usuario
-                </p>
-                <p className="truncate font-mono text-base font-bold text-slate-900">
-                  {adminUser.username}
-                </p>
+                <p className="info-row-label">Usuario</p>
+                <p className="info-row-value font-mono">{adminUser.username}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3.5">
-              <Mail size={22} className="shrink-0 text-[#1D2659]" />
+            <div className="info-row">
+              <span className="info-row-icon">
+                <Mail size={18} />
+              </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Correo
-                </p>
-                <p className="truncate text-sm font-semibold text-slate-900">
-                  {adminUser.email}
-                </p>
+                <p className="info-row-label">Correo</p>
+                <p className="info-row-value">{adminUser.email}</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3.5">
-              <ShieldCheck
-                size={22}
-                className={
-                  adminUser.mustChangePassword ? 'text-[#BD2537]' : 'text-[#10B981]'
-                }
-              />
+            <div className="info-row">
+              <span
+                className={`info-row-icon ${
+                  adminUser.mustChangePassword ? 'err' : 'ok'
+                }`}
+              >
+                <ShieldCheck size={18} />
+              </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Estado de seguridad
-                </p>
+                <p className="info-row-label">Estado de seguridad</p>
                 <p
-                  className={`text-sm font-bold ${
-                    adminUser.mustChangePassword
-                      ? 'text-[#BD2537]'
-                      : 'text-emerald-700'
+                  className={`info-row-value ${
+                    adminUser.mustChangePassword ? 'err' : 'ok'
                   }`}
                 >
                   {adminUser.mustChangePassword
@@ -122,34 +114,30 @@ export function ChangePasswordSettings() {
                 </p>
               </div>
             </div>
-            <p className="px-1 text-xs font-medium text-slate-400">
+            <p className="info-foot">
               Última actualización:{' '}
               {formatDateEs(adminUser.updatedAt.slice(0, 10))}
             </p>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-cargo-card p-6 shadow-card xl:col-span-2 md:p-8">
-          <h3 className="font-display text-lg font-bold text-[#1D2659]">
-            Cambio de Contraseña
-          </h3>
-          <p className="mt-1 text-sm font-medium text-slate-600">
+        <div className="panel panel--roomy">
+          <h3 className="panel-title">Cambio de Contraseña</h3>
+          <p className="panel-subtitle">
             Configure una nueva contraseña para el acceso al panel de
             administración.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="space-y-4">
+          <form onSubmit={handleSubmit} className="settings-form">
+            <div className="flex flex-col gap-4">
               <div>
-                <label className="mb-2 block text-base font-bold text-slate-800">
+                <label htmlFor="settings-current-password" className="field-label field-label--lg">
                   Contraseña Actual
                 </label>
-                <div className="relative">
-                  <Lock
-                    size={22}
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
+                <div className="field">
+                  <Lock size={18} className="field-icon" />
                   <input
+                    id="settings-current-password"
                     type="password"
                     autoComplete="current-password"
                     value={currentPassword}
@@ -165,15 +153,13 @@ export function ChangePasswordSettings() {
               </div>
 
               <div>
-                <label className="mb-2 block text-base font-bold text-slate-800">
+                <label htmlFor="settings-new-password" className="field-label field-label--lg">
                   Nueva Contraseña
                 </label>
-                <div className="relative">
-                  <KeyRound
-                    size={22}
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
+                <div className="field">
+                  <KeyRound size={18} className="field-icon" />
                   <input
+                    id="settings-new-password"
                     type="password"
                     autoComplete="new-password"
                     value={newPassword}
@@ -189,15 +175,13 @@ export function ChangePasswordSettings() {
               </div>
 
               <div>
-                <label className="mb-2 block text-base font-bold text-slate-800">
+                <label htmlFor="settings-confirm-password" className="field-label field-label--lg">
                   Confirmar Nueva Contraseña
                 </label>
-                <div className="relative">
-                  <KeyRound
-                    size={22}
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
+                <div className="field">
+                  <KeyRound size={18} className="field-icon" />
                   <input
+                    id="settings-confirm-password"
                     type="password"
                     autoComplete="new-password"
                     value={confirmPassword}
@@ -212,41 +196,30 @@ export function ChangePasswordSettings() {
                 </div>
               </div>
 
-              {error && (
-                <p className="animate-fade-in rounded-xl bg-cargo-red-soft px-4 py-3 text-sm font-bold text-[#BD2537]">
-                  {error}
-                </p>
-              )}
+              {error && <p className="form-alert err">{error}</p>}
 
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#1D2659] px-8 text-lg font-bold text-white shadow-lg transition hover:bg-[#141A40] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                className="btn btn-primary btn-lg btn-block"
               >
-                <ShieldCheck size={22} />
+                <ShieldCheck size={20} />
                 Guardar nueva contraseña
               </button>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white/60 p-5">
-              <p className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                Parámetros de seguridad
-              </p>
+            <div className="pw-panel">
+              <p className="pw-panel-title">Parámetros de seguridad</p>
               <PasswordChecklist checks={validation.checks} />
-              <p
-                className={`mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-sm font-bold ${
-                  matches ? 'text-[#10B981]' : 'text-[#BD2537]'
-                }`}
-              >
-                <span
-                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] text-white ${
-                    matches ? 'bg-[#10B981]' : 'bg-[#BD2537]'
-                  }`}
-                >
-                  {matches ? '✓' : '✗'}
-                </span>
-                Las contraseñas coinciden
-              </p>
+              <div className="pw-panel-divider">
+                <p className={`pw-check ${matches ? 'is-pass' : ''}`}>
+                  <span className="pw-check-icon" aria-hidden="true">
+                    <X size={12} strokeWidth={3} className="pw-x" />
+                    <Check size={12} strokeWidth={3} className="pw-ok" />
+                  </span>
+                  Las contraseñas coinciden
+                </p>
+              </div>
             </div>
           </form>
         </div>

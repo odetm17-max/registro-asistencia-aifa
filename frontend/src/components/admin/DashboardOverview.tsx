@@ -30,11 +30,12 @@ interface DashboardOverviewProps {
   onNavigate: (tab: AdminTab) => void;
 }
 
+// Tokens de tema (ver index.css): se adaptan a claro / oscuro.
 const EVENT_COLORS: Record<string, string> = {
-  ENTRADA: '#1C2A52',
-  SALIDA_A_COMER: '#C82333',
-  REGRESO_DE_COMIDA: '#B45309',
-  SALIDA: '#1C2438',
+  ENTRADA: 'var(--event-entrada, #1C2A52)',
+  SALIDA_A_COMER: 'var(--event-comida, #C82333)',
+  REGRESO_DE_COMIDA: 'var(--event-regreso, #B45309)',
+  SALIDA: 'var(--event-salida, #1C2438)',
 };
 
 const HOURS = Array.from({ length: 15 }, (_, i) => i + 6);
@@ -115,29 +116,31 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
 
   return (
     <div>
-      <KPICards
-        totalEmployees={employees.length}
-        activeEmployees={activeCount}
-        inactiveEmployees={inactiveCount}
-        todayRecords={todayRecords.length}
-      />
+      <div className="kpi-row">
+        <KPICards
+          totalEmployees={employees.length}
+          activeEmployees={activeCount}
+          inactiveEmployees={inactiveCount}
+          todayRecords={todayRecords.length}
+        />
 
-      <div className="stat-grid" style={{ marginTop: 16 }}>
-        <div className="stat-card stat-card--wine">
-          <div className="stat-card-top">
-            <div>
-              <p className="stat-label">Retardos</p>
-              <p className="stat-value">{lateCount}</p>
-              <p className="stat-label" style={{ marginTop: 4 }}>
-                {lateMinutesAvailable
-                  ? `${lateMinutes} min acumulados`
-                  : lateCount > 0
-                    ? `Minutos de retardo: ${LATE_MINUTES_UNAVAILABLE}`
-                    : '0 min acumulados'}
-              </p>
-            </div>
-            <div className="stat-icon wine">
-              <AlertTriangle size={22} />
+        <div className="stat-grid">
+          <div className="stat-card stat-card--wine">
+            <div className="stat-card-top">
+              <div>
+                <p className="stat-label">Retardos</p>
+                <p className="stat-value">{lateCount}</p>
+                <p className="stat-foot">
+                  {lateMinutesAvailable
+                    ? `${lateMinutes} min acumulados`
+                    : lateCount > 0
+                      ? `Minutos de retardo: ${LATE_MINUTES_UNAVAILABLE}`
+                      : '0 min acumulados'}
+                </p>
+              </div>
+              <div className="stat-icon wine">
+                <AlertTriangle size={22} />
+              </div>
             </div>
           </div>
         </div>
@@ -157,8 +160,18 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
               {HOURS.map((hour) => {
                 const count = hourly.get(hour) ?? 0;
                 const height = (count / maxHourly) * 100;
+                const hourLabel = `${String(hour).padStart(2, '0')}:00`;
+                const tip = `${hourLabel} · ${count} ${count === 1 ? 'marcaje' : 'marcajes'}`;
                 return (
-                  <div key={hour} className="bar-col">
+                  <div
+                    key={hour}
+                    className="bar-col"
+                    tabIndex={0}
+                    aria-label={tip}
+                  >
+                    <span className="bar-tip" aria-hidden="true">
+                      {tip}
+                    </span>
                     <span
                       className="bar-count"
                       style={{ visibility: count > 0 ? 'visible' : 'hidden' }}
@@ -248,7 +261,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
               <Camera size={16} />
               Feed en tiempo real
             </h3>
-            <span className="chip chip-wine">
+            <span className="chip chip-wine chip-live">
               <Radio size={11} />
               En vivo
             </span>

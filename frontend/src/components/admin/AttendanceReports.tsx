@@ -307,7 +307,7 @@ export function AttendanceReports() {
                   <tr key={record.id}>
                     <td className="cell-mono">{formatDateEs(record.date)}</td>
                     <td className="cell-strong">
-                      <span className="cell-mono" style={{ color: 'var(--ink)' }}>
+                      <span className="cell-mono cell-time">
                         {record.time}
                       </span>
                     </td>
@@ -327,14 +327,13 @@ export function AttendanceReports() {
                     </td>
                     <td>
                       <span
-                        className="inline-flex rounded-full px-2.5 py-1 text-xs font-bold"
-                        style={
+                        className={`punct-badge ${
                           record.punctualityStatus === 'RETARDO'
-                            ? { backgroundColor: '#FBEAEC', color: '#C82333' }
+                            ? 'punct-late'
                             : record.punctualityStatus === 'A_TIEMPO'
-                              ? { backgroundColor: '#E6F6F0', color: '#0E9F6E' }
-                              : { backgroundColor: '#EDF0F7', color: '#1C2A52' }
-                        }
+                              ? 'punct-ontime'
+                              : 'punct-neutral'
+                        }`}
                       >
                         {punctualityLabel(
                           record.punctualityStatus,

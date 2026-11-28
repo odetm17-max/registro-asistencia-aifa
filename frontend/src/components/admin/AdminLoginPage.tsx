@@ -17,6 +17,7 @@ import {
 import { PasswordRecoveryModal } from './PasswordRecoveryModal';
 import { ForcePasswordChangeModal } from './ForcePasswordChangeModal';
 import { PasswordChecklist } from './PasswordChecklist';
+import { ThemeToggle } from './ThemeToggle';
 import { validatePasswordSecurity } from '../../utils/passwordSecurity';
 
 interface AdminLoginPageProps {
@@ -102,287 +103,236 @@ export function AdminLoginPage({
     setMode('login');
   };
 
-  const inputClass =
-    'h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-4 text-sm font-semibold text-slate-900 outline-none transition placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus:border-[#1C2A52] focus:bg-white focus:ring-2 focus:ring-[#1C2A52]/15';
+  const inputClass = 'field-input';
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
-      <div className="w-full max-w-md">
-        <div className="animate-scale-in w-full max-w-md rounded-2xl border border-slate-100 bg-white p-8 shadow-xl">
-          <BrandLogo className="h-12" wrapperClassName="mx-auto mb-4" />
-          <span className="mb-1 block text-center text-xs font-semibold uppercase tracking-wider text-[#C82333]">
-            Acceso Administrativo
-          </span>
-          <h1 className="text-center text-2xl font-bold text-[#1C2A52]">
-            {mode === 'login' ? 'Bienvenido de nuevo' : 'Registrar administrador'}
-          </h1>
-          <p className="mb-6 text-center text-sm text-slate-500">
-            {mode === 'login'
-              ? 'Ingresa tus credenciales para administrar la asistencia del personal'
-              : 'El alta requiere un código institucional de autorización'}
-          </p>
+    <div className="auth-shell">
+      <div className="auth-topbar">
+        <ThemeToggle />
+      </div>
 
-          <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setRegistrationError('');
-                setRegistrationSuccess('');
-              }}
-              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition ${
-                mode === 'login'
-                  ? 'bg-white text-[#1C2A52] shadow-sm'
-                  : 'text-slate-500 hover:text-[#1C2A52]'
-              }`}
-            >
-              <LogIn size={15} />
-              Iniciar sesión
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('register');
-                setError('');
-              }}
-              className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition ${
-                mode === 'register'
-                  ? 'bg-white text-[#1C2A52] shadow-sm'
-                  : 'text-slate-500 hover:text-[#1C2A52]'
-              }`}
-            >
-              <UserPlus size={15} />
-              Registrar
-            </button>
-          </div>
+      <div className="auth-card">
+        <BrandLogo
+          className="h-12"
+          wrapperClassName="logo-plate auth-logo mx-auto"
+        />
+        <div className="auth-eyebrow">
+          <span className="eyebrow">Acceso Administrativo</span>
+        </div>
+        <h1 className="auth-title">
+          {mode === 'login' ? 'Bienvenido de nuevo' : 'Registrar administrador'}
+        </h1>
+        <p className="auth-subtitle">
+          {mode === 'login'
+            ? 'Ingresa tus credenciales para administrar la asistencia del personal'
+            : 'El alta requiere un código institucional de autorización'}
+        </p>
 
-          {mode === 'login' ? (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="login-identifier"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500"
-                >
-                  Usuario o correo
-                </label>
-                <div className="relative">
-                  <Mail
-                    size={17}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    id="login-identifier"
-                    type="text"
-                    autoComplete="username"
-                    value={identifier}
-                    onChange={(e) => {
-                      setIdentifier(e.target.value);
-                      setError('');
-                    }}
-                    placeholder="Tu usuario o correo"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500"
-                >
-                  Contraseña
-                </label>
-                <div className="relative">
-                  <Lock
-                    size={17}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    id="login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setError('');
-                    }}
-                    placeholder="••••••••"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              {error && (
-                <p className="animate-fade-in rounded-xl bg-[#C82333]/10 px-4 py-3 text-center text-sm font-bold text-[#C82333]">
-                  {error}
-                </p>
-              )}
-
-              {registrationSuccess && (
-                <p className="animate-fade-in rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-bold text-emerald-700">
-                  {registrationSuccess}
-                </p>
-              )}
-
-              <div className="flex items-center justify-between gap-3">
-                <label className="flex cursor-pointer select-none items-center gap-2 text-sm font-semibold text-slate-500">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) => setRemember(e.target.checked)}
-                    className="h-4 w-4 cursor-pointer accent-[#1C2A52]"
-                  />
-                  Recordarme
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setRecoveryOpen(true)}
-                  className="text-sm font-semibold text-[#1C2A52] underline-offset-4 transition hover:text-[#C82333] hover:underline"
-                >
-                  ¿Olvidaste tu contraseña?
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1C2A52] py-3 text-center font-semibold text-white transition hover:bg-[#15203e] active:scale-[0.99]"
-              >
-                <LogIn size={18} />
-                Iniciar sesión
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleRegistration} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="register-username"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500"
-                >
-                  Nombre de usuario
-                </label>
-                <div className="relative">
-                  <UserPlus
-                    size={17}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    id="register-username"
-                    type="text"
-                    autoComplete="username"
-                    value={registration.username}
-                    onChange={(e) => {
-                      setRegistration({ ...registration, username: e.target.value });
-                      setRegistrationError('');
-                    }}
-                    placeholder="Nombre de usuario"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="register-email"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500"
-                >
-                  Correo electrónico
-                </label>
-                <div className="relative">
-                  <Mail
-                    size={17}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    id="register-email"
-                    type="email"
-                    autoComplete="email"
-                    value={registration.email}
-                    onChange={(e) => {
-                      setRegistration({ ...registration, email: e.target.value });
-                      setRegistrationError('');
-                    }}
-                    placeholder="nombre@carga-aerea.com"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="register-password"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500"
-                >
-                  Contraseña
-                </label>
-                <div className="relative">
-                  <Lock
-                    size={17}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    id="register-password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={registration.password}
-                    onChange={(e) => {
-                      setRegistration({ ...registration, password: e.target.value });
-                      setRegistrationError('');
-                    }}
-                    placeholder="••••••••"
-                    className={inputClass}
-                  />
-                </div>
-                <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                  <PasswordChecklist checks={passwordValidation.checks} />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="register-code"
-                  className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500"
-                >
-                  Código Identificador de Autorización
-                </label>
-                <div className="relative">
-                  <KeyRound
-                    size={17}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    id="register-code"
-                    type="text"
-                    value={registration.authorizationCode}
-                    onChange={(e) => {
-                      setRegistration({
-                        ...registration,
-                        authorizationCode: e.target.value,
-                      });
-                      setRegistrationError('');
-                    }}
-                    placeholder="Código institucional"
-                    className={`${inputClass} font-mono tracking-wider`}
-                  />
-                </div>
-              </div>
-
-              {registrationError && (
-                <p className="animate-fade-in rounded-xl bg-[#C82333]/10 px-4 py-3 text-center text-sm font-bold text-[#C82333]">
-                  {registrationError}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#C82333] py-3 text-center font-semibold text-white transition hover:bg-[#a51b2a] active:scale-[0.99]"
-              >
-                <ShieldCheck size={18} />
-                Registrar administrador
-              </button>
-            </form>
-          )}
+        <div className="segmented" data-active={mode} role="tablist">
+          <span className="segmented-thumb" aria-hidden="true" />
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'login'}
+            onClick={() => {
+              setMode('login');
+              setRegistrationError('');
+              setRegistrationSuccess('');
+            }}
+            className={`segmented-btn ${mode === 'login' ? 'is-active' : ''}`}
+          >
+            <LogIn size={15} />
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'register'}
+            onClick={() => {
+              setMode('register');
+              setError('');
+            }}
+            className={`segmented-btn ${mode === 'register' ? 'is-active' : ''}`}
+          >
+            <UserPlus size={15} />
+            Registrar
+          </button>
         </div>
 
+        {mode === 'login' ? (
+          <form key="login" onSubmit={handleSubmit} className="auth-form">
+            <div>
+              <label htmlFor="login-identifier" className="field-label">
+                Usuario o correo
+              </label>
+              <div className="field">
+                <Mail size={17} className="field-icon" />
+                <input
+                  id="login-identifier"
+                  type="text"
+                  autoComplete="username"
+                  value={identifier}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="Tu usuario o correo"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="login-password" className="field-label">
+                Contraseña
+              </label>
+              <div className="field">
+                <Lock size={17} className="field-icon" />
+                <input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="••••••••"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {error && <p className="form-alert err">{error}</p>}
+
+            {registrationSuccess && (
+              <p className="form-alert ok">{registrationSuccess}</p>
+            )}
+
+            <div className="auth-row">
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
+                Recordarme
+              </label>
+              <button
+                type="button"
+                onClick={() => setRecoveryOpen(true)}
+                className="link-btn"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+
+            <button type="submit" className="btn btn-primary auth-submit">
+              <LogIn size={18} />
+              Iniciar sesión
+            </button>
+          </form>
+        ) : (
+          <form key="register" onSubmit={handleRegistration} className="auth-form">
+            <div>
+              <label htmlFor="register-username" className="field-label">
+                Nombre de usuario
+              </label>
+              <div className="field">
+                <UserPlus size={17} className="field-icon" />
+                <input
+                  id="register-username"
+                  type="text"
+                  autoComplete="username"
+                  value={registration.username}
+                  onChange={(e) => {
+                    setRegistration({ ...registration, username: e.target.value });
+                    setRegistrationError('');
+                  }}
+                  placeholder="Nombre de usuario"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="register-email" className="field-label">
+                Correo electrónico
+              </label>
+              <div className="field">
+                <Mail size={17} className="field-icon" />
+                <input
+                  id="register-email"
+                  type="email"
+                  autoComplete="email"
+                  value={registration.email}
+                  onChange={(e) => {
+                    setRegistration({ ...registration, email: e.target.value });
+                    setRegistrationError('');
+                  }}
+                  placeholder="nombre@carga-aerea.com"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="register-password" className="field-label">
+                Contraseña
+              </label>
+              <div className="field">
+                <Lock size={17} className="field-icon" />
+                <input
+                  id="register-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={registration.password}
+                  onChange={(e) => {
+                    setRegistration({ ...registration, password: e.target.value });
+                    setRegistrationError('');
+                  }}
+                  placeholder="••••••••"
+                  className={inputClass}
+                />
+              </div>
+              <div className="pw-panel" style={{ marginTop: 12 }}>
+                <PasswordChecklist checks={passwordValidation.checks} />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="register-code" className="field-label">
+                Código Identificador de Autorización
+              </label>
+              <div className="field">
+                <KeyRound size={17} className="field-icon" />
+                <input
+                  id="register-code"
+                  type="text"
+                  value={registration.authorizationCode}
+                  onChange={(e) => {
+                    setRegistration({
+                      ...registration,
+                      authorizationCode: e.target.value,
+                    });
+                    setRegistrationError('');
+                  }}
+                  placeholder="Código institucional"
+                  className={`${inputClass} field-input--mono`}
+                />
+              </div>
+            </div>
+
+            {registrationError && (
+              <p className="form-alert err">{registrationError}</p>
+            )}
+
+            <button type="submit" className="btn btn-wine auth-submit">
+              <ShieldCheck size={18} />
+              Registrar administrador
+            </button>
+          </form>
+        )}
       </div>
 
       {recoveryOpen && (
