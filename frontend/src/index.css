@@ -4087,3 +4087,880 @@ html[data-theme] .shadow-2xl {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   KIOSCO · Rediseño 2026
+   Mismo lenguaje visual que el panel administrativo (superficies
+   suaves, bordes finos, sombras en capas, fondo con brillo y
+   rejilla, microanimaciones) conservando la paleta del kiosco:
+   navy #1C2A52 · rojo #C82333 · verde #0E9F6E.
+   Todo está acotado a .kiosk-shell: no afecta al panel admin.
+   ============================================================ */
+
+.kiosk-shell {
+  --k-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --k-border: rgb(28 42 82 / 0.09);
+  --k-border-strong: rgb(28 42 82 / 0.16);
+  --k-surface-2: #f8fafc;
+  --k-surface-3: #eef2f8;
+  --k-ring: rgb(28 42 82 / 0.16);
+  --k-shadow-xs: 0 1px 2px rgb(28 42 82 / 0.05);
+  --k-shadow-sm: 0 1px 2px rgb(28 42 82 / 0.04), 0 4px 12px -4px rgb(28 42 82 / 0.08);
+  --k-shadow-md: 0 1px 2px rgb(28 42 82 / 0.05), 0 14px 34px -14px rgb(28 42 82 / 0.2);
+  --k-shadow-lg: 0 30px 80px -24px rgb(28 42 82 / 0.32);
+
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  overflow: clip;
+  background:
+    radial-gradient(760px 460px at 12% -5%, rgb(28 42 82 / 0.09), transparent 65%),
+    radial-gradient(680px 440px at 92% 105%, rgb(200 35 51 / 0.07), transparent 65%),
+    var(--canvas);
+}
+
+/* Rejilla sutil de fondo (igual que el login del panel) */
+.kiosk-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--k-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--k-border) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 65% 60% at 50% 45%, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 65% 60% at 50% 45%, #000 20%, transparent 75%);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.kiosk-device {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 30rem;
+  min-height: 100vh;
+  background: var(--paper);
+  animation: kioskRise 0.55s var(--k-ease) backwards;
+}
+
+@media (min-width: 768px) {
+  .kiosk-shell {
+    align-items: center;
+    padding: 32px 16px;
+  }
+
+  .kiosk-device {
+    min-height: calc(100vh - 4rem);
+    border-radius: 28px;
+    border: 1px solid var(--k-border);
+    box-shadow: var(--k-shadow-lg);
+    overflow: clip;
+  }
+
+  /* Filo degradado navy → rojo, como la tarjeta de acceso del panel */
+  .kiosk-device::before {
+    content: '';
+    position: absolute;
+    z-index: 25;
+    left: 28px;
+    right: 28px;
+    top: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), var(--wine), transparent);
+    opacity: 0.85;
+  }
+}
+
+/* ---------- Estructura ---------- */
+
+.kiosk-shell .kiosk-page {
+  min-height: inherit;
+  background: transparent;
+}
+
+.kiosk-shell .kiosk-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 16px 20px;
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid var(--k-border);
+  color: var(--ink);
+  animation: kioskDrop 0.5s var(--k-ease) 0.08s backwards;
+}
+
+.kiosk-shell .kiosk-logo {
+  transition: transform 0.3s var(--k-ease);
+}
+
+.kiosk-shell .kiosk-logo:hover {
+  transform: scale(1.03);
+}
+
+.kiosk-shell .kiosk-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.kiosk-shell .kiosk-clock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--ink-faint);
+}
+
+/* Indicador "en vivo" */
+.kiosk-shell .kiosk-clock-label::before {
+  content: '';
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: kioskLive 2.2s ease-out infinite;
+}
+
+.kiosk-shell .kiosk-clock-time {
+  margin: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--k-border);
+  box-shadow: var(--k-shadow-xs);
+  color: var(--green);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiosk-shell .kiosk-main {
+  max-width: none;
+  padding: 22px 18px 32px;
+}
+
+.kiosk-shell .kiosk-footer {
+  padding: 16px 20px;
+  background: var(--k-surface-2);
+  border-top: 1px solid var(--k-border);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  animation: kioskFade 0.6s ease 0.4s backwards;
+}
+
+/* ---------- Escenario: entrada escalonada ---------- */
+
+.kiosk-shell .kiosk-stage {
+  gap: 16px;
+  animation: none;
+}
+
+.kiosk-shell .kiosk-stage > * {
+  animation: kioskRise 0.5s var(--k-ease) backwards;
+}
+
+.kiosk-shell .kiosk-stage > *:nth-child(1) { animation-delay: 0.12s; }
+.kiosk-shell .kiosk-stage > *:nth-child(2) { animation-delay: 0.2s; }
+
+/* ---------- Tarjeta de captura ---------- */
+
+.kiosk-shell .capture-card {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid var(--k-border);
+  box-shadow: var(--k-shadow-sm);
+  padding: 20px;
+  transition:
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.kiosk-shell .capture-card:hover {
+  box-shadow: var(--k-shadow-md);
+  border-color: var(--k-border-strong);
+}
+
+.kiosk-shell .capture-head {
+  margin-bottom: 16px;
+  gap: 10px;
+}
+
+.kiosk-shell .capture-next {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--green);
+  letter-spacing: -0.01em;
+}
+
+.kiosk-shell .capture-next svg {
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--mist);
+  color: var(--green);
+}
+
+.kiosk-shell .chip-navy {
+  background: var(--k-surface-3);
+  border: 1px solid var(--k-border);
+  color: var(--green);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Cámara ---------- */
+
+.kiosk-shell .webcam {
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 40%, #1b2747, var(--night) 70%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 18px 40px -22px rgb(13 20 40 / 0.7);
+  isolation: isolate;
+}
+
+.kiosk-shell .webcam video {
+  animation: kioskFade 0.45s ease backwards;
+}
+
+.kiosk-shell .webcam-photo {
+  animation: kioskFocus 0.5s var(--k-ease) backwards;
+}
+
+/* Esquinas de encuadre (reemplazan el rectángulo punteado) */
+.kiosk-shell .webcam-frame::before {
+  --c: rgb(255 255 255 / 0.75);
+  --l: 26px;
+  --t: 3px;
+  position: absolute;
+  inset: 14px;
+  height: auto;
+  width: auto;
+  border: none;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--c), var(--c)) top left / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) top left / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) top right / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) top right / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) bottom left / var(--t) var(--l),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--l) var(--t),
+    linear-gradient(var(--c), var(--c)) bottom right / var(--t) var(--l);
+  background-repeat: no-repeat;
+  animation: kioskBreathe 2.8s ease-in-out infinite;
+}
+
+/* Línea de escaneo */
+.kiosk-shell .webcam-frame::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 10%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent);
+  box-shadow: 0 0 14px 2px rgb(255 255 255 / 0.35);
+  opacity: 0.55;
+  animation: kioskScan 3.2s ease-in-out infinite;
+}
+
+.kiosk-shell .webcam-frame.is-scanning {
+  z-index: 11;
+}
+
+.kiosk-shell .webcam-frame.is-scanning::after {
+  opacity: 1;
+  background: linear-gradient(90deg, transparent, var(--wine), transparent);
+  box-shadow: 0 0 18px 3px rgb(200 35 51 / 0.55);
+  animation-duration: 1.4s;
+}
+
+.kiosk-shell .webcam-face-guide {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 58%;
+  aspect-ratio: 5 / 7;
+  border-radius: 50%;
+  border: 2px dashed rgb(255 255 255 / 0.6);
+  box-shadow: 0 0 0 9999px rgb(13 20 40 / 0.18);
+  animation: kioskGuide 2.8s ease-in-out infinite;
+}
+
+.kiosk-shell .webcam-frame.is-scanning .webcam-face-guide {
+  box-shadow: none;
+}
+
+.kiosk-shell .webcam-face-label {
+  margin-bottom: -11px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--green);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.6);
+}
+
+.kiosk-shell .webcam-stamp {
+  left: 12px;
+  top: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgb(13 20 40 / 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  font-size: 10.5px;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiosk-shell .webcam-stamp::before {
+  content: '';
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--wine);
+  animation: kioskRec 1.6s ease-in-out infinite;
+}
+
+.kiosk-shell .webcam-overlay {
+  z-index: 4;
+  background: rgb(13 20 40 / 0.88);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: kioskFade 0.3s ease backwards;
+}
+
+.kiosk-shell .webcam-overlay .btn-outline {
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.3);
+}
+
+.kiosk-shell .webcam-overlay .btn-outline:not(:disabled):hover {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.kiosk-shell .webcam-recognizing {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+  background: rgb(13 20 40 / 0.62);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  animation: kioskFade 0.25s ease backwards;
+}
+
+.kiosk-shell .webcam-recognizing svg {
+  box-sizing: content-box;
+  padding: 12px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.18);
+}
+
+/* ---------- Botones ---------- */
+
+.kiosk-shell .btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.16s var(--k-ease),
+    opacity 0.18s ease;
+}
+
+.kiosk-shell .btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--k-ring);
+}
+
+.kiosk-shell .btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.kiosk-shell .btn:not(:disabled):active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Destello al pasar el cursor */
+.kiosk-shell .btn-primary::after,
+.kiosk-shell .btn-wine::after,
+.kiosk-shell .btn-ok::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.6s var(--k-ease);
+}
+
+.kiosk-shell .btn:not(:disabled):hover::after {
+  left: 120%;
+}
+
+.kiosk-shell .btn-lg {
+  height: 54px;
+  font-size: 16px;
+  border-radius: 14px;
+}
+
+.kiosk-shell .btn-primary {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(15 23 42 / 0.18),
+    0 10px 22px -10px rgb(28 42 82 / 0.75);
+}
+
+.kiosk-shell .btn-wine {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 10px 22px -10px rgb(200 35 51 / 0.75);
+}
+
+.kiosk-shell .btn-ok {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 10px 22px -10px rgb(14 159 110 / 0.7);
+}
+
+.kiosk-shell .btn:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+.kiosk-shell .photo-actions {
+  margin-top: 18px;
+}
+
+.kiosk-shell .photo-btn {
+  width: 100%;
+}
+
+.kiosk-shell .capture-note {
+  margin-top: 14px;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+
+.kiosk-shell .capture-note.warn {
+  background: var(--mist);
+  border-color: var(--k-border);
+  color: var(--ink-soft);
+}
+
+.kiosk-shell .capture-note.warn svg {
+  flex-shrink: 0;
+  color: var(--wine);
+}
+
+/* ---------- Aviso de verificación / registro bloqueado ---------- */
+
+.kiosk-shell .inactive-card {
+  position: relative;
+  margin-top: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid var(--k-border);
+  padding: 20px 20px 20px 22px;
+  box-shadow: var(--k-shadow-sm);
+}
+
+/* Acento lateral animado */
+.kiosk-shell .inactive-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--wine), var(--wine-dark));
+  transform-origin: top;
+  animation: kioskGrowY 0.6s var(--k-ease) 0.2s backwards;
+}
+
+.kiosk-shell .inactive-row {
+  gap: 14px;
+}
+
+.kiosk-shell .inactive-icon {
+  height: 48px;
+  width: 48px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgb(200 35 51 / 0.18);
+  animation:
+    kioskShake 0.6s ease 0.35s both,
+    kioskAlertRing 2.4s ease-out 1s infinite;
+}
+
+.kiosk-shell .inactive-kicker {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+}
+
+.kiosk-shell .inactive-name {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--green);
+}
+
+.kiosk-shell .alert-banner {
+  align-items: flex-start;
+  border: 1px solid rgb(200 35 51 / 0.18);
+  font-size: 13px;
+  font-weight: 600;
+  animation: kioskRise 0.45s var(--k-ease) 0.3s backwards;
+}
+
+.kiosk-shell .alert-banner svg {
+  margin-top: 1px;
+}
+
+.kiosk-shell .inactive-btn {
+  margin-top: 14px;
+  width: 100%;
+  height: 50px;
+  font-size: 15px;
+}
+
+.kiosk-shell .inactive-btn svg {
+  transition: transform 0.5s var(--k-ease);
+}
+
+.kiosk-shell .inactive-btn:not(:disabled):hover svg {
+  transform: rotate(-200deg);
+}
+
+/* ---------- Comprobante de asistencia ---------- */
+
+.kiosk-shell .success-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--k-border);
+  box-shadow: var(--k-shadow-md);
+  padding: 34px 20px 30px;
+  animation: kioskRise 0.5s var(--k-ease) backwards;
+}
+
+.kiosk-shell .success-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 150px;
+  background: radial-gradient(260px 140px at 50% 0%, rgb(14 159 110 / 0.12), transparent 70%);
+  pointer-events: none;
+}
+
+/* Barra de regreso automático a la cámara (4.5 s, igual que el temporizador) */
+.kiosk-shell .success-card[role='status']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ok), var(--green));
+  transform-origin: left;
+  animation: kioskCountdown 4.5s linear forwards;
+}
+
+.kiosk-shell .success-icon {
+  position: relative;
+  height: 80px;
+  width: 80px;
+  margin-bottom: 18px;
+  box-shadow: inset 0 0 0 1px rgb(14 159 110 / 0.2);
+  animation: kioskPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s backwards;
+}
+
+.kiosk-shell .success-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--ok);
+  animation: kioskRipple 1.6s ease-out 0.5s 2 both;
+}
+
+.kiosk-shell .success-title {
+  position: relative;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  animation: kioskRise 0.45s var(--k-ease) 0.25s backwards;
+}
+
+.kiosk-shell .success-text {
+  position: relative;
+  margin-top: 10px;
+  font-size: 14.5px;
+  animation: kioskRise 0.45s var(--k-ease) 0.32s backwards;
+}
+
+.kiosk-shell .success-events {
+  margin-top: 16px;
+  border: 1px solid rgb(14 159 110 / 0.2);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  animation: kioskRise 0.45s var(--k-ease) 0.38s backwards;
+}
+
+.kiosk-shell .success-btn {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.kiosk-shell .kiosk-logs {
+  margin-top: 20px;
+  text-align: left;
+  background: var(--k-surface-2);
+  border: 1px solid var(--k-border);
+  border-radius: 16px;
+  padding: 16px;
+  animation: kioskRise 0.45s var(--k-ease) 0.44s backwards;
+}
+
+.kiosk-shell .kiosk-logs-title {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+}
+
+.kiosk-shell .kiosk-logs-list {
+  margin-top: 12px;
+  gap: 8px;
+}
+
+.kiosk-shell .kiosk-log-item {
+  background: var(--paper);
+  border: 1px solid var(--k-border);
+  border-radius: 12px;
+  padding: 11px 14px;
+  box-shadow: var(--k-shadow-xs);
+  animation: kioskSlide 0.45s var(--k-ease) backwards;
+  transition:
+    transform 0.2s var(--k-ease),
+    border-color 0.2s ease;
+}
+
+.kiosk-shell .kiosk-log-item:hover {
+  transform: translateX(3px);
+  border-color: var(--k-border-strong);
+}
+
+.kiosk-shell .kiosk-log-item:nth-child(1) { animation-delay: 0.5s; }
+.kiosk-shell .kiosk-log-item:nth-child(2) { animation-delay: 0.58s; }
+.kiosk-shell .kiosk-log-item:nth-child(3) { animation-delay: 0.66s; }
+.kiosk-shell .kiosk-log-item:nth-child(4) { animation-delay: 0.74s; }
+
+/* El último evento (el recién registrado) se resalta */
+.kiosk-shell .kiosk-log-item:last-child {
+  border-color: rgb(14 159 110 / 0.35);
+  background: linear-gradient(90deg, var(--ok-soft), var(--paper) 70%);
+}
+
+.kiosk-shell .kiosk-log-event {
+  font-size: 13.5px;
+}
+
+.kiosk-shell .kiosk-log-check {
+  color: var(--ok);
+}
+
+.kiosk-shell .kiosk-log-time {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--mist);
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+
+.kiosk-shell .success-card .alert-banner {
+  text-align: left;
+}
+
+/* ---------- Animaciones del kiosco ---------- */
+
+@keyframes kioskRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kioskDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kioskFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes kioskSlide {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kioskFocus {
+  from {
+    opacity: 0;
+    filter: blur(6px) brightness(1.4);
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes kioskLive {
+  0% { box-shadow: 0 0 0 0 rgb(14 159 110 / 0.5); }
+  70% { box-shadow: 0 0 0 6px rgb(14 159 110 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(14 159 110 / 0); }
+}
+
+@keyframes kioskRec {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+@keyframes kioskScan {
+  0% { top: 10%; }
+  50% { top: 88%; }
+  100% { top: 10%; }
+}
+
+@keyframes kioskBreathe {
+  0%, 100% {
+    inset: 14px;
+    opacity: 0.85;
+  }
+  50% {
+    inset: 20px;
+    opacity: 1;
+  }
+}
+
+@keyframes kioskGuide {
+  0%, 100% { border-color: rgb(255 255 255 / 0.45); }
+  50% { border-color: rgb(255 255 255 / 0.85); }
+}
+
+@keyframes kioskGrowY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes kioskShake {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-4px) rotate(-4deg); }
+  40% { transform: translateX(4px) rotate(4deg); }
+  60% { transform: translateX(-3px) rotate(-2deg); }
+  80% { transform: translateX(2px) rotate(1deg); }
+}
+
+@keyframes kioskAlertRing {
+  0% { box-shadow: inset 0 0 0 1px rgb(200 35 51 / 0.18), 0 0 0 0 rgb(200 35 51 / 0.3); }
+  70% { box-shadow: inset 0 0 0 1px rgb(200 35 51 / 0.18), 0 0 0 9px rgb(200 35 51 / 0); }
+  100% { box-shadow: inset 0 0 0 1px rgb(200 35 51 / 0.18), 0 0 0 0 rgb(200 35 51 / 0); }
+}
+
+@keyframes kioskPop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes kioskRipple {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes kioskCountdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosk-shell *,
+  .kiosk-shell *::before,
+  .kiosk-shell *::after,
+  .kiosk-device {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

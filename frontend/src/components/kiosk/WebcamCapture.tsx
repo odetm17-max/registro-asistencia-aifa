@@ -191,11 +191,9 @@ export function WebcamCapture({
             <>
               <video ref={videoRef} muted playsInline />
               <canvas ref={canvasRef} className="hidden" />
-              <div className="webcam-frame">
-                <div className="flex h-56 w-40 flex-col items-center justify-end rounded-[50%] border-2 border-dashed border-white/60">
-                  <span className="-mb-5 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white">
-                    Rostro
-                  </span>
+              <div className={`webcam-frame ${recognizing ? 'is-scanning' : ''}`}>
+                <div className="webcam-face-guide">
+                  <span className="webcam-face-label">Rostro</span>
                 </div>
               </div>
               {cameraError && (
@@ -215,7 +213,7 @@ export function WebcamCapture({
                 </div>
               )}
               {recognizing && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/65 text-center text-sm font-bold text-white">
+                <div className="webcam-recognizing">
                   <LoaderCircle size={30} className="animate-spin" />
                   Analizando rostro y buscando coincidencia...
                 </div>

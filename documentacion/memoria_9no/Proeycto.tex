@@ -1,7 +1,11 @@
 \documentclass[12pt,oneside,openright]{report}
 
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=black,citecolor=blue,urlcolor=blue]{hyperref}
 \usepackage[left=2.54cm,right=2.54cm,top=2.54cm,bottom=2.54cm]{geometry}
+\emergencystretch=4em
+\Urlmuskip=0mu plus 2mu
 \usepackage[spanish]{babel}
 \usepackage[table]{xcolor}
 \usepackage{algpseudocode}
@@ -30,6 +34,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
 \addbibresource{Referencias.bib}
+\DeclareFieldFormat{url}{\url{#1}}
 
 \lstdefinestyle{mystyle}{
   keywordstyle=\color{blue},
@@ -43,7 +48,8 @@
   showstringspaces=false,
   showtabs=false,
   tabsize=1,
-  linewidth=\linewidth
+  linewidth=\linewidth,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1
 }
 \lstset{style=mystyle}
 
@@ -107,6 +113,7 @@ RODRIGUEZ CABRERA JONATHAN ULISES\par}
 \addcontentsline{toc}{chapter}{Abstract}
 \newpage
 
+\setcounter{tocdepth}{1}
 \tableofcontents
 \newpage
 \listoffigures

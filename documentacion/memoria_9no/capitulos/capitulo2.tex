@@ -17,15 +17,15 @@ Se comparan trabajos relacionados con sistemas web para el registro y control de
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{|p{2.7cm}|X|p{2.8cm}|X|}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.4cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{Estudio} & \textbf{Objetivo} & \textbf{Tecnología o método} & \textbf{Resultados y relación con AIFA} \\
 \hline
 Carhuapoma Romero (2023) \cite{carhuapoma2023} & Mejorar el control de asistencia del personal de Secure Digital Technologies SAC mediante un sistema web. & Sistema web; las fuentes consultadas no especifican el stack. & Reporta alfa de Cronbach de 0.906 y significancia de 0.000. Aporta evidencia sobre digitalización y centralización del proceso. \\
 \hline
-Bohórquez Tinizaray (2024) \cite{bohorquez2024} & Automatizar el registro y control de asistencia de empleados administrativos. & PHP, MySQL, XAMPP y arquitectura MVC. & Incluye administración de empleados, horarios, asistencias, justificaciones y reportes; es referente para el panel administrativo de AIFA. \\
+Bohórquez Tinizaray (2024)~\mbox{\cite{bohorquez2024}} & Automatizar el registro y control de asistencia de empleados administrativos. & PHP, MySQL, XAMPP y arquitectura MVC. & Incluye administración de empleados, horarios, asistencias, justificaciones y reportes; es referente para el panel administrativo de AIFA. \\
 \hline
-Saldaña Ochavano (2024) \cite{saldana2024} & Desarrollar un sistema web de asistencia para PYMES mediante marcaje sin contacto. & Códigos QR y consulta web. & Propone registrar entradas y salidas y consultar asistencia y absentismo; permite comparar QR con el reconocimiento facial integrado en AIFA. \\
+Saldaña Ochavano (2024)~\mbox{\cite{saldana2024}} & Desarrollar un sistema web de asistencia para PYMES mediante marcaje sin contacto. & Códigos QR y consulta web. & Propone registrar entradas y salidas y consultar asistencia y absentismo; permite comparar QR con el reconocimiento facial integrado en AIFA. \\
 \hline
 Mohd Kamil et al. (2023) \cite{mohdkamil2023} & Registrar asistencia mediante reconocimiento facial y detección de cubrebocas. & Python, OpenCV, SVM, PHP y MySQL. & Reporta 81.8\,\% de precisión facial y 80\,\% en detección de cubrebocas. AIFA integra FastAPI + DeepFace y referencias en \texttt{BiometriaEmpleado}, sin detectar cubrebocas. \\
 \hline
@@ -39,7 +39,7 @@ A partir de los trabajos revisados, se identifica que los sistemas web pueden me
 
 Aunque los trabajos comparten el propósito de optimizar el control de asistencia, difieren en sus mecanismos de identificación y funcionalidades. En conjunto, ofrecen referencias para diseñar herramientas que faciliten la administración, el almacenamiento y la consulta de información laboral.
 
-El proyecto \textit{Desarrollo de un sistema web para el control de asistencia del personal de AIFA} integra el reconocimiento facial en el módulo Kiosko mediante un microservicio FastAPI + DeepFace. El sistema compara la imagen capturada con las fotografías de referencia del empleado almacenadas en \texttt{BiometriaEmpleado} y registra los movimientos de entrada, salida a comida, regreso de comida y salida, solicitando una fotografía como evidencia y validando el orden correspondiente. A diferencia de Mohd Kamil et al. (2023), AIFA no contempla detección de cubrebocas; combina el reconocimiento facial con el control secuencial y la gestión de personal, solicitudes de activación y consulta de asistencias. De esta manera, retoma enfoques de los trabajos revisados y los adapta a las necesidades de control de asistencia de la empresa Carga Aérea Consolidada, S. A. de C. V.
+El proyecto \textit{Desarrollo de un sistema web para el control de asistencia del personal de AIFA} integra el reconocimiento facial en el módulo Kiosco mediante un microservicio FastAPI + DeepFace. El sistema compara la imagen capturada con las fotografías de referencia del empleado almacenadas en \texttt{BiometriaEmpleado} y registra los movimientos de entrada, salida a comer, regreso de comida y salida, solicitando una fotografía como evidencia y validando el orden correspondiente. A diferencia de Mohd Kamil et al. (2023), AIFA no contempla detección de cubrebocas; combina el reconocimiento facial con el control secuencial, la gestión de catálogos y personal, la auditoría administrativa y la consulta de asistencias. De esta manera, retoma enfoques de los trabajos revisados y los adapta a las necesidades de control de asistencia de la empresa Carga Aérea Consolidada, S. A. de C. V.
 
 \section{Patrón Arquitectónico del Sistema}
 El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacoplado y utiliza servicios HTTP con interfaces REST para comunicar el frontend con Express y el microservicio facial. Este diseño separa las responsabilidades:
@@ -52,14 +52,14 @@ El sistema se fundamenta en el patrón arquitectónico Cliente-Servidor desacopl
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth]{imagenes/05-bloques-arquitectura.png}
+    \includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{imagenes/05-bloques-arquitectura.png}
     \caption{Diagrama de bloques de la arquitectura desacoplada; el flujo de kiosco se complementa con el microservicio FastAPI + DeepFace descrito en este capítulo.}
     \label{fig:arquitectura_bloques_9no}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.88\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/kiosco_neutro.png}
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/kiosco_neutro.png}
     \caption{Estado inicial del kiosco compartido en \texttt{localhost:5174}, listo para una nueva captura facial.}
     \label{fig:kiosco_neutro}
 \end{figure}
@@ -105,6 +105,8 @@ Node.js ofrece el entorno de ejecución basado en el motor V8 de Google con arqu
     \item Gobernanza horaria centralizada bajo el estándar de zona horaria oficial \texttt{America/\allowbreak Mexico\_City}, evitando que el reloj de un dispositivo cliente altere la hora de marcaje.
 \end{itemize}
 
+La fecha y hora mostradas en la cabecera del kiosco provienen de \texttt{Date} del navegador y se rotulan como ``Fecha y hora del servidor''; ese rótulo describe la intención del diseño, no una lectura confirmada al backend. La autoridad temporal del registro reside en los ayudantes \texttt{getTodayDate} y \texttt{horaLocalMexico} de Express y en la restricción de la base de datos.
+
 \section{Tecnologías de la Capa de Presentación}
 
 \subsection{React 19 y Vite}
@@ -114,10 +116,10 @@ React 19 proporciona el modelo declarativo basado en componentes reactivos y gan
 TypeScript añade tipado estático riguroso a toda la base de código. Por su parte, Tailwind CSS implementa un diseño basado en clases de utilidad (\textit{utility-first}) que optimiza el rendimiento y proporciona una experiencia de usuario ergonómica, limpia y adaptada a terminales fijas o móviles de marcaje.
 
 \section{Captura Multimedia con WebRTC y Canvas API}
-La captura en tiempo real prescinde de plugins propietarios o dependencias nativas al utilizar el estándar web abierto \texttt{navigator.mediaDevices.getUserMedia}. La transmisión del flujo de vídeo se proyecta en un componente \texttt{<video>} y se rasteriza en un lienzo virtual \texttt{<canvas>} para exportar fotogramas comprimidos en formato JPEG, asegurando fidelidad visual con un peso inferior a 2 MB por captura.
+La captura en tiempo real prescinde de plugins propietarios o dependencias nativas al utilizar el estándar web abierto \texttt{navigator.mediaDevices.\allowbreak getUserMedia}. La transmisión del flujo de vídeo se proyecta en un componente \texttt{<video>} y se rasteriza en un lienzo virtual \texttt{<canvas>} para exportar fotogramas comprimidos en formato JPEG, asegurando fidelidad visual con un peso inferior a 2 MB por captura.
 
-\section{Seguridad y Control de Acceso (RBAC)}
-El sistema implementa dos mecanismos complementarios:
+\section{Seguridad y Control de Acceso}
+El sistema implementa Control de Acceso Basado en Roles (RBAC, por sus siglas en inglés \textit{Role-Based Access Control}) y dos mecanismos complementarios:
 \begin{itemize}
     \item \textbf{Criptografía y Autenticación con Bcrypt y JWT:} Las contraseñas administrativas se verifican con Bcrypt y el panel usa tokens JWT firmados para autorizar sus solicitudes al backend.
     \item \textbf{Bitácora de Auditoría:} Las operaciones administrativas registradas por Express se guardan en \texttt{auditoria\_logs} con estampa temporal, dirección IP y detalle JSON.
@@ -125,7 +127,7 @@ El sistema implementa dos mecanismos complementarios:
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.88\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/login_admin.png}
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/login_admin.png}
     \caption{Acceso al panel administrativo en \texttt{localhost:5173}, protegido por autenticación y JWT.}
     \label{fig:login_admin}
 \end{figure}

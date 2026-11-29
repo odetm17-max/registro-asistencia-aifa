@@ -4,71 +4,75 @@
 \section{Estado de Verificación del Producto Mínimo Viable (MVP)}
 La inspección del repositorio encontró scripts manuales de integración, pero no una tarea \texttt{test} en \texttt{package.json} ni salidas o reportes que demuestren que esos scripts se ejecutaron y aprobaron. Los scripts requieren el backend y una base de datos con datos de prueba; por ello, su contenido se considera cobertura prevista, no resultados comprobados. En esta revisión sí se ejecutó \texttt{npm run build}: las compilaciones de los frontends administrativo y de kiosco terminaron correctamente; esto no valida la integración con Express, Prisma ni PostgreSQL.
 
+El contrato revisado en la rama \texttt{asistencia} está alineado: \texttt{backend/\allowbreak server/\allowbreak index.ts} y \texttt{backend/\allowbreak prisma/\allowbreak schema.prisma} emplean \texttt{numero\allowbreak Empleado}, \texttt{tipo\allowbreak Asistencia} y \texttt{ruta\allowbreak Referencia}, y coinciden en \texttt{SALIDA\_\allowbreak A\_\allowbreak COMER}. Por tanto, las diferencias citadas en versiones anteriores (\texttt{SALIDA\_\allowbreak A\_\allowbreak COMIDA}, \texttt{Empleado.\allowbreak id/\allowbreak nombre}, \texttt{Fotografia.\allowbreak data/\allowbreak mimeType}) ya no describen el código de esta rama. Lo que sí permanece es la distinción entre la base PostgreSQL y la copia local del navegador, el uso de filas de demostración en la lectura XLS/XLSX del panel, la exportación local \texttt{.xls} frente a la API \texttt{.xlsx}, y la falta de evidencia de pruebas integrales.
+
 \subsection{Validaciones presentes en el código y scripts disponibles}
 La ruta de asistencia contiene una validación de presencia y formato básico de la imagen. El siguiente extracto documenta una condición escrita en el código; no demuestra que se haya ejecutado una prueba exitosa ni que los datos se persistan correctamente.
 
-\begin{lstlisting}[caption={Validación de fotografía en server/index.ts.},label={lst:validacion-fotografia},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'\i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1]
+\begin{lstlisting}[caption={Validación de fotografía en backend/server/index.ts.},label={cod:val-foto}]
 if (!fotoBase64 || typeof fotoBase64 !== 'string' || fotoBase64.trim().length < 100) {
-  return res.status(400).json({ mensaje: 'No se puede registrar la asistencia sin fotografía.' })
+  return res.status(400).json({ mensaje: 'No se puede registrar la asistencia sin fotografía.' });
 }
 
 // Validación básica de data URL
 if (!fotoBase64.startsWith('data:image/')) {
-  return res.status(400).json({ mensaje: 'Formato de fotografía no válido.' })
+  return res.status(400).json({ mensaje: 'Formato de fotografía no válido.' });
 }
 \end{lstlisting}
 
 El objeto \texttt{scripts} de \texttt{package.json} no define un script automatizado \texttt{test}. Sí contiene comandos de desarrollo, compilación y ejecución:
 
-\begin{lstlisting}[caption={Scripts declarados en package.json; no se define el comando test.},label={lst:package-scripts},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+\begin{lstlisting}[caption={Scripts declarados en package.json; no se define el comando test.},label={cod:pkg-scripts}]
 "scripts": {
   "dev": "concurrently \"npm:server\" \"npm:dev:admin\" --names \"backend,admin\" --kill-others",
   "dev:all": "concurrently \"npm:server\" \"npm:dev:admin\" \"npm:dev:kiosk\" --names \"backend,admin,kiosk\" --kill-others",
-  "dev:frontend": "vite --config vite.admin.config.mjs",
-  "dev:admin": "vite --config vite.admin.config.mjs",
-  "dev:kiosk": "vite --config vite.kiosk.config.mjs",
-  "dev:server": "tsx server/index.ts",
+  "dev:frontend": "npm run dev:admin",
+  "dev:admin": "vite frontend --config frontend/vite.admin.config.mjs",
+  "dev:kiosk": "vite frontend --config frontend/vite.kiosk.config.mjs",
+  "dev:server": "tsx backend/server/index.ts",
   "build": "npm run build:admin && npm run build:kiosk",
-  "build:admin": "tsc -b && vite build --config vite.admin.config.mjs",
-  "build:kiosk": "tsc -b && vite build --config vite.kiosk.config.mjs",
-  "preview": "vite preview --config vite.admin.config.mjs",
-  "preview:admin": "vite preview --config vite.admin.config.mjs",
-  "preview:kiosk": "vite preview --config vite.kiosk.config.mjs",
+  "build:admin": "tsc -b frontend/tsconfig.json && vite build frontend --config frontend/vite.admin.config.mjs",
+  "build:kiosk": "tsc -b frontend/tsconfig.json && vite build frontend --config frontend/vite.kiosk.config.mjs",
+  "preview": "vite preview frontend --config frontend/vite.admin.config.mjs",
+  "preview:admin": "vite preview frontend --config frontend/vite.admin.config.mjs",
+  "preview:kiosk": "vite preview frontend --config frontend/vite.kiosk.config.mjs",
   "serve:admin": "node serve.cjs dist-admin 4173",
   "serve:kiosk": "node serve.cjs dist-kiosk 4174",
-  "server": "tsx server/index.ts",
-  "seed": "tsx prisma/seed.ts",
-  "prisma:generate": "prisma generate",
-  "prisma:migrate": "prisma migrate dev",
-  "typecheck": "tsc -b --noEmit"
+  "server": "tsx backend/server/index.ts",
+  "seed": "tsx backend/prisma/seed.ts",
+  "prisma:generate": "prisma generate --schema=backend/prisma/schema.prisma",
+  "prisma:migrate": "prisma migrate dev --schema=backend/prisma/schema.prisma",
+  "tunnel": "lt --port 3001",
+  "tunnel:ngrok": "ngrok http 3001",
+  "typecheck": "tsc -b frontend/tsconfig.json --noEmit"
 }
 \end{lstlisting}
 
 \subsection{Secuencia Diaria y Concurrencia}
-\texttt{scripts/test\_asistencias.ts} y \texttt{scripts/test\_integracion.ts} contienen solicitudes secuenciales para revisar el orden de los eventos, el rechazo de un evento fuera de secuencia, el cierre de jornada y algunos rechazos por empleado inactivo o fotografía ausente. Usan una cadena de imagen simulada y requieren servicios activos; no se encontró evidencia de ejecución que permita presentar esas respuestas como resultados observados.
+\texttt{backend/\allowbreak scripts/\allowbreak test\_\allowbreak asistencias.ts} y \texttt{backend/\allowbreak scripts/\allowbreak test\_\allowbreak integracion.ts} contienen solicitudes secuenciales para revisar el orden de los eventos, el rechazo de un evento fuera de secuencia, el cierre de jornada y algunos rechazos por empleado inactivo o fotografía ausente. Usan una cadena de imagen simulada y requieren servicios activos; no se encontró evidencia de ejecución que permita presentar esas respuestas como resultados observados.
 
-No se encontró una prueba de concurrencia para dos marcajes simultáneos de asistencia. \texttt{scripts/test\_solicitudes.ts} sí define solicitudes concurrentes, pero corresponde al flujo de activación de empleados, no al de asistencia. Prisma y Express usan las propiedades declaradas por el modelo; la restricción única compuesta protege contra la repetición del mismo evento diario. La concurrencia específica de la validación biométrica se describe a continuación.
+No se encontró una prueba de concurrencia para dos marcajes simultáneos de asistencia. \texttt{backend/\allowbreak scripts/\allowbreak test\_\allowbreak solicitudes.ts} sí define solicitudes concurrentes, pero corresponde al flujo de activación de empleados, no al de asistencia. Prisma y Express usan las propiedades declaradas por el modelo; la restricción única compuesta protege contra la repetición del mismo evento diario. La concurrencia específica de la validación biométrica se describe a continuación.
 
-\begin{lstlisting}[caption={Secuencia determinista declarada en server/index.ts.},label={lst:secuencia-express},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
-const SECUENCIA = ['ENTRADA', 'SALIDA_A_COMER', 'REGRESO_DE_COMIDA', 'SALIDA'] as const
-type TipoAsistencia = (typeof SECUENCIA)[number]
+\begin{lstlisting}[caption={Secuencia determinista declarada en backend/server/index.ts.},label={cod:secuencia}]
+const SECUENCIA = ['ENTRADA', 'SALIDA_A_COMER', 'REGRESO_DE_COMIDA', 'SALIDA'] as const;
+type TipoAsistencia = (typeof SECUENCIA)[number];
 
 function determinarSiguienteEvento(eventosHoy: string[]): TipoAsistencia | 'JORNADA_COMPLETADA' {
-  if (eventosHoy.length === 0) return 'ENTRADA'
-  if (eventosHoy.length === 1) return 'SALIDA_A_COMER'
-  if (eventosHoy.length === 2) return 'REGRESO_DE_COMIDA'
-  if (eventosHoy.length === 3) return 'SALIDA'
-  return 'JORNADA_COMPLETADA'
+  if (eventosHoy.length === 0) return 'ENTRADA';
+  if (eventosHoy.length === 1) return 'SALIDA_A_COMER';
+  if (eventosHoy.length === 2) return 'REGRESO_DE_COMIDA';
+  if (eventosHoy.length === 3) return 'SALIDA';
+  return 'JORNADA_COMPLETADA';
 }
 \end{lstlisting}
-Este fragmento acredita la regla codificada, no su ejecución ni la protección efectiva ante solicitudes concurrentes.
+Este fragmento acredita la regla codificada, no su ejecución ni la protección efectiva ante solicitudes concurrentes. En la rama \texttt{Featue} circularon versiones con \texttt{SALIDA\_\allowbreak A\_\allowbreak COMIDA} y campos \texttt{empleadoId}, \texttt{tipo}, \texttt{data} y \texttt{mimeType}; la conciliación con Prisma realizada en \texttt{asistencia} sustituyó esos nombres por \texttt{SALIDA\_\allowbreak A\_\allowbreak COMER}, \texttt{numero\allowbreak Empleado}, \texttt{tipo\allowbreak Asistencia} y \texttt{ruta\allowbreak Referencia}.
 
 \subsection{Validación de duplicados biométricos}
-Antes de guardar una fotografía base en \texttt{POST /registros-fotograficos}, el servicio compara la imagen contra todas las referencias de los demás empleados y excluye las del mismo número de empleado para permitir su actualización legítima. Si hay varias coincidencias verificadas, selecciona al empleado con la menor distancia \texttt{distance} y responde HTTP \texttt{409}; la imagen no se guarda. Si alguna verificación es inválida o no puede completarse, el servicio falla cerrado con HTTP \texttt{503} y tampoco persiste la fotografía.
+Antes de guardar una fotografía base en \texttt{POST /\allowbreak registros-\allowbreak fotograficos}, el servicio compara la imagen contra todas las referencias de los demás empleados y excluye las del mismo número de empleado para permitir su actualización legítima. Si hay varias coincidencias verificadas, selecciona al empleado con la menor distancia \texttt{distance} y responde HTTP \texttt{409}; la imagen no se guarda. Si alguna verificación es inválida o no puede completarse, el servicio falla cerrado con HTTP \texttt{503} y tampoco persiste la fotografía.
 
 \begin{figure}[H]
    \centering
-   \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/duplicado_biometrico_409.png}
+   \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/duplicado_biometrico_409.png}
    \caption{Respuesta HTTP 409 al detectar un rostro ya asociado con otro empleado; la fotografía nueva no se registra.}
    \label{fig:duplicado_biometrico_409}
 \end{figure}
@@ -77,19 +81,19 @@ Antes de guardar una fotografía base en \texttt{POST /registros-fotograficos}, 
 La consulta de referencias y el guardado de una nueva fotografía son operaciones separadas. Dos solicitudes simultáneas pueden completar la comparación antes de que cualquiera persista su referencia y superar ambas la validación; se requiere serializar o proteger de otra forma ese intervalo.
 
 \subsection{Puntualidad y Hora Oficial}
-\texttt{scripts/test\_fecha\_hora.ts} define casos para conversiones de fecha y hora en \texttt{America/Mexico\_City} y comprobaciones mediante API y base de datos; no se encontraron resultados de ejecución. En el código actual, Express calcula y persiste la puntualidad con el turno del empleado y su tolerancia. La existencia de esa regla no significa que se hayan comprobado sus límites en una prueba de integración.
+\texttt{backend/\allowbreak scripts/\allowbreak test\_\allowbreak fecha\_\allowbreak hora.ts} define casos para conversiones de fecha y hora en \texttt{America/\allowbreak Mexico\_City} y comprobaciones mediante API y base de datos; no se encontraron resultados de ejecución. En el código actual, Express calcula y persiste la puntualidad con el turno del empleado y su tolerancia. La existencia de esa regla no significa que se hayan comprobado sus límites en una prueba de integración.
 
 \subsection{Reconocimiento Facial, Fotografía y Transacción}
 El kiosco compartido captura una imagen, consulta FastAPI + DeepFace sin solicitar contraseña ni número de empleado y, si el rostro coincide, obtiene el empleado y sus eventos diarios desde Express/PostgreSQL. El sistema registra automáticamente el siguiente evento, muestra el comprobante y regresa al estado neutro para una persona distinta. Las pruebas de integración disponibles no acreditan un reconocimiento con cámara real.
 
 \begin{figure}[H]
    \centering
-   \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/kiosco_identidad_no_reconocida.png}
+   \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/kiosco_identidad_no_reconocida.png}
    \caption{Resultado negativo del kiosco: identidad no reconocida y asistencia no registrada.}
    \label{fig:kiosco_identidad_no_reconocida}
 \end{figure}
 
-\begin{lstlisting}[caption={Escrituras de asistencia y fotografía dentro de la transacción de Express.},label={lst:transaccion-express},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+\begin{lstlisting}[caption={Escrituras de asistencia y fotografía dentro de la transacción de Express.},label={cod:tx-asistencia}]
 const resultado = await prisma.$transaction(async (tx) => {
   const asistencia = await tx.asistencia.create({
     data: {
@@ -99,33 +103,37 @@ const resultado = await prisma.$transaction(async (tx) => {
       turnoId: empleado.turnoId ?? null,
       timestamp: now,
     },
-  })
+  });
 
   const fotografia = await tx.fotografia.create({
     data: {
       asistenciaId: asistencia.id,
       rutaReferencia,
     },
-  })
+  });
 
-  return { asistencia, fotografia }
-})
+  return { asistencia, fotografia };
+});
 \end{lstlisting}
-Las escrituras de la asistencia y la referencia fotográfica usan las propiedades del modelo Prisma. Express guarda el archivo JPEG bajo \texttt{uploads/asistencias} antes de crear ambas filas; por ello, el archivo en disco no forma parte de la transacción PostgreSQL y un error de base de datos podría dejar un archivo sin referencia.
+Las escrituras de la asistencia y la referencia fotográfica usan las propiedades del modelo Prisma. Express guarda el archivo JPEG bajo \texttt{uploads/\allowbreak asistencias} antes de crear ambas filas; por ello, el archivo en disco no forma parte de la transacción PostgreSQL y un error de base de datos podría dejar un archivo sin referencia. La inserción no envía \texttt{fecha} ni \texttt{hora}: el disparador \texttt{trg\_\allowbreak asistencia\_\allowbreak fecha\_\allowbreak hora} las calcula en la base bajo el huso de México, mientras \texttt{timestamp} se toma del servidor.
 
-La ruta \texttt{GET /api/asistencias/:id/fotografia} requiere el JWT administrativo en \texttt{Authorization: Bearer ...}. El cliente descarga los bytes como \texttt{Blob} y los presenta en la columna de evidencia, evitando una URL de imagen que omita el token.
+La ruta \texttt{GET /api/\allowbreak asistencias/\allowbreak :id/\allowbreak fotografia} requiere el JWT administrativo en \texttt{Authorization: Bearer \textless token\textgreater}. El cliente descarga los bytes como \texttt{Blob} y los presenta en la columna de evidencia, evitando una URL de imagen que omita el token.
 
 \subsection{Carga Masiva y Reportes Excel}
-\texttt{scripts/test\_importacion.ts} define casos de importación, actualización de empleados y deshacer un lote, pero no se encontraron salidas que acrediten su ejecución. No comprueba la creación de registros en catálogos normalizados. \texttt{scripts/test\_fecha\_hora.ts} comprueba en su código un archivo Excel de una fecha; no verifica un libro de varias hojas para un rango o mes completo. La ruta Express contiene la generación de hojas por día, pero no se presenta como comportamiento probado.
+\texttt{backend/\allowbreak scripts/\allowbreak test\_\allowbreak importacion.ts} define casos de importación, actualización de empleados y deshacer un lote, pero no se encontraron salidas que acrediten su ejecución. No comprueba la creación de registros en catálogos normalizados. \texttt{backend/\allowbreak scripts/\allowbreak test\_\allowbreak fecha\_\allowbreak hora.ts} comprueba en su código un archivo Excel de una fecha; no verifica un libro de varias hojas para un rango o mes completo. La ruta Express contiene la generación de hojas por día, pero no se presenta como comportamiento probado.
 
-La exportación administrativa genera libros \texttt{.xlsx}, con una hoja por cada fecha del periodo solicitado; el reporte quincenal corresponde al rango de fechas seleccionado. La ruta requiere autenticación administrativa. La existencia de la función en el código no sustituye una ejecución comprobada del flujo completo.
+La exportación de la API genera libros \texttt{.xlsx}, con una hoja por cada fecha del periodo solicitado; el reporte quincenal corresponde al rango de fechas seleccionado. La ruta requiere autenticación administrativa. El botón local del panel genera un documento SpreadsheetML con extensión \texttt{.xls} a partir del estado del navegador, y la opción de demostración inserta filas de ejemplo al leer XLS/XLSX; ninguno de esos atajos sustituye la importación ni la exportación reales de Express. La existencia de las funciones en el código no sustituye una ejecución comprobada del flujo completo.
 
 \section{Conclusiones del Proyecto Integrador}
-El código revisado contiene el flujo de kiosco compartido con identificación facial directa, gestión administrativa protegida por JWT, evidencia fotográfica y reportes. La compilación de ambos frontends se verificó correctamente. No se encontraron resultados de ejecución de los scripts de integración contra una base PostgreSQL real; por ello, no se afirma que la operación integral haya sido aceptada.
+Se construyó un producto mínimo viable que integra dos frentes separados, un backend Express con Prisma, PostgreSQL y un servicio facial con FastAPI + DeepFace. El kiosco identifica al personal sin contraseña ni captura manual del número de empleado, consulta su progreso diario y registra el evento siguiente con evidencia fotográfica. El panel administrativo incorpora autenticación JWT, gestión de personal, auditoría y reportes. Ambos frentes compilan correctamente; esa verificación es necesaria, pero no basta para declarar aceptada la operación integral.
+
+El aporte técnico principal es la combinación de reconocimiento facial, secuencia rígida de cuatro eventos, puntualidad calculada con turnos, autoridad temporal del servidor y trazabilidad en base de datos. La conciliación de contratos entre Express y Prisma en la rama \texttt{asistencia} elimina las discrepancias de nombres detectadas en iteraciones anteriores y permite describir el modelo de datos con propiedades y columnas consistentes.
+
 \begin{enumerate}
-    \item \textbf{Modelo de Datos:} Prisma y las migraciones describen los modelos operativos; Express usa propiedades Prisma como \texttt{numeroEmpleado}, \texttt{tipoAsistencia} y \texttt{rutaReferencia}, mapeadas a las columnas físicas de PostgreSQL.
-    \item \textbf{Flujo del Kiosco:} La terminal compartida en el puerto 5174 identifica al empleado, consulta su progreso diario a Express, registra el evento siguiente y vuelve al estado neutro tras mostrar el comprobante.
-    \item \textbf{Pruebas Funcionales:} Los scripts existentes describen comprobaciones de secuencia, fecha/hora e importación; sus resultados no están registrados. La concurrencia entre verificación y guardado de referencias biométricas permanece como limitación conocida.
+    \item \textbf{Modelo de datos y contratos:} Los diez modelos Prisma cubren catálogos, personal, biometría, asistencias, fotografías, administradores, cargas y auditoría. Express emplea \texttt{numero\allowbreak Empleado}, \texttt{tipo\allowbreak Asistencia} y \texttt{ruta\allowbreak Referencia}, y la migración declara unicidad por empleado, fecha y evento.
+    \item \textbf{Flujo del kiosco:} La terminal compartida en el puerto 5174 reconoce al empleado, muestra su ficha y avance diario, registra el evento pendiente y regresa al estado neutro. La imagen capturada sirve tanto para el reconocimiento como para la evidencia del marcaje.
+    \item \textbf{Gobernanza y trazabilidad:} La fecha de negocio, la hora local y el instante del marcaje se originan en el servidor y en la base de datos; la bitácora administrativa y la ruta protegida de evidencia refuerzan la auditabilidad del MVP.
+    \item \textbf{Estado y limitaciones:} Los scripts de integración existen, pero no hay resultados registrados de su ejecución. Persisten la copia local en \texttt{localStorage}, la importación de demostración desde el navegador, la exportación local \texttt{.xls}, la etiqueta horaria del cliente y la concurrencia no resuelta entre verificación y guardado biométrico. Por ello, el MVP está construido y compilado, pero requiere pruebas integrales antes de su uso institucional.
 \end{enumerate}
 
 \section{Líneas de Trabajo Futuro}

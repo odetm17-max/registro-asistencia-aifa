@@ -1,26 +1,26 @@
 %! TEX root = ../Proeycto.tex
 \chapter{Desarrollo e Implementación del Sistema}
 
-\section{Metodología de Desarrollo Ágil (Kanban)}
-Para la ejecución del Proyecto Integrador se adoptó la metodología ágil \textbf{Kanban}, la cual permitió gestionar el flujo de trabajo mediante visualización continua, control del trabajo en curso (\textit{Work In Progress} - WIP) y entregas incrementales. El ciclo de desarrollo se dividió en cuatro fases operativas:
+\section{Metodología de Desarrollo \texorpdfstring{Ágil}{Ágil} (Kanban)}
+La ejecución del Proyecto Integrador adoptó la metodología ágil \textbf{Kanban}, que permitió gestionar el flujo de trabajo mediante visualización continua, control del trabajo en curso (\textit{Work In Progress}, WIP) y entregas incrementales. El ciclo de desarrollo se dividió en cuatro fases operativas:
 \begin{enumerate}
-    \item \textbf{Fase 1: Especificación y Modelado Conceptual/Físico:} Levantamiento de requisitos con autoridades del AIFA, formalización de la especificación v2.0, diseño entidad-relación y normalización en 3FN en PostgreSQL.
-    \item \textbf{Fase 2: Núcleo del Backend y Motor de Negocio:} Construcción de los modelos en Prisma ORM, endpoints en Express 5, motor de secuencia determinista y evaluación de puntualidad por turno.
-    \item \textbf{Fase 3: Terminal de Kiosco y Hardware WebRTC:} Maquetación ergonómica en React 19 y Tailwind CSS, integración de cámara web, reconocimiento facial con FastAPI + DeepFace, previsualización y máquina de estados del marcaje.
-    \item \textbf{Fase 4: Panel Administrativo e Importación/Reportes:} Desarrollo del panel administrativo con JWT, gestión de personal, importación de Excel, auditoría de asistencias y exportación de reportes.
+    \item \textbf{Fase 1: Especificación y modelado conceptual y físico:} Levantamiento de requisitos con autoridades del AIFA, formalización de la especificación v2.0, diseño entidad-relación y normalización a 3FN en PostgreSQL.
+    \item \textbf{Fase 2: Núcleo del backend y motor de negocio:} Construcción de los modelos en Prisma ORM, endpoints en Express 5, motor de secuencia determinista y evaluación de puntualidad por turno.
+    \item \textbf{Fase 3: Terminal de kiosco y hardware WebRTC:} Maquetación ergonómica en React 19 y Tailwind CSS, integración de cámara web, reconocimiento facial con FastAPI + DeepFace, previsualización y máquina de estados del marcaje.
+    \item \textbf{Fase 4: Panel administrativo e importación y reportes:} Desarrollo del panel administrativo con JWT, gestión de personal, importación de Excel, auditoría de asistencias y exportación de reportes.
 \end{enumerate}
 
 \section{Matriz de Actores y Control de Acceso (RBAC)}
-El diseño separa dos contextos de acceso; la matriz describe el alcance previsto y no implica que todas sus operaciones estén verificadas:
+El diseño separa dos contextos de acceso; la matriz describe el alcance previsto y no implica que todas las operaciones estén verificadas:
 
 \begin{table}[H]
 \centering
 \small
 \begin{tabularx}{\textwidth}{|p{3.2cm}|p{4.3cm}|X|}
 \hline
-\rowcolor[gray]{0.9} \textbf{Actor} & \textbf{Mecanismo de Acceso} & \textbf{Alcance y Permisos Estrictos} \\ \hline
+\rowcolor[gray]{0.9} \textbf{Actor} & \textbf{Mecanismo de acceso} & \textbf{Alcance y permisos} \\ \hline
 \textbf{Personal / Practicantes} & Sin contraseña ni número de empleado; identificación facial en el kiosco compartido (\texttt{localhost:5174}). & No inicia sesión ni accede a métricas globales o historial de otros días. Consulta su ficha y los cuatro eventos diarios; después de cada marcaje, el kiosco vuelve al estado neutro. \\ \hline
-\textbf{Administrador} & Credenciales verificadas con Bcrypt y token JWT en el panel (\texttt{localhost:5173}). & Dashboard, alta y edición de personal, cambio de estado, importación, consulta de auditoría con evidencia y exportación de reportes. \\ \hline
+\textbf{Administrador} & Credenciales verificadas con Bcrypt y token JWT en el panel (\texttt{localhost:5173}). & Panel de control, alta y edición de personal, cambio de estado, importación, consulta de auditoría con evidencia y exportación de reportes. \\ \hline
 \end{tabularx}
 \caption{Matriz de control de acceso basado en roles (RBAC).}
 \label{tab:rbac}
@@ -28,7 +28,7 @@ El diseño separa dos contextos de acceso; la matriz describe el alcance previst
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\textwidth]{imagenes/01-casos-de-uso.png}
+    \includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{imagenes/01-casos-de-uso.png}
     \caption{Diagrama de casos de uso y matriz de actores del sistema.}
     \label{fig:casos_uso_9no}
 \end{figure}
@@ -45,16 +45,16 @@ El esquema Prisma define diez modelos relacionales organizados en tres capas arq
 
 \subsection{Capa 2: Núcleo Operativo}
 \begin{itemize}
-    \item \textbf{\texttt{empleados}:} \texttt{numero\_empleado} (PK natural, VARCHAR(50)), \texttt{nombre\_completo}, \texttt{sede\_id} (FK a \texttt{cat\_sedes}), \texttt{area\_id} (FK a \texttt{cat\_areas}), \texttt{turno\_id} (FK a \texttt{cat\_turnos}), \texttt{estado} (ENUM: \texttt{ACTIVO}, \texttt{INACTIVO}), \texttt{fecha\_registro} (TIMESTAMPTZ).
-    \item \textbf{\texttt{asistencias}:} \texttt{id} (PK, UUID), \texttt{numero\_empleado} (FK a \texttt{empleados}), \texttt{tipo\_asistencia} (ENUM: \texttt{ENTRADA}, \texttt{SALIDA\_A\_COMIDA}, \texttt{REGRESO\_DE\_COMIDA}, \texttt{SALIDA}), \texttt{estatus\_puntualidad} (ENUM: \texttt{A\_TIEMPO}, \texttt{RETARDO}, \texttt{NO\_APLICA}), \texttt{fecha} (DATE), \texttt{hora} (TIME), \texttt{timestamp} (TIMESTAMPTZ).
-    \item \textbf{\texttt{biometria\_empleado} (\texttt{BiometriaEmpleado}):} \texttt{numero\_empleado} (PK y FK a \texttt{empleados}), \texttt{face\_descriptor} (JSON), \texttt{fotos\_referencia} (JSON opcional), \texttt{activa} (BOOLEAN) y marcas de tiempo. El servicio FastAPI + DeepFace utiliza la referencia facial para identificar al personal.
-    \item \textbf{\texttt{fotografias}:} \texttt{id} (PK, UUID), \texttt{asistencia\_id} (FK a \texttt{asistencias}), \texttt{ruta\_referencia} (VARCHAR), \texttt{fecha\_captura} (TIMESTAMPTZ).
+    \item \textbf{\texttt{empleados}:} \texttt{numero\_\allowbreak empleado} (PK natural, VARCHAR(50)), \texttt{nombre\_\allowbreak completo}, \texttt{sede\_\allowbreak id} (FK a \texttt{cat\_sedes}), \texttt{area\_\allowbreak id} (FK a \texttt{cat\_areas}), \texttt{turno\_\allowbreak id} (FK a \texttt{cat\_turnos}), \texttt{estado} (ENUM: \texttt{ACTIVO}, \texttt{INACTIVO}), \texttt{fecha\_registro} (TIMESTAMPTZ).
+    \item \textbf{\texttt{asistencias}:} \texttt{id} (PK, UUID), \texttt{numero\_\allowbreak empleado} (FK a \texttt{empleados}), \texttt{tipo\_\allowbreak asistencia} (ENUM: \texttt{ENTRADA}, \texttt{SALIDA\_\allowbreak A\_\allowbreak COMER}, \texttt{REGRESO\_DE\_COMIDA}, \texttt{SALIDA}), \texttt{estatus\_\allowbreak puntualidad} (ENUM: \texttt{A\_\allowbreak TIEMPO}, \texttt{RETARDO}, \texttt{SALIDA\_\allowbreak ANTICIPADA}, \texttt{NO\_\allowbreak APLICA}), \texttt{fecha} (DATE), \texttt{hora} (TIME), \texttt{timestamp} (TIMESTAMPTZ).
+    \item \textbf{\texttt{biometria\_empleado} (\texttt{Biometria\allowbreak Empleado}):} \texttt{numero\_\allowbreak empleado} (PK y FK a \texttt{empleados}), \texttt{face\_\allowbreak descriptor} (JSON), \texttt{fotos\_\allowbreak referencia} (JSON opcional), \texttt{activa} (BOOLEAN) y marcas de tiempo. El servicio FastAPI + DeepFace utiliza la referencia facial para identificar al personal.
+    \item \textbf{\texttt{fotografias}:} \texttt{id} (PK, UUID), \texttt{asistencia\_\allowbreak id} (FK a \texttt{asistencias}), \texttt{ruta\_\allowbreak referencia} (VARCHAR), \texttt{fecha\_\allowbreak captura} (TIMESTAMPTZ).
 \end{itemize}
 
 \subsection{Extractos del esquema Prisma}
-Los siguientes extractos reproducen las enumeraciones y modelos operativos declarados en \texttt{prisma/schema.prisma}; las rutas Express utilizan estas propiedades Prisma, mapeadas a los nombres físicos de PostgreSQL.
+Los siguientes extractos reproducen las enumeraciones y modelos operativos declarados en \texttt{backend/\allowbreak prisma/\allowbreak schema.prisma}; en la rama \texttt{asistencia}, las rutas Express utilizan estas propiedades Prisma, mapeadas a los nombres físicos de PostgreSQL.
 
-\begin{lstlisting}[caption={Enumeraciones de estado, tipo de asistencia y puntualidad declaradas en Prisma.},label={lst:prisma-enums},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+\begin{lstlisting}[caption={Enumeraciones de estado, tipo de asistencia y puntualidad declaradas en Prisma.},label={cod:prisma-enums}]
 enum EstadoEmpleado {
   ACTIVO
   INACTIVO
@@ -75,7 +75,7 @@ enum EstatusPuntualidad {
 }
 \end{lstlisting}
 
-\begin{lstlisting}[caption={Modelos Empleado, Asistencia y Fotografia tal como se declaran en Prisma.},label={lst:prisma-modelos},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth]
+\begin{lstlisting}[caption={Modelos Empleado, Asistencia y Fotografia tal como se declaran en Prisma.},label={cod:prisma-models}]
 model Empleado {
   numeroEmpleado String         @id @map("numero_empleado") @db.VarChar(50)
   nombreCompleto String         @map("nombre_completo") @db.VarChar(200)
@@ -86,16 +86,16 @@ model Empleado {
   fechaRegistro  DateTime       @default(now()) @map("fecha_registro") @db.Timestamptz
   updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  sede        CatSede?           @relation(fields: [sedeId],  references: [id], onDelete: Restrict)
-  area        CatArea?           @relation(fields: [areaId],  references: [id], onDelete: Restrict)
+  sede        CatSede?           @relation(fields: [sedeId], references: [id], onDelete: Restrict)
+  area        CatArea?           @relation(fields: [areaId], references: [id], onDelete: Restrict)
   turno       CatTurno?          @relation(fields: [turnoId], references: [id], onDelete: Restrict)
   biometria   BiometriaEmpleado?
   asistencias Asistencia[]
 
-  @@index([sedeId],  map: "idx_empleados_sede")
-  @@index([areaId],  map: "idx_empleados_area")
+  @@index([sedeId], map: "idx_empleados_sede")
+  @@index([areaId], map: "idx_empleados_area")
   @@index([turnoId], map: "idx_empleados_turno")
-  @@index([estado],  map: "idx_empleados_estado")
+  @@index([estado], map: "idx_empleados_estado")
   @@map("empleados")
 }
 
@@ -105,17 +105,17 @@ model Asistencia {
   tipoAsistencia     TipoAsistencia     @map("tipo_asistencia")
   estatusPuntualidad EstatusPuntualidad @default(NO_APLICA) @map("estatus_puntualidad")
   turnoId            String?            @map("turno_id") @db.Uuid
-  fecha              DateTime           @default(dbgenerated("CURRENT_DATE"))    @db.Date
-  hora               DateTime           @default(dbgenerated("LOCALTIME(0)"))   @db.Time(0)
-  timestamp          DateTime           @default(now())                          @db.Timestamptz
+  fecha              DateTime           @default(dbgenerated("CURRENT_DATE")) @db.Date
+  hora               DateTime           @default(dbgenerated("LOCALTIME(0)")) @db.Time(0)
+  timestamp          DateTime           @default(now()) @db.Timestamptz
 
   empleado    Empleado     @relation(fields: [numeroEmpleado], references: [numeroEmpleado], onDelete: Restrict)
-  turno       CatTurno?    @relation(fields: [turnoId],        references: [id],             onDelete: Restrict)
+  turno       CatTurno?    @relation(fields: [turnoId], references: [id], onDelete: Restrict)
   fotografias Fotografia[]
 
   @@unique([numeroEmpleado, fecha, tipoAsistencia], name: "uq_asistencia_dia_tipo")
-  @@index([fecha],                       map: "idx_asistencias_fecha")
-  @@index([timestamp],                   map: "idx_asistencias_timestamp")
+  @@index([fecha], map: "idx_asistencias_fecha")
+  @@index([timestamp], map: "idx_asistencias_timestamp")
   @@index([numeroEmpleado, fecha(sort: Desc)], map: "idx_asistencias_empleado_fecha")
   @@map("asistencias")
 }
@@ -135,32 +135,37 @@ model Fotografia {
 
 \subsection{Capa 3: Seguridad, Auditoría y Procesos Masivos}
 \begin{itemize}
-    \item \textbf{\texttt{administradores}:} \texttt{id} (PK, UUID), \texttt{username} (UNIQUE), \texttt{password\_hash} (VARCHAR), \texttt{nombre}, \texttt{rol}, \texttt{activo} (BOOLEAN), \texttt{created\_at}.
-    \item \textbf{\texttt{cargas\_masivas}:} \texttt{id} (PK, UUID), \texttt{administrador\_id} (FK a \texttt{administradores}), \texttt{nombre\_archivo}, \texttt{total\_filas}, \texttt{insertados}, \texttt{actualizados}, \texttt{fallidos}, \texttt{detalle\_errores} (JSONB), \texttt{fecha\_carga}.
-    \item \textbf{\texttt{auditoria\_logs}:} \texttt{id} (PK, UUID), \texttt{administrador\_id} (FK a \texttt{administradores}), \texttt{accion}, \texttt{entidad\_afectada}, \texttt{referencia\_id}, \texttt{detalle} (JSONB), \texttt{ip\_origen}, \texttt{timestamp}.
+    \item \textbf{\texttt{administradores}:} \texttt{id} (PK, UUID), \texttt{username} (UNIQUE), \texttt{password\_\allowbreak hash} (VARCHAR), \texttt{nombre}, \texttt{rol}, \texttt{activo} (BOOLEAN), \texttt{created\_at}.
+    \item \textbf{\texttt{cargas\_masivas}:} \texttt{id} (PK, UUID), \texttt{administrador\_\allowbreak id} (FK a \texttt{administradores}), \texttt{nombre\_\allowbreak archivo}, \texttt{total\_\allowbreak filas}, \texttt{insertados}, \texttt{actualizados}, \texttt{fallidos}, \texttt{detalle\_\allowbreak errores} (JSONB), \texttt{fecha\_carga}.
+    \item \textbf{\texttt{auditoria\_logs}:} \texttt{id} (PK, UUID), \texttt{administrador\_\allowbreak id} (FK a \texttt{administradores}), \texttt{accion}, \texttt{entidad\_\allowbreak afectada}, \texttt{referencia\_\allowbreak id}, \texttt{detalle} (JSONB), \texttt{ip\_\allowbreak origen}, \texttt{timestamp}.
 \end{itemize}
 
-Las propiedades empleadas por las rutas Express corresponden a los modelos Prisma; las anotaciones \texttt{@map} y \texttt{@@map} vinculan propiedades camelCase, como \texttt{numeroEmpleado}, \texttt{tipoAsistencia} y \texttt{rutaReferencia}, con columnas snake\_case en PostgreSQL. El esquema y la migración incluyen la unicidad del evento por empleado, fecha y tipo. La existencia de esos contratos en el código no sustituye una prueba de integración contra una instancia de PostgreSQL.
+Las propiedades empleadas por las rutas Express corresponden a los modelos Prisma; las anotaciones \texttt{@map} y \texttt{@@map} vinculan propiedades camelCase, como \texttt{numero\allowbreak Empleado}, \texttt{tipo\allowbreak Asistencia} y \texttt{ruta\allowbreak Referencia}, con columnas snake\_case en PostgreSQL. El esquema y la migración incluyen la unicidad del evento por empleado, fecha y tipo. La existencia de esos contratos en el código no sustituye una prueba de integración contra una instancia de PostgreSQL.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{imagenes/02-entidad-relacion.png}
-    \caption{Diagrama Entidad-Relación restaurado; el esquema vigente incorpora además \texttt{BiometriaEmpleado}, descrito en el modelo de datos.}
+    \includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{imagenes/02-entidad-relacion.png}
+    \caption{Diagrama Entidad-Relación restaurado; el esquema vigente incorpora además \texttt{Biometria\allowbreak Empleado}, descrito en el modelo de datos.}
     \label{fig:er_9no}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth]{imagenes/03-uml-clases.png}
+    \includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{imagenes/03-uml-clases.png}
     \caption{Diagrama de clases restaurado; el microservicio y los datos biométricos actuales se describen en el texto.}
     \label{fig:uml_clases_9no}
 \end{figure}
 
 \section{Reglas de Negocio y Estado de Implementación}
 
+\subsection{Criterio de lectura: diseño, código y verificación}
+Los extractos de este capítulo se leen con tres niveles distintos. El \textbf{diseño} describe la arquitectura objetivo; el \textbf{código} acredita reglas escritas en el repositorio; las \textbf{pruebas integrales} todavía no tienen resultados registrados. En la rama \texttt{asistencia}, \texttt{backend/\allowbreak server/\allowbreak index.ts} utiliza las mismas propiedades declaradas en \texttt{backend/\allowbreak prisma/\allowbreak schema.prisma}: \texttt{numero\allowbreak Empleado}, \texttt{tipo\allowbreak Asistencia} y \texttt{ruta\allowbreak Referencia}, con \texttt{SALIDA\_\allowbreak A\_\allowbreak COMER} en la secuencia. Las denominaciones \texttt{SALIDA\_\allowbreak A\_\allowbreak COMIDA}, \texttt{Empleado.\allowbreak id/\allowbreak nombre}, \texttt{Asistencia.\allowbreak empleadoId/\allowbreak tipo} y \texttt{Fotografia.\allowbreak data/\allowbreak mimeType} corresponden a una versión anterior ya conciliada; se mencionan para explicar el origen de las advertencias de integración, no para describir el contrato actual.
+
+La persistencia principal está en PostgreSQL. El frontend mantiene además una copia local en \texttt{localStorage} y usa filas de demostración cuando se prueba la lectura de libros XLS/XLSX desde el navegador; esa capa es auxiliar y no sustituye la validación de la API. La experiencia de reloj del kiosco también combina una lectura local visible con la autoridad temporal del servidor y de la base de datos. En conjunto, el MVP está construido, pero su aceptación operativa depende de ejecutar y documentar las pruebas de extremo a extremo.
+
 \subsection{RN-01: Gestión y Padrón de Personal}
 \begin{itemize}
-    \item \textbf{RN-01.1 (Unicidad y Clave Primaria):} El \texttt{numero\_empleado} es único y no nulo.
+    \item \textbf{RN-01.1 (Unicidad y Clave Primaria):} El \texttt{numero\_\allowbreak empleado} es único y no nulo.
     \item \textbf{RN-01.2 (Prohibición de Auto-Registro):} El personal no puede darse de alta ni modificarse en el Kiosco público.
     \item \textbf{RN-01.3 (Importación Masiva):} Express procesa las filas del libro y registra los resultados del lote mediante el modelo Prisma \texttt{CargaMasiva}.
     \item \textbf{RN-01.4 (Desactivación Lógica):} El cambio a \texttt{INACTIVO} bloquea marcajes futuros manteniendo intacto el historial. Si un empleado es reactivado en el mismo día, continúa en su secuencia pendiente sin reiniciar la jornada.
@@ -169,21 +174,21 @@ Las propiedades empleadas por las rutas Express corresponden a los modelos Prism
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/directorio_empleados.png}
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/directorio_empleados.png}
     \caption{Directorio administrativo para consultar empleados persistidos en el sistema.}
     \label{fig:directorio_empleados}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/alta_empleado_modal.png}
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/alta_empleado_modal.png}
     \caption{Modal de alta o edición de empleado con captura o selección de fotografía base.}
     \label{fig:alta_empleado_modal}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/alta_empleado_confirmacion.png}
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/alta_empleado_confirmacion.png}
     \caption{Confirmación del alta de empleado y actualización del directorio.}
     \label{fig:alta_empleado_confirmacion}
 \end{figure}
@@ -192,17 +197,17 @@ Las propiedades empleadas por las rutas Express corresponden a los modelos Prism
 \begin{itemize}
     \item \textbf{RN-02.1 (Secuencia Obligatoria):} La jornada diaria se compone de 4 eventos inmutables:
     \[
-    \text{ENTRADA} \longrightarrow \text{SALIDA A COMIDA} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}
+    \text{ENTRADA} \longrightarrow \text{SALIDA A COMER} \longrightarrow \text{REGRESO DE COMIDA} \longrightarrow \text{SALIDA}
     \]
     \item \textbf{RN-02.2 (Restricción Compuesta):} Prisma y la migración declaran unicidad por empleado, fecha y tipo de asistencia. Express consulta los eventos de ese empleado y día, determina el siguiente evento y rechaza duplicados.
     \item \textbf{RN-02.3 (Kiosco compartido):} Tras mostrar el comprobante del evento registrado, el kiosco vuelve automáticamente al estado neutro. No conserva un empleado seleccionado; cada captura inicia una identificación independiente y consulta el progreso propio de esa persona.
-    \item \textbf{RN-02.4 (Autoridad Temporal):} Las estampas de fecha y hora se calculan exclusivamente en el servidor central en el huso \texttt{America/Mexico\_City}.
+    \item \textbf{RN-02.4 (Autoridad Temporal):} La fecha de negocio y la hora local se derivan en el servidor central mediante \texttt{getTodayDate} y \texttt{horaLocalMexico}, con huso \texttt{America/\allowbreak Mexico\_City}; el valor \texttt{timestamp} se envía desde Express. La base de datos calcula \texttt{fecha} y \texttt{hora} mediante el disparador \texttt{trg\_\allowbreak asistencia\_\allowbreak fecha\_\allowbreak hora}. El reloj dibujado en el kiosco usa \texttt{Date} del navegador y es solo una referencia visual.
     \item \textbf{RN-02.5 (Puntualidad):} Express calcula el estatus según el turno del empleado, sus horarios y la tolerancia configurada; guarda el resultado con la asistencia.
 \end{itemize}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/kiosco_marcaje_exitoso.png}
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/kiosco_marcaje_exitoso.png}
     \caption{Comprobante del marcaje por reconocimiento facial con el progreso diario actualizado.}
     \label{fig:kiosco_marcaje_exitoso}
 \end{figure}
@@ -211,26 +216,27 @@ Las propiedades empleadas por las rutas Express corresponden a los modelos Prism
 \begin{itemize}
     \item \textbf{RN-03.1 / RN-03.2:} La captura JPEG se utiliza para el reconocimiento facial y como evidencia del evento de asistencia.
     \item \textbf{RN-03.3:} El kiosco compartido inicia una captura desde el estado neutro y registra el evento siguiente sin pedir confirmación manual del empleado.
-    \item \textbf{RN-03.4:} Express guarda los bytes en \texttt{uploads/asistencias} y la ruta protegida \texttt{GET /api/asistencias/:id/fotografia} sirve la evidencia. El panel envía \texttt{Authorization: Bearer ...}, recibe un \texttt{Blob} y lo muestra en la auditoría. La fila de asistencia y su referencia fotográfica se crean dentro de la transacción PostgreSQL; el archivo se escribe fuera de ella, por lo que disco y base de datos no forman una transacción distribuida.
+    \item \textbf{RN-03.4:} Express guarda los bytes en \texttt{uploads/\allowbreak asistencias} y la ruta protegida \texttt{GET /api/\allowbreak asistencias/\allowbreak :id/\allowbreak fotografia} sirve la evidencia. El panel envía \texttt{Authorization: Bearer \textless token\textgreater}, recibe un \texttt{Blob} y lo muestra en la auditoría. La fila de asistencia y su referencia fotográfica se crean dentro de la transacción PostgreSQL; el archivo se escribe fuera de ella, por lo que disco y base de datos no forman una transacción distribuida.
     \item \textbf{RN-03.5 (Reconocimiento Facial):} FastAPI + DeepFace compara la captura con referencias biométricas; el flujo de alta de fotografía base también comprueba posibles duplicados entre empleados.
 \end{itemize}
 
-\subsection{RN-04: Dashboards y Exportación Excel Multi-Hoja}
+\subsection{RN-04: Paneles de control y exportación Excel multi-hoja}
 \begin{itemize}
     \item \textbf{RN-04.1 / RN-04.2:} Vista predeterminada en orden cronológico descendente (\texttt{fecha DESC, timestamp DESC}) y almacenamiento histórico permanente.
-    \item \textbf{RN-04.3 / RN-04.4:} Exportación de reportes de asistencia a libros \texttt{.xlsx}, con una hoja por cada fecha del periodo seleccionado; para un reporte quincenal se exportan los días de la quincena.
+    \item \textbf{RN-04.3 / RN-04.4:} La ruta protegida \texttt{GET /api/\allowbreak asistencias/\allowbreak exportar} genera libros \texttt{.xlsx}, con una hoja por cada fecha del periodo seleccionado; para un reporte quincenal se exportan los días de la quincena.
+    \item \textbf{RN-04.5 (Capa local del panel):} El botón de descarga del panel administrativo genera actualmente un documento SpreadsheetML con extensión \texttt{.xls}; es una vista local derivada del estado del navegador y no sustituye la exportación \texttt{.xlsx} de la API. La carga XLS/XLSX desde el navegador usa filas de demostración, mientras que \texttt{POST /api/\allowbreak empleados/\allowbreak importar} procesa el archivo real en Express.
 \end{itemize}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/auditoria_evidencia.png}
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/auditoria_evidencia.png}
     \caption{Auditoría de asistencias con filtros y miniaturas de evidencia fotográfica.}
     \label{fig:auditoria_evidencia}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.4\textheight,keepaspectratio]{imagenes/reporte_excel.png}
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/reporte_excel.png}
     \caption{Reporte quincenal de asistencia exportado en formato XLSX.}
     \label{fig:reporte_excel}
 \end{figure}
@@ -245,14 +251,14 @@ Las propiedades empleadas por las rutas Express corresponden a los modelos Prism
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.65\textwidth]{imagenes/04-1-flujo-kiosco.png}
+    \includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{imagenes/04-1-flujo-kiosco.png}
     \caption{Diagrama de flujo operativo de la Terminal de Kiosco.}
     \label{fig:flujo_kiosco_9no}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.65\textwidth]{imagenes/04-2-flujo-admin.png}
+    \includegraphics[width=0.92\textwidth,height=0.52\textheight,keepaspectratio]{imagenes/04-2-flujo-admin.png}
     \caption{Diagrama de flujo operativo del Panel de Administración.}
     \label{fig:flujo_admin_9no}
 \end{figure}
@@ -266,7 +272,7 @@ Las propiedades empleadas por las rutas Express corresponden a los modelos Prism
 \rowcolor[gray]{0.9} \textbf{Estado} & \textbf{Ámbito} & \textbf{Descripción Operativa} \\ \hline
 \textbf{\texttt{ACTIVO}} & Empleado & Habilitado para identificarse en kiosco y procesar sus 4 eventos diarios. \\ \hline
 \textbf{\texttt{INACTIVO}} & Empleado & Bloqueado para marcaje; preserva su historial completo en base de datos. \\ \hline
-\textbf{\texttt{A\_TIEMPO} / \texttt{RETARDO} / \texttt{SALIDA\_ANTICIPADA}} & Asistencia & Dictamen de puntualidad calculado en Express con el turno del empleado. \\ \hline
+\textbf{\texttt{A\_\allowbreak TIEMPO} / \texttt{RETARDO} / \texttt{SALIDA\_\allowbreak ANTICIPADA}} & Asistencia & Dictamen de puntualidad calculado en Express con el turno del empleado. \\ \hline
 \textbf{Esperando Identificación} & Kiosco UI & Pantalla inicial que activa la cámara para reconocer al empleado. \\ \hline
 \textbf{Empleado No Encontrado} & Kiosco UI & Mensaje de error si no se encuentra una coincidencia facial asociada a un empleado. \\ \hline
 \textbf{Empleado Inactivo} & Kiosco UI & Pantalla informativa notificando consultar a Recursos Humanos / Administrador. \\ \hline
@@ -286,10 +292,10 @@ Las propiedades empleadas por las rutas Express corresponden a los modelos Prism
     \item \textbf{RF-01 (Identificación Facial en Kiosco):} El kiosco captura una imagen desde la cámara web y consulta el microservicio FastAPI + DeepFace para identificar al empleado sin solicitar contraseña ni número de empleado.
     \item \textbf{RF-02 (Consulta de Estado Diario):} Una vez identificado el empleado, el sistema muestra su información básica y el estado de sus cuatro eventos de asistencia del día en curso.
     \item \textbf{RF-03 (Control Secuencial y Puntualidad):} Express consulta los eventos diarios del empleado, determina el siguiente evento y calcula la puntualidad con el turno configurado.
-    \item \textbf{RF-04 (Registro Fotográfico):} Express registra el evento y su referencia en PostgreSQL, y almacena la imagen de evidencia en \texttt{uploads/asistencias}. El panel obtiene la imagen mediante una ruta protegida por Bearer y la presenta como Blob.
+    \item \textbf{RF-04 (Registro Fotográfico):} Express registra el evento y su referencia en PostgreSQL, y almacena la imagen de evidencia en \texttt{uploads/\allowbreak asistencias}. El panel obtiene la imagen mediante una ruta protegida por Bearer y la presenta como Blob.
     \item \textbf{RF-05 (Autenticación Administrativa):} El panel administrativo exige credenciales válidas verificadas con Bcrypt y la emisión de un token JWT.
     \item \textbf{RF-06 (Gestión de Personal y Cargas):} El panel permite consultar, crear, editar y cambiar el estado de empleados; el alta o actualización en PostgreSQL precede al envío de la fotografía base al microservicio facial.
-    \item \textbf{RF-07 (Dashboards, Auditoría y Reportes):} El panel consulta asistencias, muestra la evidencia protegida y exporta un libro \texttt{.xlsx}, con una hoja por fecha del periodo seleccionado. Express escribe los registros de auditoría administrativa en \texttt{AuditoriaLog}.
+    \item \textbf{RF-07 (Paneles de control, auditoría y reportes):} El panel consulta asistencias, muestra la evidencia protegida y exporta un libro \texttt{.xlsx}, con una hoja por fecha del periodo seleccionado. Express escribe los registros de auditoría administrativa en \texttt{AuditoriaLog}.
 \end{itemize}
 
 \subsection{Requisitos No Funcionales}
@@ -297,7 +303,7 @@ Las propiedades empleadas por las rutas Express corresponden a los modelos Prism
     \item \textbf{RNF-01 (Seguridad y Control de Acceso):} Separación entre el kiosco compartido sin sesión de administrador y el panel protegido mediante Bcrypt/JWT. La descarga de evidencia requiere autorización.
     \item \textbf{RNF-02 (Integridad y Concurrencia):} El esquema/migración declara unicidad compuesta para cada evento diario y \texttt{ON DELETE RESTRICT}. La comprobación de duplicados biométricos falla cerrada; la concurrencia entre comprobar y guardar una nueva referencia sigue siendo una limitación conocida.
     \item \textbf{RNF-03 (Disponibilidad y Compatibilidad):} Interfaz web adaptable desarrollada con React 19, TypeScript y Tailwind CSS, con acceso a cámara mediante \texttt{MediaDevices} en un contexto HTTP/HTTPS compatible.
-    \item \textbf{RNF-04 (Trazabilidad Temporal):} Cálculo de fechas y horas en el servidor bajo la zona horaria \texttt{America/Mexico\_City}.
+    \item \textbf{RNF-04 (Trazabilidad Temporal):} Cálculo de fechas y horas en el servidor bajo la zona horaria \texttt{America/\allowbreak Mexico\_City}.
 \end{itemize}
 
 \section{Casos de Uso, Flujo Principal y Bocetos de Pantallas}
@@ -321,10 +327,8 @@ Las propiedades empleadas por las rutas Express corresponden a los modelos Prism
 \subsection{Extractos del flujo implementado en el kiosco}
 El kiosco compartido no conserva un empleado seleccionado ni depende del padrón local para validar la identidad. Después de cada captura, \texttt{KioskPage} envía la imagen a FastAPI, consulta en Express al empleado reconocido y solicita sus eventos diarios por número y fecha.
 
-\begin{lstlisting}[caption={Sincronización del directorio y consulta de los eventos diarios en KioskPage.tsx.},label={lst:kiosk-sincronizacion},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'\i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1]
-const employee = await syncEmployeeByNumberFromBackend(
-  recognition.numero_empleado,
-);
+\begin{lstlisting}[caption={Sincronización del directorio y consulta de los eventos diarios en KioskPage.tsx.},label={cod:kiosk-sync}]
+const employee = await syncEmployeeByNumberFromBackend(recognition.numero_empleado);
 if (!employee) {
   setCaptureMessage('El empleado no existe en el directorio de Express.');
   return;
@@ -332,19 +336,21 @@ if (!employee) {
 
 const { records, nextEvent } = await fetchDailyLogsFromBackend(
   employee.employeeNumber,
-  clock.dateStr,
+  clock.dateStr
 );
 \end{lstlisting}
 
 Express devuelve el estado actual del empleado y el historial filtrado por empleado y fecha. Si está activo y tiene eventos pendientes, el kiosco registra el siguiente automáticamente; una coincidencia facial sin registro correspondiente en Express se rechaza.
 
-\begin{lstlisting}[caption={Reconocimiento facial y búsqueda del empleado en KioskPage.tsx.},label={lst:kiosk-reconocimiento},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'\i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1]
+\begin{lstlisting}[caption={Reconocimiento facial y búsqueda del empleado en KioskPage.tsx.},label={cod:kiosk-rec}]
 const recognition = await apiReconocerRostro(photoUrl);
 if (!recognition.matched) {
   setCapturedPhoto(photoUrl);
   setCapturedEmployee(null);
   setCaptureMissed(true);
-  setCaptureMessage('No se reconoció el rostro. Verifique que el empleado tenga una foto registrada e intente nuevamente.');
+  setCaptureMessage(
+    'No se reconoció el rostro. Verifique que el empleado tenga una foto registrada e intente nuevamente.'
+  );
   return;
 }
 
@@ -352,20 +358,20 @@ if (!recognition.numero_empleado) {
   throw new Error('El servicio facial encontró una coincidencia, pero no devolvió el número de empleado.');
 }
 
-const employee = await syncEmployeeByNumberFromBackend(
-  recognition.numero_empleado,
-);
+const employee = await syncEmployeeByNumberFromBackend(recognition.numero_empleado);
 if (!employee) {
   setCapturedPhoto(photoUrl);
   setCapturedEmployee(null);
   setCaptureMissed(true);
-  setCaptureMessage('El rostro coincide con una foto registrada, pero el empleado no existe en el directorio de Express.');
+  setCaptureMessage(
+    'El rostro coincide con una foto registrada, pero el empleado no existe en el directorio de Express.'
+  );
   return;
 }
 
 const { records, nextEvent } = await fetchDailyLogsFromBackend(
   employee.employeeNumber,
-  clock.dateStr,
+  clock.dateStr
 );
 if (!nextEvent) {
   setReceipt({
@@ -381,7 +387,7 @@ if (!nextEvent) {
 
 El comprobante \texttt{AttendanceReceipt} presenta el evento registrado y el avance actualizado del día. Al terminar su breve visualización, el kiosco vuelve a la cámara sin conservar a la persona anterior.
 
-\begin{lstlisting}[caption={Visualización del progreso y el siguiente evento en AttendanceReceipt.tsx.},label={lst:kiosk-historial},basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,linewidth=\linewidth,literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'\i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1]
+\begin{lstlisting}[caption={Visualización del progreso y el siguiente evento en AttendanceReceipt.tsx.},label={cod:kiosk-receipt}]
 <h3 className="kiosk-logs-title">
   Progreso de hoy ({dailyLogs.length}/4)
 </h3>
@@ -397,7 +403,9 @@ El comprobante \texttt{AttendanceReceipt} presenta el evento registrado y el ava
   ))}
 </ul>
 <p className="success-text">
-  {nextEvent ? `Siguiente evento: ${nextEvent}` : 'Los 4 eventos del día están completos.'}
+  {nextEvent
+    ? `Siguiente evento: ${nextEvent}`
+    : 'Los 4 eventos del día están completos.'}
 </p>
 \end{lstlisting}
 
@@ -405,7 +413,7 @@ El comprobante \texttt{AttendanceReceipt} presenta el evento registrado y el ava
 El sistema organiza su interfaz en dos entornos diferenciados:
 \begin{itemize}
     \item \textbf{Vista de Kiosco:} Área de captura de cámara, indicador del estado de identificación facial, tarjeta con los datos del empleado reconocido y el estado de los cuatro eventos diarios, previsualización fotográfica con opciones de confirmación o repetición, y aviso de jornada completada.
-    \item \textbf{Vista de Administración:} Acceso con usuario y contraseña, tablero de resumen operativo, gestión de empleados, carga masiva por Excel, consulta de asistencias y descarga de reportes. La gestión de catálogos y la bitácora no están disponibles en las rutas Express revisadas.
+    \item \textbf{Vista de Administración:} Acceso con usuario y contraseña, tablero de resumen operativo, gestión de empleados, carga masiva por Excel, consulta de asistencias y descarga de reportes. Las rutas de consulta de catálogos existen en Express, pero no hay una sección operativa dedicada a administrarlos ni una vista de bitácora en el panel; la auditoría se registra en \texttt{AuditoriaLog} y la evidencia se consulta por una ruta protegida.
 \end{itemize}
 
 \section{Diccionario de Datos Resumido}
@@ -417,10 +425,10 @@ El sistema organiza su interfaz en dos entornos diferenciados:
 \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}X|}
 \hline
 \rowcolor[gray]{0.9} \textbf{Entidad / Tabla} & \textbf{Atributos Clave} & \textbf{Claves / Restricciones} & \textbf{Función en el Sistema} \\ \hline
-\texttt{empleados} & \texttt{numero\_empleado}, \texttt{nombre\_completo}, \texttt{sede\_id}, \texttt{area\_id}, \texttt{turno\_id}, \texttt{estado}, \texttt{fecha\_registro} & PK: \texttt{numero\_empleado}; FKs a catálogos; ENUM \texttt{ACTIVO}/\texttt{INACTIVO} & Padrón del personal y practicantes con control de estado operativo. \\ \hline
-\texttt{biometria\_empleado} & \texttt{numero\_empleado}, \texttt{face\_descriptor}, \texttt{fotos\_referencia}, \texttt{activa} & PK y FK: \texttt{numero\_empleado} & Almacena el descriptor facial y las referencias fotográficas para la identificación biométrica. \\ \hline
-\texttt{asistencias} & \texttt{id}, \texttt{numero\_empleado}, \texttt{tipo\_asistencia}, \texttt{estatus\_puntualidad}, \texttt{fecha}, \texttt{hora}, \texttt{timestamp} & PK: \texttt{id}; FK: \texttt{numero\_empleado}; \texttt{UNIQUE} (\newline \texttt{numero\_empleado}, \texttt{fecha}, \newline \texttt{tipo\_asistencia}) & Registra los cuatro eventos diarios y su dictamen de puntualidad. \\ \hline
-\texttt{fotografias} & \texttt{id}, \texttt{asistencia\_id}, \texttt{ruta\_referencia}, \texttt{fecha\_captura} & PK: \texttt{id}; FK: \texttt{asistencia\_id} & Vincula la evidencia fotográfica capturada a cada evento de asistencia. \\ \hline
+\texttt{empleados} & \texttt{numero\_\allowbreak empleado}, \texttt{nombre\_\allowbreak completo}, \texttt{sede\_\allowbreak id}, \texttt{area\_\allowbreak id}, \texttt{turno\_\allowbreak id}, \texttt{estado}, \texttt{fecha\_registro} & PK: \texttt{numero\_\allowbreak empleado}; FKs a catálogos; ENUM \texttt{ACTIVO}/\texttt{INACTIVO} & Padrón del personal y practicantes con control de estado operativo. \\ \hline
+\texttt{biometria\_empleado} & \texttt{numero\_\allowbreak empleado}, \texttt{face\_\allowbreak descriptor}, \texttt{fotos\_\allowbreak referencia}, \texttt{activa} & PK y FK: \texttt{numero\_\allowbreak empleado} & Almacena el descriptor facial y las referencias fotográficas para la identificación biométrica. \\ \hline
+\texttt{asistencias} & \texttt{id}, \texttt{numero\_\allowbreak empleado}, \texttt{tipo\_\allowbreak asistencia}, \texttt{estatus\_\allowbreak puntualidad}, \texttt{fecha}, \texttt{hora}, \texttt{timestamp} & PK: \texttt{id}; FK: \texttt{numero\_\allowbreak empleado}; \texttt{UNIQUE} (\newline \texttt{numero\_\allowbreak empleado}, \texttt{fecha}, \newline \texttt{tipo\_\allowbreak asistencia}) & Registra los cuatro eventos diarios y su dictamen de puntualidad. \\ \hline
+\texttt{fotografias} & \texttt{id}, \texttt{asistencia\_\allowbreak id}, \texttt{ruta\_\allowbreak referencia}, \texttt{fecha\_\allowbreak captura} & PK: \texttt{id}; FK: \texttt{asistencia\_\allowbreak id} & Vincula la evidencia fotográfica capturada a cada evento de asistencia. \\ \hline
 \texttt{cat\_sedes}, \texttt{cat\_areas}, \texttt{cat\_turnos} & \texttt{id}, \texttt{nombre}, horarios/tolerancia o descripción, estado & PK: \texttt{id}; \texttt{UNIQUE (nombre)} & Normalizan ubicaciones, áreas y reglas de entrada, salida y tolerancia. \\ \hline
 \texttt{administradores}, \texttt{cargas\_masivas}, \texttt{auditoria\_logs} & Credenciales/rol, métricas de lote, acción, IP, JSONB y \texttt{timestamp} & PK: \texttt{id}; FKs a \texttt{administradores} & Gestionan acceso administrativo, lotes de importación y auditoría. \\ \hline
 \end{tabularx}
@@ -440,7 +448,7 @@ El sistema organiza su interfaz en dos entornos diferenciados:
 RF-01, RF-02 & Reconocimiento facial directo y consulta de ficha y progreso diario por persona. & Kiosco React + FastAPI/DeepFace + Express & El kiosco consulta por empleado y fecha el historial diario de PostgreSQL vía Express. \\ \hline
 RF-03, RF-04 & Secuencia, puntualidad y registro de evidencia. & Express + Prisma + frontend & El backend calcula el siguiente evento; la evidencia se conserva en disco y se consulta por una ruta protegida. \\ \hline
 RF-05, RF-06 & Acceso administrativo, gestión de personal y carga Excel. & Panel Admin + Express & Panel con JWT; empleado se persiste antes de enviar su fotografía base al servicio facial. \\ \hline
-RF-07, RNF-01--04 & Reportes, auditoría, zona horaria y despliegue. & Express + Prisma + entorno & Auditoría y exportación XLSX implementadas; Docker/Compose continúa pendiente. \\ \hline
+RF-07, RNF-01--04 & Reportes, auditoría, zona horaria y despliegue. & Express + Prisma + entorno & Auditoría y exportación XLSX implementadas en código; Docker/Compose continúa pendiente. \\ \hline
 \end{tabularx}
 \caption{Matriz de trazabilidad entre requisitos, módulos y evidencias.}
 \label{tab:trazabilidad}
@@ -452,7 +460,7 @@ El sistema se desarrolla y ejecuta sobre una arquitectura cliente-servidor desac
     \item \textbf{Frontend Web / Kiosco:} Dos entradas Vite de React 19 y TypeScript: panel administrativo en \texttt{localhost:5173}, con JWT, y terminal compartida en \texttt{localhost:5174}, sin sesión de administrador.
     \item \textbf{Backend Principal:} Node.js y Express 5 con Prisma ORM 6, responsable de la autenticación administrativa, el directorio, la secuencia de asistencia, la puntualidad por turno, la auditoría y los reportes.
     \item \textbf{Microservicio Biométrico:} Servicio Python con FastAPI y DeepFace (VGG-Face), que compara la captura con las referencias biométricas almacenadas en PostgreSQL.
-    \item \textbf{Persistencia y evidencia:} PostgreSQL conserva los datos operativos; las fotografías de evidencia se guardan en \texttt{uploads/asistencias} y la base registra su ruta.
+    \item \textbf{Persistencia y evidencia:} PostgreSQL conserva los datos operativos; las fotografías de evidencia se guardan en \texttt{uploads/\allowbreak asistencias} y la base registra su ruta.
 \end{itemize}
 
 \section{Autenticación, Permisos, Base de Datos y Flujo Central}
@@ -465,7 +473,7 @@ El sistema se desarrolla y ejecuta sobre una arquitectura cliente-servidor desac
 \section{Seguridad, Docker y Despliegue}
 \begin{itemize}
     \item \textbf{Seguridad:} El panel usa autenticación administrativa con Bcrypt/JWT; Express registra operaciones administrativas en \texttt{AuditoriaLog}. La descarga de evidencia requiere \texttt{Authorization: Bearer} y el frontend recibe los bytes como Blob. Las credenciales y los archivos sensibles (\texttt{.env}) no deben versionarse en Git.
-    \item \textbf{Contenedores y Despliegue:} En el repositorio no se encontraron archivos \texttt{Dockerfile}, \texttt{compose.yaml}, \texttt{compose.yml}, \texttt{docker-compose.yaml} ni \texttt{docker-compose.yml}. Docker/Compose, la persistencia de PostgreSQL mediante volúmenes y el despliegue reproducible no están configurados y quedan pendientes de implementar y verificar.
+    \item \textbf{Contenedores y Despliegue:} En el repositorio no se encontraron archivos \texttt{Dockerfile}, \texttt{compose.yaml}, \texttt{compose.yml}, \texttt{docker-\allowbreak compose.yaml} ni \texttt{docker-\allowbreak compose.yml}. Docker/Compose, la persistencia de PostgreSQL mediante volúmenes y el despliegue reproducible no están configurados y quedan pendientes de implementar y verificar.
 \end{itemize}
 
 \section{Verificaciones Funcionales Pendientes}

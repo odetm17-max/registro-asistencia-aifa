@@ -2,10 +2,10 @@
 \chapter{Manual Técnico}
 
 \section{Arquitectura y componentes}
-El repositorio contiene una aplicación web React/TypeScript, una API en Node.js/Express, un microservicio Python/FastAPI con DeepFace y código de persistencia para PostgreSQL mediante Prisma. El flujo previsto del kiosco captura una imagen, consulta al servicio facial y utiliza la identidad devuelta para mostrar al empleado y sus eventos.
+El repositorio contiene una aplicación web React/TypeScript con dos entradas independientes, una API en Node.js/Express, un microservicio Python/FastAPI con DeepFace y código de persistencia para PostgreSQL mediante Prisma. El kiosco captura una imagen, consulta al servicio facial y usa la identidad devuelta para recuperar al empleado y sus eventos del día desde Express.
 
 \begin{quote}
-\textbf{Estado de integración:} La arquitectura describe componentes presentes en el repositorio, no una operación integral aceptada. \texttt{server/index.ts} utiliza \texttt{Empleado.id/nombre}, \texttt{Asistencia.empleadoId/tipo} y \texttt{Fotografia.data/mimeType}; Prisma define \texttt{Empleado.numeroEmpleado/nombreCompleto}, \texttt{Asistencia.numeroEmpleado/tipoAsistencia} y \texttt{Fotografia.rutaReferencia/fechaCaptura}. También difieren la clave del administrador (\texttt{usuario}/\texttt{username}), los modelos de importación (\texttt{Importacion}, \texttt{ImportacionDetalle} y \texttt{SolicitudActivacion} frente a \texttt{CargaMasiva}) y el evento de comida (\texttt{SALIDA\_A\_COMIDA} en Express frente a \texttt{SALIDA\_A\_COMER} en Prisma). Es necesario alinear Express, Prisma y la migración antes de validar las escrituras y consultas.
+\textbf{Estado de integración:} en la rama \texttt{asistencia}, \texttt{backend/\allowbreak server/\allowbreak index.ts} y \texttt{backend/\allowbreak prisma/\allowbreak schema.prisma} emplean contratos coincidentes: \texttt{Empleado.\allowbreak numero\allowbreak Empleado/\allowbreak nombre\allowbreak Completo}, \texttt{Asistencia.\allowbreak numero\allowbreak Empleado/\allowbreak tipo\allowbreak Asistencia} y \texttt{Fotografia.\allowbreak ruta\allowbreak Referencia/\allowbreak fecha\allowbreak Captura}, con el evento \texttt{SALIDA\_\allowbreak A\_\allowbreak COMER}. Las formas \texttt{Empleado.\allowbreak id/\allowbreak nombre}, \texttt{Asistencia.\allowbreak empleadoId/\allowbreak tipo}, \texttt{Fotografia.\allowbreak data/\allowbreak mimeType} y \texttt{SALIDA\_\allowbreak A\_\allowbreak COMIDA} corresponden a una versión anterior ya conciliada. El modelo vigente usa \texttt{Carga\allowbreak Masiva} y \texttt{Auditoria\allowbreak Log}; los modelos \texttt{Importacion}, \texttt{Importacion\allowbreak Detalle} y \texttt{Solicitud\allowbreak Activacion} pertenecen a esa versión anterior. La integración todavía requiere pruebas con resultados registrados.
 \end{quote}
 
 \section{Requisitos del entorno}
@@ -22,35 +22,39 @@ Para preparar un entorno local se requieren:
 \subsection{Variables de entorno}
 El archivo \texttt{.env.example} sirve como referencia para crear el archivo local \texttt{.env}; no se deben compartir ni versionar credenciales reales. Las variables principales son:
 \begin{itemize}
-    \item \texttt{DATABASE\_URL}: conexión a PostgreSQL; la utiliza Prisma y el microservicio facial.
+    \item \texttt{DATABASE\_URL}: conexión a PostgreSQL; la utilizan Prisma y el microservicio facial.
     \item \texttt{JWT\_SECRET}: secreto requerido por Express para firmar y verificar los JWT.
     \item \texttt{ADMIN\_USUARIO} y \texttt{ADMIN\_PASSWORD}: valores usados por el proceso de seed para inicializar el administrador.
-    \item \texttt{VITE\_FACE\_API\_URL}: dirección del servicio facial para el frontend. En desarrollo local, el cliente usa \texttt{http://localhost:8000} si no se define.
+    \item \texttt{VITE\_KIOSK\_URL}: dirección pública del kiosco cuando se despliegan ambos frentes por separado.
+    \item \texttt{VITE\_FACE\_API\_URL}: dirección del servicio facial para el frontend. En desarrollo local, el cliente usa \url{http://localhost:8000} si no se define.
     \item \texttt{AIFA\_FACIAL\_CORS\_ORIGINS} y \texttt{AIFA\_FACIAL\_DATA\_DIR}: configuración opcional del microservicio para los orígenes permitidos y la carpeta de imágenes biométricas.
 \end{itemize}
-El puerto Express está definido en el código como \texttt{3001}; no se configura mediante una variable \texttt{PORT}. El helper temporal del servidor utiliza \texttt{America/Mexico\_City}. En cambio, el reloj visible del frontend se obtiene con \texttt{Date} del navegador; no se debe describir esa pantalla como una lectura confirmada del reloj del servidor.
+El puerto Express está definido en el código como \texttt{3001}; no se configura mediante una variable \texttt{PORT}. Los ayudantes \texttt{getTodayDate} y \texttt{horaLocalMexico} del backend aplican la zona \texttt{America/\allowbreak Mexico\_City}; la columna \texttt{timestamp} se envía desde el servidor y las columnas \texttt{fecha} y \texttt{hora} las calcula el disparador \texttt{trg\_\allowbreak asistencia\_\allowbreak fecha\_\allowbreak hora}. En cambio, el reloj visible del frontend se obtiene con \texttt{Date} del navegador; no se debe describir esa pantalla como una lectura confirmada del reloj del servidor.
 
 \subsection{Instalación y arranque local}
 \begin{enumerate}
     \item Instale dependencias con \texttt{npm install} y configure \texttt{.env} con credenciales de una base de datos de desarrollo aislada.
-    \item Antes de aplicar migraciones o ejecutar rutas que escriban datos, concilie los modelos Prisma con \texttt{server/index.ts}. No se garantiza que el backend actual opere contra el esquema declarado.
-    \item Para iniciar la API y ambos frontends de desarrollo, ejecute \texttt{npm run dev:all}. \texttt{npm run dev} inicia el backend y el frontend administrativo; \texttt{npm run dev:kiosk} inicia el kiosco por separado. Para compilar los dos frontends, ejecute \texttt{npm run build}.
-    \item Desde \texttt{servicio-reconocimiento-facial}, cree y active un entorno virtual, instale \texttt{requirements.txt} e inicie el servicio con \texttt{python -m uvicorn app:app --reload}. La documentación del microservicio describe el acceso a Swagger en \texttt{http://127.0.0.1:8000/docs}.
+    \item Genere el cliente de Prisma y aplique la migración con \texttt{npm run prisma:generate} y \texttt{npm run prisma:migrate}.
+    \item Para iniciar la API y ambos frontends de desarrollo, ejecute \texttt{npm run dev:all}. \texttt{npm run dev} inicia el backend y el panel administrativo; \texttt{npm run dev:kiosk} inicia el kiosco por separado. Para compilar los dos frentes, ejecute \texttt{npm run build}.
+    \item Desde \texttt{servicio-reconocimiento-facial}, cree y active un entorno virtual, instale \texttt{requirements.txt} e inicie el servicio con \texttt{python -m uvicorn app:app --reload}. La documentación del microservicio describe el acceso a Swagger en \url{http://127.0.0.1:8000/docs}.
 \end{enumerate}
 
 \section{Persistencia, autenticación y datos temporales}
-El esquema Prisma y su migración describen diez modelos, entre ellos \texttt{Empleado}, \texttt{BiometriaEmpleado}, \texttt{Asistencia}, \texttt{Fotografia}, \texttt{CargaMasiva} y \texttt{AuditoriaLog}. Sin embargo, el frontend conserva empleados y asistencias en \texttt{localStorage} y algunas llamadas a Express fallidas no impiden que la interfaz siga mostrando el resultado local. La API facial, por su parte, consulta PostgreSQL y mantiene las fotografías biométricas en una carpeta configurable. Son persistencias distintas y no deben confundirse.
+El esquema Prisma describe diez modelos: \texttt{CatSede}, \texttt{CatArea}, \texttt{CatTurno}, \texttt{Empleado}, \texttt{Administrador}, \texttt{Biometria\allowbreak Empleado}, \texttt{Asistencia}, \texttt{Fotografia}, \texttt{Carga\allowbreak Masiva} y \texttt{Auditoria\allowbreak Log}. PostgreSQL es la persistencia oficial; Express escribe asistencias, referencias de fotografía, lotes de importación y auditoría. El microservicio facial consulta PostgreSQL y conserva las fotografías biométricas en una carpeta configurable.
 
-Express contiene rutas de autenticación que usan Bcrypt y JWT, con tokens de ocho horas. La interfaz conserva también una alternativa local de acceso; no es un mecanismo apropiado para proteger un despliegue. El alta, la importación, la consulta de evidencia y otras rutas del backend requieren pruebas después de resolver las diferencias de contrato. No se identificó una ruta Express que escriba acciones en \texttt{auditoria\_logs}.
+El frontend mantiene una copia de sesión, empleados y asistencias en \texttt{localStorage}. Esa copia apoya la navegación y la visualización, pero no debe confundirse con la base de datos. La lectura XLS/XLSX del panel usa filas de demostración, y el botón local de descarga genera SpreadsheetML con extensión \texttt{.xls}; en cambio, \texttt{POST /api/\allowbreak empleados/\allowbreak importar} y \texttt{GET /api/\allowbreak asistencias/\allowbreak exportar} procesan archivos reales y producen libros \texttt{.xlsx}.
+
+Express contiene rutas de autenticación que usan Bcrypt y JWT, con tokens de ocho horas, y registra operaciones administrativas en \texttt{Auditoria\allowbreak Log}. La evidencia se sirve desde una ruta protegida con \texttt{Authorization: Bearer} y el cliente la muestra como \texttt{Blob}. Estas funciones están codificadas; requieren ejecución y registro de resultados antes de considerarse verificadas.
 
 \section{Respaldo y despliegue}
 El repositorio no incluye \texttt{Dockerfile} ni archivos Docker Compose. Por tanto, el despliegue contenedorizado no está configurado. Tampoco se encontró un procedimiento automatizado de respaldo o restauración. Como tarea de operación futura, el responsable de PostgreSQL deberá definir y probar respaldos con las utilidades estándar, como \texttt{pg\_dump} y \texttt{pg\_restore}, junto con políticas de retención y protección de las imágenes biométricas.
 
 \section{Pendientes técnicos para operación}
 \begin{itemize}
-    \item Alinear los nombres de campos, modelos, relaciones y enumeraciones entre Express, Prisma y las migraciones.
-    \item Verificar en una base aislada la secuencia de asistencia, la captura y persistencia de fotografía, la puntualidad por turno, la importación y la exportación; conservar resultados reproducibles.
-    \item Sustituir la lectura XLS/XLSX de demostración por una importación real y definir si los reportes deben usar datos de PostgreSQL.
-    \item Definir la auditoría administrativa, la administración de catálogos y los controles de acceso, conservación y eliminación de datos biométricos.
+    \item Ejecutar sobre una base aislada y conservar resultados reproducibles de la secuencia de asistencia, la captura y persistencia de fotografía, la puntualidad por turno, la importación y la exportación.
+    \item Verificar la concurrencia de marcajes y serializar o proteger el intervalo entre comprobar y guardar una referencia biométrica.
+    \item Sustituir la lectura XLS/XLSX de demostración del panel por una integración real con la API y usar la exportación \texttt{.xlsx} de Express en la descarga oficial.
+    \item Ajustar la etiqueta de reloj del kiosco para que el texto mostrado distinga entre hora local del navegador y hora autoritativa del servidor.
+    \item Definir la administración de catálogos y los controles de acceso, conservación y eliminación de datos biométricos.
     \item Diseñar y validar Docker/Compose y los procedimientos de respaldo antes de declarar implementado el despliegue.
 \end{itemize}

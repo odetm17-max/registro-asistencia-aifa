@@ -7,11 +7,13 @@ La gestión eficiente del capital humano en infraestructuras estratégicas de tr
 \begin{figure}[H]
     \centering
     \includegraphics[width=8cm]{imagenes/logo_carga_aerea.png}
-    \caption{Identidad institucional del Proyecto: Sistema Web de Registro de Asistencia AIFA.}
+    \caption{Identidad institucional de Carga Aérea Consolidada, S. A. de C. V., operador de la marca Carga-Aerea.com para la que se desarrolla el sistema.}
     \label{fig:logo_aifa_9no}
 \end{figure}
 
-El presente Proyecto Integrador comprende el diseño y desarrollo de una plataforma web integral, modular y escalable, orientada a sustituir procesos manuales y checadores biométricos aislados. En el kiosco, la cámara identifica al empleado mediante reconocimiento facial y muestra su información y eventos del día; posteriormente, el backend registra la asistencia y su evidencia fotográfica, aplica la secuencia de jornada y clasifica la puntualidad según el turno.
+El \textbf{Sistema Web de Registro y Control de Asistencia AIFA} es el producto de software desarrollado en este Proyecto Integrador. \textbf{Carga-Aerea.com} es la identidad operativa y comercial de Carga Aérea Consolidada, S. A. de C. V., que aparece en las capturas y en los antecedentes del proyecto; por ello, el sistema se dimensiona para los procesos de esa operación aeroportuaria sin que ambos nombres designen entidades distintas. En el resto de esta memoria, ``AIFA'' identifica el entorno operativo y ``Carga-Aerea.com'' la organización usuaria del MVP.
+
+El presente Proyecto Integrador comprende el diseño y desarrollo de una plataforma web integral, modular y escalable, orientada a sustituir los procesos manuales y los checadores biométricos aislados. En el kiosco, la cámara identifica al empleado mediante reconocimiento facial y muestra su información y eventos del día; posteriormente, el backend registra la asistencia y su evidencia fotográfica, aplica la secuencia de jornada y clasifica la puntualidad según el turno.
 
 \section{Antecedentes}
 El control de asistencia ha transitado por diversas generaciones tecnológicas:
@@ -21,7 +23,7 @@ El control de asistencia ha transitado por diversas generaciones tecnológicas:
     \item \textbf{Plataformas Web de Primera Generación:} Sistemas cliente-servidor que carecían de verificación visual obligatoria y delegaban el control horario al reloj de la computadora cliente, propiciando manipulaciones intencionadas.
 \end{itemize}
 
-Frente a este panorama, las especificaciones web contemporáneas (WebRTC, Canvas API, frameworks reactivos y ORMs fuertemente tipados) hacen posible implementar terminales de kiosco universales sobre navegadores web ordinarios con cámara integrada, respaldadas por un servidor centralizado con estampa de tiempo inviolable.
+Frente a este panorama, las especificaciones web contemporáneas (WebRTC, Canvas API, frameworks reactivos y ORMs fuertemente tipados) hacen posible implementar terminales de kiosco universales sobre navegadores web ordinarios con cámara integrada, respaldadas por un servidor centralizado que determina las estampas de tiempo.
 
 \section{Problemática}
 En las operaciones del AIFA y su interacción con practicantes de la UPTex, se identificaron los siguientes puntos críticos:
@@ -38,35 +40,47 @@ El desarrollo del \textbf{Sistema Web de Registro de Asistencia AIFA} se justifi
 \begin{itemize}
     \item \textbf{Técnica:} Implementación de una arquitectura desacoplada con React 19, TypeScript, Node.js/Express 5, PostgreSQL y un microservicio de reconocimiento facial en FastAPI con DeepFace.
     \item \textbf{Operativa:} Reducción de marcajes por suplantación mediante reconocimiento facial, evidencia fotográfica y validación secuencial en el servidor.
-    \item \textbf{Administrativa y Legal:} Provisión de un panel de control con dashboards analíticos, bitácora forense de auditoría inmutable e importación/exportación automatizada de archivos Excel multi-hoja por día.
+    \item \textbf{Administrativa y Legal:} Provisión de un panel de control con métricas operativas, bitácora de auditoría trazable e importación/exportación automatizada de archivos Excel multi-hoja por día.
 \end{itemize}
 
 \section{Objetivo General}
-Diseñar e implementar un sistema web seguro, automatizado e intuitivo para la gestión, control secuencial de jornada, evaluación de puntualidad y reportería auditable de asistencias con fotoverificación en tiempo real para el personal y practicantes del AIFA.
+Desarrollar un sistema web para la gestión, el control secuencial de jornada, la evaluación de puntualidad y el reporte de asistencias con fotoverificación para el personal y los practicantes del AIFA.
 
 \section{Objetivos Específicos}
 \begin{enumerate}
-    \item \textbf{Identificación en el Kiosco:} Identificar al personal directamente mediante reconocimiento facial en el kiosco, sin solicitar contraseña ni número de empleado, y mostrar su información y el estado de sus cuatro eventos del día actual.
-    \item \textbf{Control Secuencial en Servidor:} Imponer desde el backend una secuencia inalterable de jornada diaria: $\text{ENTRADA} \to \text{SALIDA A COMIDA} \to \text{REGRESO DE COMIDA} \to \text{SALIDA}$.
-    \item \textbf{Evaluación de Puntualidad por Turno:} Clasificar de forma automática en el evento de entrada el estatus \texttt{A\_TIEMPO} o \texttt{RETARDO} contrastando la hora oficial contra el catálogo maestro de turnos y tolerancias.
-    \item \textbf{Evidencia Fotográfica Obligatoria y Auditada:} Asegurar la captura de fotografía válida por evento mediante WebRTC, almacenando la referencia en base de datos bajo transacción atómica.
-    \item \textbf{Gestión Normalizada de Personal e Importación Masiva:} Administrar catálogos maestros (sedes, áreas, turnos) e importar nóminas desde Excel con actualización dinámica y bitácora de lote.
-    \item \textbf{Control de Estado Operativo:} Aplicar desactivación y reactivación lógica (\texttt{ACTIVO}/\texttt{INACTIVO}) de personal protegiendo el historial íntegro contra borrados accidentales (\texttt{ON DELETE RESTRICT}).
-    \item \textbf{Módulo de Dashboards y Reportes:} Brindar métricas operativas en tiempo real y filtros multicriterio (fecha, sede, área, turno, puntualidad) exclusivamente al Administrador.
-    \item \textbf{Exportación Consolidada:} Generar libros de cálculo en Excel con hojas independientes para cada día natural consultado, rotulando los días sin registros.
+  \item Identificar al personal mediante reconocimiento facial en el kiosco sin contraseña ni número de empleado y mostrar su ficha y los cuatro eventos diarios.
+  \item Validar en el servidor la secuencia diaria \mbox{\scriptsize\texttt{ENTRADA} $\rightarrow$ \texttt{SALIDA\_A\_COMER} $\rightarrow$ \texttt{REGRESO\_DE\_COMIDA} $\rightarrow$ \texttt{SALIDA}} y rechazar marcajes duplicados o fuera de orden.
+  \item Clasificar el estatus de puntualidad en la entrada según el turno y la tolerancia configurados.
+  \item Capturar una fotografía por evento mediante \texttt{MediaDevices} y vincular su evidencia al registro de asistencia.
+  \item Gestionar el padrón de personal, su estado operativo (\texttt{ACTIVO}/\texttt{INACTIVO}) con retención histórica y la carga de datos desde Excel.
+  \item Consultar asistencias con filtros, revisar la evidencia fotográfica y exportar reportes en Excel.
 \end{enumerate}
 
 \section{Alcance}
 El proyecto abarca:
 \begin{itemize}
-    \item Terminal de marcaje tipo Kiosco responsive para cualquier dispositivo con navegador web y cámara, integrada con el microservicio FastAPI + DeepFace.
+    \item Terminal de marcaje de kiosco adaptable a cualquier dispositivo con navegador web y cámara, integrada con el microservicio FastAPI + DeepFace.
     \item Panel de administración integral con autenticación JWT, gestión de catálogos maestros y visualizador de evidencias con lightbox.
-    \item Base de datos PostgreSQL con diez modelos definidos en Prisma, entre ellos \texttt{BiometriaEmpleado}, para almacenar la referencia biométrica del personal.
-    \item Exportador analítico de reportes en formato XLSX multi-hoja.
+    \item Base de datos PostgreSQL con diez modelos definidos en Prisma, entre ellos \texttt{Biometria\allowbreak Empleado}, para almacenar la referencia biométrica del personal.
+    \item Exportador analítico de reportes en formato XLSX multi-hoja implementado en la API Express; la interfaz administrativa conserva además una exportación local en formato SpreadsheetML con extensión \texttt{.xls}.
 \end{itemize}
 
+\section{Estado de implementación y criterio de esta memoria}
+Esta memoria distingue tres niveles: capacidades \textbf{diseñadas} en la arquitectura, reglas \textbf{codificadas} en el repositorio y comportamientos \textbf{verificados} con pruebas integrales registradas. En la rama \texttt{asistencia}, \texttt{backend/\allowbreak server/\allowbreak index.ts} y \texttt{backend/\allowbreak prisma/\allowbreak schema.prisma} emplean contratos coincidentes: \texttt{numero\allowbreak Empleado}, \texttt{tipo\allowbreak Asistencia} y \texttt{ruta\allowbreak Referencia}, con el evento \texttt{SALIDA\_A\_COMER}. Versiones y ramas anteriores registraron discrepancias con \texttt{Empleado.\allowbreak id/\allowbreak nombre}, \texttt{Asistencia.\allowbreak empleadoId/\allowbreak tipo}, \texttt{Fotografia.\allowbreak data/\allowbreak mimeType} y \texttt{SALIDA\_\allowbreak A\_\allowbreak COMIDA}; esos ejemplos se conservan en esta memoria como antecedente del proceso de conciliación, no como contrato vigente.
+
+La identificación facial, la consulta del progreso diario, la secuencia de cuatro eventos, la evidencia fotográfica, la autenticación JWT, la auditoría y la exportación \texttt{.xlsx} están implementadas en el código revisado. Permanecen como limitaciones del MVP la capa local del navegador (\texttt{localStorage}), la lectura de demostración para archivos XLS/XLSX en el panel, la etiqueta de reloj calculada con \texttt{Date} del navegador y la ausencia de resultados de pruebas integrales. La autoridad temporal de los marcajes corresponde al backend y a la base de datos, no a esa etiqueta visible.
+
 \section{Limitaciones}
+En esta versión no se realizan ni quedan cubiertas las siguientes actividades:
 \begin{itemize}
-    \item Se requiere conectividad de red local o internet hacia el servidor centralizado de Express y la base de datos PostgreSQL.
-    \item Los dispositivos clientes deben conceder permisos de acceso al periférico de cámara web a través del protocolo seguro HTTPS o entorno localhost.
+    \item No hay registro oficial sin conectividad con el backend Express y PostgreSQL; la copia local del navegador no sustituye la persistencia oficial.
+    \item El kiosco requiere permiso de cámara y un contexto seguro (HTTPS o \texttt{localhost}); no opera en contextos no seguros sin ese permiso.
+    \item No se implementan detección de cubrebocas ni detección de vida biométrica (\textit{liveness}); una imagen o una pantalla no se distingue de una persona presente.
+    \item No se incluyen justificación de incidencias, permisos laborales, cálculo de nómina ni notificaciones automáticas por correo electrónico o mensajería.
+    \item No hay una sección operativa dedicada a administrar catálogos ni una vista de bitácora en el panel, aunque las rutas de consulta y el registro \texttt{AuditoriaLog} existan en Express.
+    \item La verificación y el guardado de referencias biométricas no están serializados; una concurrencia alta podría admitir duplicados antes de persistir la primera referencia.
+    \item No está configurado el despliegue de producción con Docker/Compose.
+    \item No se ejecutaron ni se documentaron resultados de pruebas integrales de secuencia, concurrencia, puntualidad, importación y exportación; \texttt{package.json} no define una tarea \texttt{test}.
+    \item No se comprobó el reconocimiento con cámara real ni la operación integral con PostgreSQL y datos de prueba.
+    \item La hora visible en el kiosco se calcula con \texttt{Date} del navegador y no constituye la autoridad temporal del marcaje.
 \end{itemize}

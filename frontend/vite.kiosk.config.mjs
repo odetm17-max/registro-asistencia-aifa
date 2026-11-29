@@ -39,6 +39,16 @@ const kioskEntry = {
 export default defineConfig({
   plugins: [react(), kioskEntry],
   base: './',
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'lucide-react',
+    ],
+  },
   build: {
     outDir: '../dist-kiosk',
     rollupOptions: {
@@ -50,6 +60,11 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     proxy: {
+      '/face-api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.slice('/face-api'.length) || '/',
+      },
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
@@ -62,6 +77,11 @@ export default defineConfig({
     port: 4174,
     strictPort: true,
     proxy: {
+      '/face-api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.slice('/face-api'.length) || '/',
+      },
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,

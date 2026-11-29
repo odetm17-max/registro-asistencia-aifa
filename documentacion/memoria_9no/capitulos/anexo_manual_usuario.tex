@@ -2,10 +2,10 @@
 \chapter{Manual de Usuario}
 
 \section{Propósito, perfiles y alcance}
-Este anexo describe el flujo visible del \textbf{Sistema Web de Registro de Asistencia AIFA} para el personal y el administrador. El kiosco está diseñado para identificar al empleado mediante reconocimiento facial, sin pedirle contraseña ni número de empleado. El panel presenta opciones de administración, reportes y configuración.
+Este anexo describe el flujo visible del \textbf{Sistema Web de Registro y Control de Asistencia AIFA} para el personal y el administrador. El kiosco está diseñado para identificar al empleado mediante reconocimiento facial, sin pedirle contraseña ni número de empleado. El panel presenta opciones de administración, reportes y configuración. La operación corresponde a Carga-Aerea.com, la identidad comercial de Carga Aérea Consolidada, S. A. de C. V.
 
 \begin{quote}
-\textbf{Advertencia sobre el estado actual:} La interfaz mantiene información en el almacenamiento local del navegador y algunas operaciones intentan sincronizarse con Express. Sin embargo, existen diferencias entre los campos y modelos usados por \texttt{server/index.ts} y los declarados en \texttt{prisma/schema.prisma}. Por ello, la vista de éxito o los datos mostrados localmente no prueban que el registro haya quedado guardado en PostgreSQL. Las operaciones administrativas y los marcajes no deben tratarse como registros oficiales hasta conciliar y probar la integración.
+\textbf{Estado actual:} en la rama \texttt{asistencia}, los contratos de \texttt{backend/\allowbreak server/\allowbreak index.ts} y \texttt{backend/\allowbreak prisma/\allowbreak schema.prisma} están conciliados, por lo que el registro enviado al backend usa \texttt{numero\allowbreak Empleado}, \texttt{tipo\allowbreak Asistencia}, \texttt{ruta\allowbreak Referencia} y \texttt{SALIDA\_\allowbreak A\_\allowbreak COMER}. El navegador conserva una copia local en \texttt{localStorage} y muestra resultados derivados de esa copia; la persistencia oficial es PostgreSQL. Las opciones de importación de demostración y la exportación local con extensión \texttt{.xls} son apoyos de la interfaz, no evidencia de un flujo oficial. Las pruebas integrales con resultados registrados siguen pendientes.
 \end{quote}
 
 \section{Operación para Personal y Practicantes: Kiosco}
@@ -13,42 +13,89 @@ Este anexo describe el flujo visible del \textbf{Sistema Web de Registro de Asis
 \subsection{Identificación}
 \begin{enumerate}
     \item Abra el kiosco en un navegador con permiso de cámara. La cámara requiere un contexto seguro, como \texttt{localhost} o HTTPS.
-    \item Colóquese frente a la cámara y seleccione \textbf{Capturar fotografía}. La captura no es automática: esa imagen se envía al microservicio FastAPI + DeepFace para buscar una coincidencia.
-    \item Si no hay coincidencia, el kiosco informa que no reconoció la identidad y permite volver a intentarlo. Si el servicio devuelve un empleado \texttt{INACTIVO}, el kiosco bloquea el marcaje. Si la cámara, el servicio facial o el directorio de empleados no están disponibles, se mostrará un aviso y no podrá completarse el flujo normal.
+    \item Colóquese frente a la cámara y seleccione \textbf{Capturar fotografía}. La imagen se envía al microservicio FastAPI + DeepFace para buscar una coincidencia con las referencias biométricas registradas.
+    \item Si no hay coincidencia, el kiosco informa que no reconoció la identidad y permite volver a intentarlo. Si el servicio devuelve un empleado \texttt{INACTIVO}, el kiosco bloquea el marcaje. Si la cámara, el servicio facial o el directorio de Express no están disponibles, se muestra un aviso y no se completa el flujo normal.
 \end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/kiosco_neutro.png}
+    \caption{Estado inicial del kiosco compartido, listo para capturar el rostro del personal.}
+    \label{fig:manual_kiosco_neutro}
+\end{figure}
 
 \subsection{Consulta de información y eventos diarios}
 Después de reconocer al empleado, el kiosco presenta su nombre, número, sede y área, además del avance de la jornada. Los cuatro eventos previstos aparecen en este orden:
 \[
-\text{ENTRADA} \to \text{SALIDA A COMIDA} \to \text{REGRESO DE COMIDA} \to \text{SALIDA}
+\text{ENTRADA} \to \text{SALIDA A COMER} \to \text{REGRESO DE COMIDA} \to \text{SALIDA}
 \]
-La interfaz muestra los registros que tiene disponibles en su estado local y trata de consultar los eventos del día en Express. Debido a la discrepancia pendiente entre Express y Prisma, esa consulta no se considera confirmación de persistencia en la base de datos.
+El historial y el siguiente evento se consultan en Express por número de empleado y fecha. El navegador conserva una copia para mostrar el progreso; esa copia no sustituye la respuesta del servidor ni debe interpretarse como un comprobante de nómina sin la validación integral pendiente.
 
 \subsection{Confirmación del marcaje}
 \begin{enumerate}
     \item La imagen capturada para el reconocimiento permanece en pantalla y se utiliza también como evidencia propuesta para el siguiente evento; no se toma una segunda fotografía en este paso.
     \item Revise la imagen. Si no es adecuada, seleccione \textbf{Volver a tomar} y repita la captura.
-    \item Para continuar, seleccione \textbf{Confirmar} junto al evento que corresponda. La interfaz actualiza primero su estado local e intenta enviar el marcaje y la fotografía a Express.
-    \item Al completar los cuatro eventos que reconoce el kiosco, se muestra la pantalla de jornada completada. En la versión actual, ese mensaje no confirma por sí solo que la transacción se haya guardado en PostgreSQL; la sincronización puede fallar sin impedir que la interfaz actualice su estado.
+    \item Para continuar, seleccione \textbf{Confirmar} junto al evento que corresponda. El cliente envía la fotografía y el tipo a Express, que persiste la asistencia y la referencia de la imagen en PostgreSQL.
+    \item Al completar los cuatro eventos, se muestra la pantalla de jornada completada. La fecha y hora oficiales del marcaje provienen del backend y del disparador de la base de datos; la hora dibujada en la cabecera es una referencia calculada con \texttt{Date} del navegador.
 \end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/kiosco_marcaje_exitoso.png}
+    \caption{Comprobante del marcaje reconocido con el avance actualizado de la jornada.}
+    \label{fig:manual_kiosco_marcaje}
+\end{figure}
 
 \section{Operación para el Administrador}
 
 \subsection{Acceso y cierre de sesión}
-El panel presenta un formulario de acceso con usuario o correo y contraseña. El backend contiene una ruta que compara contraseñas mediante Bcrypt y emite un JWT con vigencia de ocho horas; no obstante, la consulta del administrador en Express usa un campo distinto al que declara Prisma. Además, la interfaz cuenta con una alternativa de autenticación local. Por estas razones, el inicio de sesión visible no debe considerarse evidencia de autenticación persistente validada hasta conciliar el esquema y el backend.
+El panel presenta un formulario de acceso con usuario o correo y contraseña. El backend compara contraseñas mediante Bcrypt y emite un JWT con vigencia de ocho horas. El token se guarda en el almacenamiento del navegador cuando se elige recordar la sesión.
 
-La opción \textbf{Cerrar sesión} retira la sesión del navegador. No equivale a revocar en el servidor un JWT que ya se emitió; el token conserva su vigencia hasta expirar.
+La opción \textbf{Cerrar sesión} retira la sesión local. No equivale a revocar en el servidor un JWT que ya se emitió; el token conserva su vigencia hasta expirar.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/login_admin.png}
+    \caption{Formulario de acceso al panel administrativo con validación de credenciales y JWT.}
+    \label{fig:manual_login_admin}
+\end{figure}
 
 \subsection{Secciones visibles del panel}
-El panel contiene las secciones \textbf{Dashboard}, \textbf{Empleados}, \textbf{Reportes} y \textbf{Configuración}. Sus operaciones se describen con las limitaciones actuales:
+El panel contiene las secciones \textbf{Dashboard}, \textbf{Empleados}, \textbf{Reportes} y \textbf{Configuración}. Sus operaciones se describen con el estado actual:
 \begin{itemize}
-    \item \textbf{Empleados:} La interfaz permite consultar el directorio, abrir formularios de alta/edición y cambiar estados. Parte de las operaciones se conserva primero en el navegador y las llamadas de sincronización con Express no son confiables mientras los modelos no estén conciliados.
-    \item \textbf{Catálogos:} Sede y área aparecen como valores asociados al directorio; no hay una sección operativa para administrar catálogos normalizados ni turnos con tolerancias.
-    \item \textbf{Importación:} La interfaz puede leer archivos CSV o TXT de forma básica en el navegador. La selección de archivos XLS/XLSX utiliza actualmente filas de demostración y no extrae el contenido real del libro. No se debe utilizar como carga oficial de personal.
-    \item \textbf{Reportes:} La vista permite filtrar la información disponible en el almacenamiento local y generar una hoja de cálculo XML con un resumen y hojas por día. La exportación no demuestra que los datos provengan de PostgreSQL ni que el reporte corresponda a un periodo validado.
-    \item \textbf{Fotografías y auditoría:} La vista de reportes incluye un control para visualizar la evidencia disponible. No se encontró una bitácora administrativa operativa en las rutas de Express; el modelo \texttt{AuditoriaLog} declarado por Prisma no basta para afirmar que las acciones se estén registrando.
+    \item \textbf{Empleados:} Permite consultar el directorio, abrir formularios de alta o edición y cambiar estados. Las acciones se envían a Express y la interfaz mantiene una copia local para la navegación.
+    \item \textbf{Catálogos:} Sede, área y turno aparecen como datos asociados al directorio; las rutas de consulta de catálogos existen en Express, pero no hay una sección operativa dedicada a administrarlos en el panel.
+    \item \textbf{Importación:} La interfaz puede leer CSV o TXT de forma básica en el navegador y ofrece un libro de demostración con filas de ejemplo para XLS/XLSX. La carga oficial es \texttt{POST /api/\allowbreak empleados/\allowbreak importar}, que procesa el archivo real en Express.
+    \item \textbf{Reportes:} La API genera un libro \texttt{.xlsx} con una hoja por fecha del periodo seleccionado. El botón local del panel genera además un documento SpreadsheetML con extensión \texttt{.xls} desde los datos visibles en el navegador; no debe sustituir al reporte de PostgreSQL.
+    \item \textbf{Fotografías y auditoría:} La evidencia se descarga desde una ruta protegida con \texttt{Authorization: Bearer} y se presenta como \texttt{Blob}. Express registra operaciones administrativas en \texttt{AuditoriaLog}; la vista local no constituye por sí sola la bitácora.
 \end{itemize}
 
-\subsection{Puntualidad}
-El kiosco muestra una etiqueta de puntualidad calculada en el frontend con un horario fijo. El cálculo no consulta los turnos de \texttt{CatTurno} y Express no persiste el resultado según ese catálogo. Por tanto, las etiquetas \texttt{A TIEMPO} o \texttt{RETARDO} visibles en la interfaz no deben utilizarse como dictamen oficial de nómina.
+\subsection{Gestión de empleados}
+Desde el directorio se consulta el padrón, se abre el formulario de alta o edición y se cambia el estado operativo de cada persona. Las acciones se envían a Express y la tabla muestra la copia local correspondiente.
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/directorio_empleados.png}
+    \caption{Directorio de empleados con el estado operativo de cada registro.}
+    \label{fig:manual_directorio_empleados}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/alta_empleado_modal.png}
+    \caption{Formulario de alta o edición de empleado con fotografía base.}
+    \label{fig:manual_alta_empleado}
+\end{figure}
+
+\subsection{Reportes y evidencia}
+La consulta de asistencias permite revisar los eventos por periodo y abrir la evidencia fotográfica asociada. El reporte oficial se genera en la API; el botón local del panel solo ofrece una vista auxiliar.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.42\textheight,keepaspectratio]{imagenes/auditoria_evidencia.png}
+    \caption{Revisión de asistencias y evidencia fotográfica desde el panel administrativo.}
+    \label{fig:manual_auditoria_evidencia}
+\end{figure}
+
+\subsection{Puntualidad}
+El kiosco muestra una etiqueta de puntualidad calculada en el cliente con un horario fijo. El backend calcula y persiste su propio dictamen usando el turno y la tolerancia de \texttt{CatTurno}. Por tanto, las etiquetas \texttt{A TIEMPO} o \texttt{RETARDO} visibles en la interfaz son orientativas hasta que se documenten las pruebas de integración correspondientes.

@@ -156,7 +156,7 @@ export function KioskPage() {
   return (
     <div className="kiosk-page">
       <header className="kiosk-top">
-        <BrandLogo inverse className="h-8 md:h-10" />
+        <BrandLogo className="h-8 md:h-9" wrapperClassName="kiosk-logo" />
         <div className="kiosk-top-right">
           <div className="kiosk-clock">
             <p className="kiosk-clock-label">Fecha y hora del servidor</p>

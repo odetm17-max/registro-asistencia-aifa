@@ -410,7 +410,9 @@ function isFacialRecognitionResult(value: unknown): value is FacialRecognitionRe
 function getFacialApiBaseUrl(): string {
   const configuredUrl = import.meta.env.VITE_FACE_API_URL?.trim();
   if (configuredUrl) return configuredUrl.replace(/\/+$/, '');
-  if (import.meta.env.DEV) return 'http://localhost:8000';
+  // En desarrollo se usa el proxy de Vite (/face-api -> 127.0.0.1:8000):
+  // funciona desde cualquier IP/dispositivo y evita bloqueos por CORS.
+  if (import.meta.env.DEV) return '/face-api';
   throw new Error(
     'Falta configurar VITE_FACE_API_URL con la URL compartida del servicio facial.',
   );
