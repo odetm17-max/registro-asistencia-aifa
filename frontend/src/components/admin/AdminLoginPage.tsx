@@ -23,6 +23,8 @@ import { validatePasswordSecurity } from '../../utils/passwordSecurity';
 interface AdminLoginPageProps {
   onSuccess: (remember: boolean) => void;
   onCancel: () => void;
+  /** Aviso de sesión cerrada por el servidor (401, cuenta desactivada…). */
+  notice?: string | null;
 }
 
 interface RegistrationForm {
@@ -42,6 +44,7 @@ const EMPTY_REGISTRATION: RegistrationForm = {
 export function AdminLoginPage({
   onSuccess,
   onCancel,
+  notice,
 }: AdminLoginPageProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [identifier, setIdentifier] = useState('');
@@ -158,6 +161,12 @@ export function AdminLoginPage({
             Registrar
           </button>
         </div>
+
+        {notice && mode === 'login' && (
+          <p className="form-alert err" role="alert">
+            {notice}
+          </p>
+        )}
 
         {mode === 'login' ? (
           <form key="login" onSubmit={handleSubmit} className="auth-form">
@@ -342,6 +351,8 @@ export function AdminLoginPage({
       {pendingUser && (
         <ForcePasswordChangeModal
           username={pendingUser.username}
+          // La contraseña temporal es la que se acaba de usar para iniciar sesión
+          currentPassword={password}
           onComplete={() => onSuccess(remember)}
           onLogout={onCancel}
         />

@@ -216,5 +216,18 @@ class DuplicateRegistrationRouteTests(unittest.IsolatedAsyncioTestCase):
         save_photo.assert_not_called()
 
 
+class NameValidationTests(unittest.TestCase):
+    """La regla de nombre debe coincidir con Express (backend/server/validaciones.ts)."""
+
+    def test_accepts_the_same_names_as_express(self):
+        for nombre in ("María José Núñez", "O'Connor", "Ana-Lucía Pérez", "Ma. Fernanda López", "D’Angelo"):
+            self.assertEqual(facial_app._validar_nombre(f" {nombre} "), nombre)
+
+    def test_rejects_digits_symbols_and_punctuation_only(self):
+        for nombre in ("Juan 2", "Ana@Pérez", "Juan_Pérez", "...", "-"):
+            with self.assertRaises(ValueError):
+                facial_app._validar_nombre(nombre)
+
+
 if __name__ == "__main__":
     unittest.main()

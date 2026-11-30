@@ -24,6 +24,8 @@ async function main() {
       nombre: 'Administrador General AIFA',
       rol: RolAdmin.SUPERADMIN,
       activo: true,
+      // Con la contraseña por defecto (sin ADMIN_PASSWORD) se obliga a cambiarla al entrar
+      debeCambiarPassword: !process.env.ADMIN_PASSWORD,
     },
   })
   console.log(`✅ Administrador SUPERADMIN listo: ${admin.username} (id: ${admin.id})`)

@@ -10,16 +10,14 @@ import {
 } from 'lucide-react';
 import {
   EVENT_TYPE_LABELS,
-  LATE_MINUTES_UNAVAILABLE,
-  lateMinutesOrNull,
   type AdminTab,
   type AttendanceRecord,
 } from '../../types';
+import { EVENT_SEQUENCE } from '../../services/mockStorageService';
 import {
-  EVENT_SEQUENCE,
-  getAttendanceRecords,
-  getEmployees,
-} from '../../services/mockStorageService';
+  apiGetDashboardSummary,
+  type DashboardSummary,
+} from '../../services/apiClient';
 import { useServerClock } from '../../hooks/useServerClock';
 import { KPICards } from './KPICards';
 import { AttendanceEvidenceImage } from './AttendanceEvidenceImage';
@@ -40,64 +38,67 @@ const EVENT_COLORS: Record<string, string> = {
 
 const HOURS = Array.from({ length: 15 }, (_, i) => i + 6);
 
+/** Frecuencia de actualización del panel (el resumen se calcula en PostgreSQL). */
+const REFRESH_MS = 15_000;
+
 export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
   const clock = useServerClock();
-  const [tick, setTick] = useState(0);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(null);
 
   useEffect(() => {
-    const interval = window.setInterval(() => setTick((t) => t + 1), 4000);
-    return () => window.clearInterval(interval);
+    let cancelled = false;
+    let timer: number | undefined;
+    const load = async () => {
+      try {
+        const data = await apiGetDashboardSummary();
+        if (cancelled) return;
+        setSummary(data);
+        setError(null);
+        setUpdatedAt(new Date());
+      } catch (err) {
+        if (cancelled) return;
+        // Se conservan las últimas cifras válidas, pero se avisa que no están al día.
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'No se pudo actualizar el resumen del panel.',
+        );
+      } finally {
+        if (!cancelled) timer = window.setTimeout(load, REFRESH_MS);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, []);
 
-  const {
-    employees,
-    todayRecords,
-    hourly,
-    distribution,
-    latestRecords,
-    lateCount,
-    lateMinutes,
-    lateMinutesAvailable,
-  } = useMemo(() => {
-      const allEmployees = getEmployees();
-      const today = getAttendanceRecords({ dateExact: clock.dateStr });
-
-      const hourlyCounts = new Map<number, number>();
-      for (const record of today) {
-        const hour = Number(record.time.slice(0, 2));
-        hourlyCounts.set(hour, (hourlyCounts.get(hour) ?? 0) + 1);
-      }
-
-      const distributionCounts = EVENT_SEQUENCE.map((event) => ({
+  const employeesTotal = summary?.empleados.total ?? 0;
+  const activeCount = summary?.empleados.activos ?? 0;
+  const inactiveCount = summary?.empleados.inactivos ?? 0;
+  const todayCount = summary?.marcajes.total ?? 0;
+  const hourly = useMemo(
+    () => summary?.marcajes.porHora ?? new Map<number, number>(),
+    [summary],
+  );
+  const distribution = useMemo(
+    () =>
+      EVENT_SEQUENCE.map((event) => ({
         event,
-        count: today.filter((r) => r.eventType === event).length,
-      }));
-      const delayedRecords = today.filter(
-        (record) => record.punctualityStatus === 'RETARDO',
-      );
+        count: summary?.marcajes.porTipo[event] ?? 0,
+      })),
+    [summary],
+  );
+  const latestRecords = summary?.ultimos ?? [];
+  const lateCount = summary?.marcajes.porPuntualidad.RETARDO ?? 0;
+  const lateMinutesTotal = summary?.marcajes.minutosRetardoTotal ?? 0;
+  const earlyLeaveCount = summary?.marcajes.porPuntualidad.SALIDA_ANTICIPADA ?? 0;
+  const summaryDate = summary?.fecha || clock.dateStr;
 
-      return {
-        employees: allEmployees,
-        todayRecords: today,
-        hourly: hourlyCounts,
-        distribution: distributionCounts,
-        latestRecords: getAttendanceRecords().slice(0, 5),
-        lateCount: delayedRecords.length,
-        lateMinutes: delayedRecords.reduce((total, record) => {
-          const minutes = lateMinutesOrNull(record.lateMinutes);
-          return minutes === null ? total : total + minutes;
-        }, 0),
-        lateMinutesAvailable:
-          delayedRecords.length > 0 &&
-          delayedRecords.every(
-            (record) => lateMinutesOrNull(record.lateMinutes) !== null,
-          ),
-      };
-    }, [tick, clock.dateStr]);
-
-  const activeCount = employees.filter((e) => e.status === 'ACTIVO').length;
-  const inactiveCount = employees.length - activeCount;
   const maxHourly = Math.max(1, ...hourly.values());
   const totalDistribution = Math.max(
     1,
@@ -116,12 +117,20 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
 
   return (
     <div>
+      {error && (
+        <div className="alert-banner" role="alert" style={{ marginBottom: 16 }}>
+          <AlertTriangle size={15} />
+          {summary
+            ? `No se pudo actualizar el panel (${error}). Se muestran las cifras de ${updatedAt?.toLocaleTimeString('es-MX') ?? 'la última consulta'}.`
+            : `No se pudo cargar el panel: ${error}`}
+        </div>
+      )}
       <div className="kpi-row">
         <KPICards
-          totalEmployees={employees.length}
+          totalEmployees={employeesTotal}
           activeEmployees={activeCount}
           inactiveEmployees={inactiveCount}
-          todayRecords={todayRecords.length}
+          todayRecords={todayCount}
         />
 
         <div className="stat-grid">
@@ -131,11 +140,11 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                 <p className="stat-label">Retardos</p>
                 <p className="stat-value">{lateCount}</p>
                 <p className="stat-foot">
-                  {lateMinutesAvailable
-                    ? `${lateMinutes} min acumulados`
-                    : lateCount > 0
-                      ? `Minutos de retardo: ${LATE_MINUTES_UNAVAILABLE}`
-                      : '0 min acumulados'}
+                  {lateCount > 0
+                    ? `${lateMinutesTotal} min acumulados hoy`
+                    : 'Sin retardos registrados hoy'}
+                  {earlyLeaveCount > 0 &&
+                    ` · ${earlyLeaveCount} salida${earlyLeaveCount === 1 ? '' : 's'} anticipada${earlyLeaveCount === 1 ? '' : 's'}`}
                 </p>
               </div>
               <div className="stat-icon wine">
@@ -154,7 +163,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                 <TrendingUp size={16} />
                 Marcajes por hora · hoy
               </h3>
-              <span className="chip chip-navy">{formatDateEs(clock.dateStr)}</span>
+              <span className="chip chip-navy">{formatDateEs(summaryDate)}</span>
             </div>
             <div className="chart-bars">
               {HOURS.map((hour) => {
@@ -203,7 +212,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                   style={{ background: `conic-gradient(${donutGradient})` }}
                 >
                   <div className="donut-hole">
-                    <span className="donut-value">{todayRecords.length}</span>
+                    <span className="donut-value">{todayCount}</span>
                     <span className="donut-label">marcajes</span>
                   </div>
                 </div>
@@ -233,7 +242,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                   <p className="status-block-value">
                     {activeCount}{' '}
                     <span className="status-block-sub">
-                      de {employees.length}
+                      de {employeesTotal}
                     </span>
                   </p>
                 </div>
@@ -261,17 +270,25 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
               <Camera size={16} />
               Feed en tiempo real
             </h3>
-            <span className="chip chip-wine chip-live">
+            <span
+              className="chip chip-wine chip-live"
+              title={
+                updatedAt
+                  ? `Actualizado a las ${updatedAt.toLocaleTimeString('es-MX')} · cada ${REFRESH_MS / 1000} s`
+                  : 'Cargando…'
+              }
+            >
               <Radio size={11} />
-              En vivo
+              {error ? 'Sin conexión' : 'En vivo'}
             </span>
           </div>
 
           <ul className="feed-list">
             {latestRecords.length === 0 && (
               <li className="empty-state">
-                Aún no hay marcajes registrados. Registra asistencia desde el
-                Módulo Kiosco.
+                {summary
+                  ? 'Aún no hay marcajes registrados. Registra asistencia desde el Módulo Kiosco.'
+                  : 'Cargando marcajes del servidor…'}
               </li>
             )}
             {latestRecords.map((record) => (
@@ -296,7 +313,7 @@ export function DashboardOverview({ onNavigate }: DashboardOverviewProps) {
                         {EVENT_TYPE_LABELS[record.eventType] ?? record.eventType}
                       </span>
                       <span className="feed-time">
-                        {record.date} {record.time}
+                        {formatDateEs(record.date)} {record.time}
                       </span>
                     </p>
                   </div>

@@ -1,5 +1,6 @@
 -- ============================================================
--- Sistema de Asistencia - Base de Datos v1.0
+-- Sistema de Asistencia - Base de Datos v1.1
+-- (= migraciones init_v1 + p1_precision_auditoria)
 -- PostgreSQL 14+
 -- Zona horaria: America/Mexico_City
 -- Ejecutar como superusuario o con permisos de CREATE EXTENSION
@@ -103,8 +104,13 @@ CREATE TABLE empleados (
   area_id         UUID,
   turno_id        UUID,
   estado          estado_empleado NOT NULL DEFAULT 'ACTIVO',
+  fecha_baja      TIMESTAMPTZ,              -- baja lógica (solo INACTIVO)
+  motivo_baja     VARCHAR(255),
   fecha_registro  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_empleado_baja_inactivo
+    CHECK (estado = 'INACTIVO' OR (fecha_baja IS NULL AND motivo_baja IS NULL)),
+  CONSTRAINT chk_numero_empleado_digitos CHECK (numero_empleado ~ '^[0-9]{1,50}$'),
   CONSTRAINT fk_empleado_sede  FOREIGN KEY (sede_id)  REFERENCES cat_sedes(id)  ON DELETE RESTRICT,
   CONSTRAINT fk_empleado_area  FOREIGN KEY (area_id)  REFERENCES cat_areas(id)  ON DELETE RESTRICT,
   CONSTRAINT fk_empleado_turno FOREIGN KEY (turno_id) REFERENCES cat_turnos(id) ON DELETE RESTRICT
@@ -129,9 +135,14 @@ CREATE TABLE administradores (
   nombre        VARCHAR(150) NOT NULL,
   rol           rol_admin NOT NULL DEFAULT 'ADMIN',
   activo        BOOLEAN NOT NULL DEFAULT TRUE,
+  email                 VARCHAR(150),      -- normalizado en minúsculas por Express
+  debe_cambiar_password BOOLEAN NOT NULL DEFAULT FALSE,
+  ultimo_acceso         TIMESTAMPTZ,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX administradores_email_key ON administradores(email);
 
 CREATE TRIGGER trg_administradores_updated
   BEFORE UPDATE ON administradores
@@ -142,7 +153,7 @@ CREATE TRIGGER trg_administradores_updated
 -- ============================================================
 CREATE TABLE biometria_empleado (
   numero_empleado  VARCHAR(50) PRIMARY KEY,
-  face_descriptor  JSONB NOT NULL,          -- vector 128 dims (face-api.js)
+  face_descriptor  JSONB NOT NULL,          -- embedding VGG-Face (4096 dims, DeepFace)
   fotos_referencia JSONB,                   -- array de rutas de fotos de alta
   activa           BOOLEAN NOT NULL DEFAULT TRUE,
   registrada_por   UUID,
@@ -166,6 +177,8 @@ CREATE TABLE asistencias (
   numero_empleado     VARCHAR(50) NOT NULL,
   tipo_asistencia     tipo_asistencia NOT NULL,
   estatus_puntualidad estatus_puntualidad NOT NULL DEFAULT 'NO_APLICA',
+  minutos_retardo           INT,             -- minutos reales vs. hora de entrada del turno
+  minutos_salida_anticipada INT,             -- minutos antes de la hora de salida del turno
   turno_id            UUID,                  -- snapshot del turno aplicado
   fecha               DATE NOT NULL DEFAULT CURRENT_DATE,
   hora                TIME(0) NOT NULL DEFAULT LOCALTIME(0),
@@ -174,7 +187,10 @@ CREATE TABLE asistencias (
     FOREIGN KEY (numero_empleado) REFERENCES empleados(numero_empleado) ON DELETE RESTRICT,
   CONSTRAINT fk_asistencia_turno
     FOREIGN KEY (turno_id) REFERENCES cat_turnos(id) ON DELETE RESTRICT,
-  CONSTRAINT uq_asistencia_dia_tipo UNIQUE (numero_empleado, fecha, tipo_asistencia)
+  CONSTRAINT uq_asistencia_dia_tipo UNIQUE (numero_empleado, fecha, tipo_asistencia),
+  CONSTRAINT chk_minutos_retardo CHECK (minutos_retardo IS NULL OR minutos_retardo >= 0),
+  CONSTRAINT chk_minutos_salida_anticipada
+    CHECK (minutos_salida_anticipada IS NULL OR minutos_salida_anticipada >= 0)
 );
 
 CREATE INDEX idx_asistencias_fecha          ON asistencias(fecha);
@@ -232,7 +248,7 @@ CREATE TABLE auditoria_logs (
   ip_origen        VARCHAR(45),
   timestamp        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT fk_auditoria_admin
-    FOREIGN KEY (administrador_id) REFERENCES administradores(id) ON DELETE RESTRICT
+    FOREIGN KEY (administrador_id) REFERENCES administradores(id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_auditoria_admin     ON auditoria_logs(administrador_id);

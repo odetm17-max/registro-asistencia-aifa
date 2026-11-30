@@ -1,5 +1,5 @@
 // ============================================================
-// Sistema de Asistencia - Prisma Schema v1.0
+// Sistema de Asistencia - Prisma Schema v1.1
 // Alineado con database.sql (PostgreSQL 14+)
 // ============================================================
 
@@ -113,12 +113,15 @@ model Empleado {
   areaId         String?        @map("area_id") @db.Uuid
   turnoId        String?        @map("turno_id") @db.Uuid
   estado         EstadoEmpleado @default(ACTIVO)
+  // Baja lógica: solo con estado INACTIVO (CHECK chk_empleado_baja_inactivo)
+  fechaBaja      DateTime?      @map("fecha_baja") @db.Timestamptz
+  motivoBaja     String?        @map("motivo_baja") @db.VarChar(255)
   fechaRegistro  DateTime       @default(now()) @map("fecha_registro") @db.Timestamptz
   updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  sede        CatSede?           @relation(fields: [sedeId],  references: [id], onDelete: Restrict)
-  area        CatArea?           @relation(fields: [areaId],  references: [id], onDelete: Restrict)
-  turno       CatTurno?          @relation(fields: [turnoId], references: [id], onDelete: Restrict)
+  sede        CatSede?           @relation(fields: [sedeId],  references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_empleado_sede")
+  area        CatArea?           @relation(fields: [areaId],  references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_empleado_area")
+  turno       CatTurno?          @relation(fields: [turnoId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_empleado_turno")
   biometria   BiometriaEmpleado?
   asistencias Asistencia[]
 
@@ -140,6 +143,10 @@ model Administrador {
   nombre       String   @db.VarChar(150)
   rol          RolAdmin @default(ADMIN)
   activo       Boolean  @default(true)
+  // Guardado en minúsculas por Express
+  email               String?   @unique @db.VarChar(150)
+  debeCambiarPassword Boolean   @default(false) @map("debe_cambiar_password")
+  ultimoAcceso        DateTime? @map("ultimo_acceso") @db.Timestamptz
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -163,8 +170,8 @@ model BiometriaEmpleado {
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
-  empleado Empleado       @relation(fields: [numeroEmpleado], references: [numeroEmpleado], onDelete: Cascade)
-  admin    Administrador? @relation(fields: [registradaPor],  references: [id],             onDelete: SetNull)
+  empleado Empleado       @relation(fields: [numeroEmpleado], references: [numeroEmpleado], onDelete: Cascade, onUpdate: NoAction, map: "fk_biometria_empleado")
+  admin    Administrador? @relation(fields: [registradaPor],  references: [id],             onDelete: SetNull, onUpdate: NoAction, map: "fk_biometria_admin")
 
   @@map("biometria_empleado")
 }
@@ -182,16 +189,19 @@ model Asistencia {
   numeroEmpleado     String             @map("numero_empleado") @db.VarChar(50)
   tipoAsistencia     TipoAsistencia     @map("tipo_asistencia")
   estatusPuntualidad EstatusPuntualidad @default(NO_APLICA) @map("estatus_puntualidad")
+  // Minutos reales calculados por Express contra el turno (NULL si no aplica)
+  minutosRetardo          Int?            @map("minutos_retardo")
+  minutosSalidaAnticipada Int?            @map("minutos_salida_anticipada")
   turnoId            String?            @map("turno_id") @db.Uuid
   fecha              DateTime           @default(dbgenerated("CURRENT_DATE"))    @db.Date
   hora               DateTime           @default(dbgenerated("LOCALTIME(0)"))   @db.Time(0)
   timestamp          DateTime           @default(now())                          @db.Timestamptz
 
-  empleado    Empleado     @relation(fields: [numeroEmpleado], references: [numeroEmpleado], onDelete: Restrict)
-  turno       CatTurno?    @relation(fields: [turnoId],        references: [id],             onDelete: Restrict)
+  empleado    Empleado     @relation(fields: [numeroEmpleado], references: [numeroEmpleado], onDelete: Restrict, onUpdate: NoAction, map: "fk_asistencia_empleado")
+  turno       CatTurno?    @relation(fields: [turnoId],        references: [id],             onDelete: Restrict, onUpdate: NoAction, map: "fk_asistencia_turno")
   fotografias Fotografia[]
 
-  @@unique([numeroEmpleado, fecha, tipoAsistencia], name: "uq_asistencia_dia_tipo")
+  @@unique([numeroEmpleado, fecha, tipoAsistencia], name: "uq_asistencia_dia_tipo", map: "uq_asistencia_dia_tipo")
   @@index([fecha],                       map: "idx_asistencias_fecha")
   @@index([timestamp],                   map: "idx_asistencias_timestamp")
   @@index([numeroEmpleado, fecha(sort: Desc)], map: "idx_asistencias_empleado_fecha")
@@ -208,7 +218,7 @@ model Fotografia {
   rutaReferencia String   @map("ruta_referencia") @db.VarChar(500)
   fechaCaptura   DateTime @default(now()) @map("fecha_captura") @db.Timestamptz
 
-  asistencia Asistencia @relation(fields: [asistenciaId], references: [id], onDelete: Cascade)
+  asistencia Asistencia @relation(fields: [asistenciaId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_foto_asistencia")
 
   @@index([asistenciaId], map: "idx_fotografias_asistencia")
   @@map("fotografias")
@@ -230,7 +240,7 @@ model CargaMasiva {
   detalleErrores  Json?       @map("detalle_errores")
   fechaCarga      DateTime    @default(now()) @map("fecha_carga") @db.Timestamptz
 
-  administrador Administrador @relation(fields: [administradorId], references: [id], onDelete: Restrict)
+  administrador Administrador @relation(fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_carga_admin")
 
   @@index([administradorId], map: "idx_cargas_admin")
   @@map("cargas_masivas")
@@ -250,7 +260,7 @@ model AuditoriaLog {
   ipOrigen        String?  @map("ip_origen") @db.VarChar(45)
   timestamp       DateTime @default(now()) @db.Timestamptz
 
-  administrador Administrador? @relation(fields: [administradorId], references: [id], onDelete: Restrict)
+  administrador Administrador? @relation(fields: [administradorId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_auditoria_admin")
 
   @@index([administradorId], map: "idx_auditoria_admin")
   @@index([timestamp(sort: Desc)], map: "idx_auditoria_timestamp")

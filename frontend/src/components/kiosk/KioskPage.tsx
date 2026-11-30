@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   addAttendanceRecord,
-  evaluatePunctuality,
   fetchDailyLogsFromBackend,
-  getNextEventType,
   syncEmployeeByNumberFromBackend,
 } from '../../services/mockStorageService';
 import type { AttendanceRecord, Employee, EventType } from '../../types';
 import { useServerClock } from '../../hooks/useServerClock';
-import { createRecordId } from '../../utils/recordId';
 import { apiReconocerRostro } from '../../services/apiClient';
 import { BrandLogo } from '../BrandLogo';
 import { AttendanceReceipt } from './AttendanceReceipt';
@@ -17,6 +14,8 @@ import { WebcamCapture } from './WebcamCapture';
 interface ReceiptState {
   employee: Employee;
   eventType: EventType | null;
+  /** Registro que Express acaba de guardar (puntualidad y fecha del servidor). */
+  savedRecord: AttendanceRecord | null;
   dailyLogs: AttendanceRecord[];
   nextEvent: EventType | null;
   message: string | null;
@@ -83,6 +82,7 @@ export function KioskPage() {
         setReceipt({
           employee,
           eventType: null,
+          savedRecord: null,
           dailyLogs: records,
           nextEvent: null,
           message: null,
@@ -90,35 +90,24 @@ export function KioskPage() {
         return;
       }
 
-      const punctuality = evaluatePunctuality(nextEvent, clock.timeStr);
-      const savedRecord = await addAttendanceRecord({
-        id: createRecordId(clock.dateStr, clock.timeStr),
-        employeeNumber: employee.employeeNumber,
-        employeeName: employee.fullName,
+      // Express decide el tipo, la puntualidad (turno real) y la fecha/hora (zona MX).
+      const { record: savedRecord, nextEvent: nextFromSave } = await addAttendanceRecord({
+        employee,
         eventType: nextEvent,
-        date: clock.dateStr,
-        time: clock.timeStr,
-        timestamp: clock.now.getTime(),
-        sede: employee.sede || null,
-        area: employee.area || null,
-        fotografiaId: null,
-        photoUrl,
-        punctualityStatus: punctuality.status,
-        lateMinutes: punctuality.lateMinutes,
+        photoBase64: photoUrl,
       });
 
       let updatedLogs = [...records, savedRecord];
-      let followingEvent = null;
+      let followingEvent: EventType | null = nextFromSave;
       let refreshMessage: string | null = null;
       try {
         const refreshed = await fetchDailyLogsFromBackend(
           employee.employeeNumber,
-          clock.dateStr,
+          savedRecord.date || clock.dateStr,
         );
         updatedLogs = refreshed.records;
         followingEvent = refreshed.nextEvent;
       } catch {
-        followingEvent = getNextEventType(employee.employeeNumber, clock.dateStr);
         refreshMessage =
           'El evento se guardó, pero no se pudo volver a consultar el progreso del día.';
       }
@@ -129,7 +118,9 @@ export function KioskPage() {
       setCaptureMessage(null);
       setReceipt({
         employee,
-        eventType: nextEvent,
+        eventType: savedRecord.eventType,
+        savedRecord:
+          updatedLogs.find((log) => log.id === savedRecord.id) ?? savedRecord,
         dailyLogs: updatedLogs,
         nextEvent: followingEvent,
         message: refreshMessage,

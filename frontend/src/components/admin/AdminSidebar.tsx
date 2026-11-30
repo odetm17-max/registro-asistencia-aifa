@@ -78,8 +78,10 @@ export function AdminSidebar({
         <div className="admin-profile-card">
           <div className="avatar">{initials}</div>
           <div className="admin-profile-info">
-            <p className="admin-profile-name">Administrador</p>
-            <p className="admin-profile-email">{admin.email}</p>
+            <p className="admin-profile-name">{admin.nombre || admin.username || 'Administrador'}</p>
+            <p className="admin-profile-email">
+              {admin.email || (admin.rol === 'SUPERADMIN' ? 'Superadministrador' : 'Administrador')}
+            </p>
           </div>
         </div>
         <button type="button" onClick={onLogout} className="admin-logout">

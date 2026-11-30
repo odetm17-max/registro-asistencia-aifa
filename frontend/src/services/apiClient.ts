@@ -1,9 +1,11 @@
 import {
   parsePunctualityStatus,
+  type AdminUser,
   type AttendanceFilter,
   type AttendanceRecord,
   type Catalogo,
   type Employee,
+  type TurnoCatalogo,
   type EventType,
 } from '../types';
 
@@ -80,6 +82,43 @@ export function removeStoredToken(): void {
 }
 
 // ============================================================
+// EVENTOS DE SESIÓN ADMINISTRATIVA
+// ============================================================
+
+/**
+ * Canal de eventos de sesión. Se usa un EventTarget propio (y no `window`)
+ * para que funcione igual en el navegador y en las pruebas.
+ *  - 'expired': Express respondió 401 a una petición con token (token vencido,
+ *    cuenta desactivada o eliminada). El token ya se borró.
+ *  - 'password-change-required': 403 DEBE_CAMBIAR_PASSWORD.
+ */
+export const adminSessionEvents = new EventTarget();
+export const ADMIN_SESSION_EXPIRED = 'expired';
+export const ADMIN_PASSWORD_CHANGE_REQUIRED = 'password-change-required';
+
+const AUTH_PATHS_WITHOUT_SESSION = ['/api/admin/login', '/api/admin/registro'];
+
+function notifyAuthFailure(path: string, status: number, body: unknown, hadToken: boolean): void {
+  if (!hadToken || AUTH_PATHS_WITHOUT_SESSION.some((p) => path.startsWith(p))) return;
+  if (status === 401) {
+    removeStoredToken();
+    const message =
+      body && typeof body === 'object' && 'mensaje' in body && typeof body.mensaje === 'string'
+        ? body.mensaje
+        : 'Su sesión expiró.';
+    adminSessionEvents.dispatchEvent(new CustomEvent(ADMIN_SESSION_EXPIRED, { detail: message }));
+  } else if (
+    status === 403 &&
+    body &&
+    typeof body === 'object' &&
+    'codigo' in body &&
+    body.codigo === 'DEBE_CAMBIAR_PASSWORD'
+  ) {
+    adminSessionEvents.dispatchEvent(new CustomEvent(ADMIN_PASSWORD_CHANGE_REQUIRED));
+  }
+}
+
+// ============================================================
 // CLIENTE HTTP BASE
 // ============================================================
 
@@ -120,6 +159,7 @@ export async function apiRequest<T = any>(
     }
 
     if (!response.ok) {
+      notifyAuthFailure(path, response.status, parsedData, !!token);
       const errorMsg =
         (parsedData && typeof parsedData === 'object' && (parsedData.mensaje || parsedData.error)) ||
         `Error HTTP ${response.status}`;
@@ -189,6 +229,8 @@ export function mapBackendEmployee(b: any): Employee {
     fechaRegistro: registeredAt,
     registeredAt,
     referencePhotoUrl: b.referencePhotoUrl ?? '',
+    fechaBaja: b.fechaBaja ? new Date(b.fechaBaja).toISOString() : null,
+    motivoBaja: typeof b.motivoBaja === 'string' && b.motivoBaja ? b.motivoBaja : null,
     // Aliases de compatibilidad UI
     employeeNumber: String(b.numeroEmpleado || '').trim(),
     fullName: String(b.nombreCompleto || '').trim(),
@@ -199,6 +241,11 @@ export function mapBackendEmployee(b: any): Employee {
 export function mapBackendAttendanceRecord(b: any): AttendanceRecord {
   const eventType = toFrontendEventType(b.tipo || b.tipoAsistencia || '');
   const punctuality = parsePunctualityStatus(b.estatusPuntualidad);
+  // Solo se exponen valores reales: nunca un 0 sustituto cuando Express no los envía.
+  const realMinutes = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  const lateMinutes = realMinutes(b.minutosRetardo ?? b.lateMinutes);
+  const earlyLeaveMinutes = realMinutes(b.minutosSalidaAnticipada ?? b.earlyLeaveMinutes);
   return {
     id: String(b.id || ''),
     employeeNumber: String(b.numeroEmpleado || (b.empleado?.numeroEmpleado ?? '')),
@@ -220,7 +267,8 @@ export function mapBackendAttendanceRecord(b: any): AttendanceRecord {
     area: catalogLabel(b.area, '') || null,
     fotografiaId: b.fotografiaId ?? null,
     photoUrl: b.fotografiaId ? `/api/asistencias/${b.id}/fotografia` : '',
-    lateMinutes: Number(b.lateMinutes ?? b.minutosRetardo ?? 0),
+    ...(lateMinutes === undefined ? {} : { lateMinutes }),
+    ...(earlyLeaveMinutes === undefined ? {} : { earlyLeaveMinutes }),
   };
 }
 
@@ -228,19 +276,37 @@ export function mapBackendAttendanceRecord(b: any): AttendanceRecord {
 // CATÁLOGOS
 // ============================================================
 
+async function fetchCatalog(path: string, label: string): Promise<any[]> {
+  const res = await apiRequest(path);
+  if (res.ok && Array.isArray(res.data)) return res.data;
+  throw new ApiError(res.error || `No se pudo cargar el catálogo de ${label}.`, res.status);
+}
+
+/** Formatea un TIME serializado por Prisma ("1970-01-01T09:00:00.000Z") como "09:00". */
+export function catalogTimeLabel(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const match = /T(\d{2}:\d{2})/.exec(value) ?? /^(\d{2}:\d{2})/.exec(value);
+  return match ? match[1] : null;
+}
+
 export async function apiGetSedes(): Promise<Catalogo[]> {
-  const res = await apiRequest('/api/catalogos/sedes');
-  return res.ok && Array.isArray(res.data) ? res.data : [];
+  return fetchCatalog('/api/catalogos/sedes', 'sedes');
 }
 
 export async function apiGetAreas(): Promise<Catalogo[]> {
-  const res = await apiRequest('/api/catalogos/areas');
-  return res.ok && Array.isArray(res.data) ? res.data : [];
+  return fetchCatalog('/api/catalogos/areas', 'áreas');
 }
 
-export async function apiGetTurnos(): Promise<Catalogo[]> {
-  const res = await apiRequest('/api/catalogos/turnos');
-  return res.ok && Array.isArray(res.data) ? res.data : [];
+export async function apiGetTurnos(): Promise<TurnoCatalogo[]> {
+  const turnos = await fetchCatalog('/api/catalogos/turnos', 'turnos');
+  return turnos.map((t) => ({
+    id: String(t.id),
+    nombre: String(t.nombre ?? ''),
+    horaEntrada: catalogTimeLabel(t.horaEntrada),
+    horaSalida: catalogTimeLabel(t.horaSalida),
+    toleranciaMinutos:
+      typeof t.toleranciaMinutos === 'number' ? t.toleranciaMinutos : null,
+  }));
 }
 
 // ============================================================
@@ -256,8 +322,50 @@ export async function apiLogin(usuario: string, password: string, remember = tru
   return res;
 }
 
-export async function apiGetAdminMe() {
-  return apiRequest('/api/admin/me');
+/** Perfil de administrador de Express → modelo de la UI. */
+export function mapAdminProfile(b: any): AdminUser {
+  return {
+    id: String(b?.id ?? ''),
+    username: String(b?.username ?? b?.usuario ?? ''),
+    nombre: typeof b?.nombre === 'string' ? b.nombre : undefined,
+    email: typeof b?.email === 'string' ? b.email : '',
+    rol: b?.rol === 'SUPERADMIN' ? 'SUPERADMIN' : 'ADMIN',
+    activo: b?.activo !== false,
+    mustChangePassword: b?.debeCambiarPassword === true,
+    ultimoAcceso: b?.ultimoAcceso ? new Date(b.ultimoAcceso).toISOString() : null,
+    updatedAt: b?.updatedAt ? new Date(b.updatedAt).toISOString() : new Date().toISOString(),
+  };
+}
+
+export async function apiGetAdminMe(): Promise<AdminUser> {
+  const res = await apiRequest('/api/admin/me');
+  if (res.ok && res.data?.admin) return mapAdminProfile(res.data.admin);
+  throw new ApiError(res.error || 'No se pudo validar la sesión.', res.status);
+}
+
+/** Administradores registrados (solo SUPERADMIN). */
+export async function apiListAdmins(): Promise<AdminUser[]> {
+  const res = await apiRequest('/api/admin/usuarios');
+  if (res.ok && Array.isArray(res.data)) return res.data.map(mapAdminProfile);
+  throw new ApiError(res.error || 'No se pudo listar a los administradores.', res.status);
+}
+
+/** Genera una contraseña temporal para otro administrador (solo SUPERADMIN). Se muestra una sola vez. */
+export async function apiResetAdminPassword(
+  adminId: string,
+): Promise<{ username: string; passwordTemporal: string; mensaje: string }> {
+  const res = await apiRequest(
+    `/api/admin/usuarios/${encodeURIComponent(adminId)}/restablecer-password`,
+    { method: 'POST' },
+  );
+  if (!res.ok || typeof res.data?.passwordTemporal !== 'string') {
+    throw new ApiError(res.error || 'No se pudo restablecer la contraseña.', res.status);
+  }
+  return {
+    username: String(res.data.username ?? ''),
+    passwordTemporal: res.data.passwordTemporal,
+    mensaje: String(res.data.mensaje ?? ''),
+  };
 }
 
 export async function apiUpdateAdminPassword(currentPassword: string, newPassword: string) {
@@ -271,6 +379,7 @@ export async function apiRegisterAdmin(data: {
   usuario: string;
   password: string;
   authorizationCode: string;
+  email?: string;
 }) {
   return apiRequest('/api/admin/registro', {
     method: 'POST',
@@ -286,7 +395,8 @@ export async function apiGetEmployees(params?: { q?: string }): Promise<Employee
   const query = params?.q ? `?q=${encodeURIComponent(params.q)}` : '';
   const res = await apiRequest(`/api/empleados${query}`);
   if (res.ok && Array.isArray(res.data)) return res.data.map(mapBackendEmployee);
-  return [];
+  // Un 401/500 no es "no hay empleados": se propaga para no mostrar datos falsos.
+  throw new ApiError(res.error || 'No se pudo consultar el directorio de empleados.', res.status);
 }
 
 export async function apiGetActiveEmployees(): Promise<Employee[]> {
@@ -309,6 +419,7 @@ export async function apiCreateEmployee(employee: {
   areaId?: string | null;
   turnoId?: string | null;
   estado?: 'ACTIVO' | 'INACTIVO';
+  motivoBaja?: string;
 }): Promise<Employee | null> {
   const res = await apiRequest('/api/empleados', {
     method: 'POST',
@@ -527,6 +638,7 @@ export async function apiUpdateEmployee(
     areaId?: string | null;
     turnoId?: string | null;
     estado?: 'ACTIVO' | 'INACTIVO';
+    motivoBaja?: string;
   },
 ): Promise<Employee | null> {
   const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`, {
@@ -537,21 +649,42 @@ export async function apiUpdateEmployee(
   throw new ApiError(res.error || 'Error al actualizar empleado', res.status);
 }
 
+/** Cambia el estado. Desactivar exige `motivo` (5–255); queda como motivo de baja. */
 export async function apiToggleEmployeeStatus(
   numero: string,
   estado: 'ACTIVO' | 'INACTIVO',
-): Promise<Employee | null> {
+  motivo?: string,
+): Promise<Employee> {
   const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}/estado`, {
     method: 'PATCH',
-    body: JSON.stringify({ estado }),
+    body: JSON.stringify(motivo === undefined ? { estado } : { estado, motivo }),
   });
   if (res.ok && res.data) return mapBackendEmployee(res.data);
-  throw new Error(res.error || 'Error al cambiar estado del empleado');
+  throw new ApiError(res.error || 'Error al cambiar estado del empleado', res.status);
 }
 
-export async function apiDeleteEmployee(numero: string): Promise<{ ok: boolean; mensaje: string }> {
-  const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`, { method: 'DELETE' });
-  return { ok: res.ok, mensaje: res.data?.mensaje || res.error || '' };
+export interface EmployeeDeletionResult {
+  /** BAJA_LOGICA: tenía historial y quedó INACTIVO; ELIMINADO: se borró del padrón. */
+  tipo: 'BAJA_LOGICA' | 'ELIMINADO';
+  mensaje: string;
+  empleado: Employee | null;
+}
+
+export async function apiDeleteEmployee(
+  numero: string,
+  motivo: string,
+): Promise<EmployeeDeletionResult> {
+  const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ motivo }),
+  });
+  if (!res.ok) throw new ApiError(res.error || 'No se pudo eliminar al empleado.', res.status);
+  const empleado = res.data?.empleado ? mapBackendEmployee(res.data.empleado) : null;
+  return {
+    tipo: res.data?.tipo === 'BAJA_LOGICA' || empleado ? 'BAJA_LOGICA' : 'ELIMINADO',
+    mensaje: String(res.data?.mensaje || ''),
+    empleado,
+  };
 }
 
 // ============================================================
@@ -603,27 +736,204 @@ export async function apiAddAttendanceRecord(record: {
 // ASISTENCIAS — REPORTES ADMIN
 // ============================================================
 
-export async function apiGetAttendanceRecords(
-  filters?: AttendanceFilter,
-): Promise<AttendanceRecord[]> {
+/** Traduce los filtros de la UI a los parámetros de query de Express. */
+export function buildAttendanceParams(filters?: AttendanceFilter): URLSearchParams {
   const params = new URLSearchParams();
   if (filters?.dateExact) params.append('fecha', filters.dateExact);
   if (filters?.dateFrom) params.append('desde', filters.dateFrom);
   if (filters?.dateTo) params.append('hasta', filters.dateTo);
   if (filters?.month) params.append('mes', filters.month);
-  if (filters?.searchQuery) params.append('q', filters.searchQuery);
+  const q = filters?.searchQuery?.trim();
+  if (q) params.append('q', q);
   if (filters?.sede && filters.sede !== 'TODAS') params.append('sede', filters.sede);
   if (filters?.area && filters.area !== 'TODAS') params.append('area', filters.area);
   if (filters?.eventType && filters.eventType !== 'TODOS') {
     params.append('tipo', toBackendEventType(filters.eventType));
   }
-  params.append('limit', '50');
+  return params;
+}
+
+export interface AttendancePage {
+  data: AttendanceRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/** Máximo que acepta GET /api/asistencias por página. */
+export const ATTENDANCE_PAGE_LIMIT = 50;
+
+/** Una página del reportador de Express. Lanza error si el servidor falla (no devuelve [] silencioso). */
+export async function apiGetAttendancePage(
+  filters: AttendanceFilter | undefined,
+  page = 1,
+  limit = ATTENDANCE_PAGE_LIMIT,
+): Promise<AttendancePage> {
+  const params = buildAttendanceParams(filters);
+  params.append('page', String(Math.max(1, Math.floor(page))));
+  params.append('limit', String(Math.min(ATTENDANCE_PAGE_LIMIT, Math.max(1, Math.floor(limit)))));
 
   const res = await apiRequest(`/api/asistencias?${params.toString()}`);
-  if (res.ok && res.data?.data && Array.isArray(res.data.data)) {
-    return res.data.data.map(mapBackendAttendanceRecord);
+  if (!res.ok || !res.data || !Array.isArray(res.data.data)) {
+    throw new ApiError(res.error || 'No se pudieron consultar las asistencias.', res.status);
   }
-  return [];
+  const total = Number(res.data.total) || 0;
+  const pageLimit = Number(res.data.limit) || limit;
+  return {
+    data: res.data.data.map(mapBackendAttendanceRecord),
+    total,
+    page: Number(res.data.page) || page,
+    limit: pageLimit,
+    totalPages: Math.max(1, Number(res.data.totalPages) || Math.ceil(total / pageLimit)),
+  };
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+
+export interface DashboardSummary {
+  fecha: string;
+  empleados: { total: number; activos: number; inactivos: number };
+  marcajes: {
+    total: number;
+    empleadosConMarcaje: number;
+    porTipo: Record<EventType, number>;
+    porPuntualidad: Record<'A_TIEMPO' | 'RETARDO' | 'SALIDA_ANTICIPADA' | 'NO_APLICA', number>;
+    /** Hora local de México (0–23) → número de marcajes. */
+    porHora: Map<number, number>;
+    minutosRetardoTotal: number;
+    minutosSalidaAnticipadaTotal: number;
+  };
+  ultimos: AttendanceRecord[];
+}
+
+const toCount = (value: unknown) => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+export async function apiGetDashboardSummary(fecha?: string): Promise<DashboardSummary> {
+  const query = fecha ? `?fecha=${encodeURIComponent(fecha)}` : '';
+  const res = await apiRequest(`/api/dashboard/resumen${query}`);
+  const d = res.data;
+  if (!res.ok || !d || typeof d !== 'object' || !d.marcajes || !d.empleados) {
+    throw new ApiError(res.error || 'No se pudo obtener el resumen del panel.', res.status);
+  }
+  const porTipo = d.marcajes.porTipo ?? {};
+  const porPuntualidad = d.marcajes.porPuntualidad ?? {};
+  const porHora = new Map<number, number>();
+  for (const fila of Array.isArray(d.marcajes.porHora) ? d.marcajes.porHora : []) {
+    porHora.set(Number(fila.hora), toCount(fila.total));
+  }
+  return {
+    fecha: String(d.fecha ?? ''),
+    empleados: {
+      total: toCount(d.empleados.total),
+      activos: toCount(d.empleados.activos),
+      inactivos: toCount(d.empleados.inactivos),
+    },
+    marcajes: {
+      total: toCount(d.marcajes.total),
+      empleadosConMarcaje: toCount(d.marcajes.empleadosConMarcaje),
+      porTipo: {
+        ENTRADA: toCount(porTipo.ENTRADA),
+        SALIDA_A_COMER: toCount(porTipo.SALIDA_A_COMER),
+        REGRESO_DE_COMIDA: toCount(porTipo.REGRESO_DE_COMIDA),
+        SALIDA: toCount(porTipo.SALIDA),
+      },
+      porPuntualidad: {
+        A_TIEMPO: toCount(porPuntualidad.A_TIEMPO),
+        RETARDO: toCount(porPuntualidad.RETARDO),
+        SALIDA_ANTICIPADA: toCount(porPuntualidad.SALIDA_ANTICIPADA),
+        NO_APLICA: toCount(porPuntualidad.NO_APLICA),
+      },
+      porHora,
+      minutosRetardoTotal: toCount(d.marcajes.minutosRetardoTotal),
+      minutosSalidaAnticipadaTotal: toCount(d.marcajes.minutosSalidaAnticipadaTotal),
+    },
+    ultimos: Array.isArray(d.ultimos) ? d.ultimos.map(mapBackendAttendanceRecord) : [],
+  };
+}
+
+// ============================================================
+// EXPORTACIÓN .XLSX (generada por Express)
+// ============================================================
+
+function filenameFromDisposition(header: string | null, fallback: string): string {
+  const match = header ? /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header) : null;
+  return match ? decodeURIComponent(match[1]) : fallback;
+}
+
+/** Descarga el Excel nativo de GET /api/asistencias/exportar con los mismos filtros del reporte. */
+export async function apiDownloadAttendanceExport(
+  filters?: AttendanceFilter,
+): Promise<{ blob: Blob; filename: string }> {
+  const headers = new Headers();
+  const token = getStoredToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60_000);
+  let response: Response;
+  try {
+    response = await fetch(
+      apiUrl(`/api/asistencias/exportar?${buildAttendanceParams(filters).toString()}`),
+      { headers, signal: controller.signal },
+    );
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('La generación del Excel tardó demasiado.');
+    }
+    throw new Error('No se pudo conectar con el servidor para exportar.');
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    notifyAuthFailure('/api/asistencias/exportar', response.status, body, !!token);
+    const message =
+      body && typeof body === 'object' && (body.mensaje || body.error)
+        ? body.mensaje || body.error
+        : `Error HTTP ${response.status} al exportar.`;
+    throw new ApiError(message, response.status);
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: filenameFromDisposition(
+      response.headers.get('content-disposition'),
+      'Asistencias.xlsx',
+    ),
+  };
+}
+
+// ============================================================
+// ASISTENCIAS — CORRECCIÓN / ELIMINACIÓN (auditadas con motivo)
+// ============================================================
+
+export async function apiCorrectAttendance(
+  attendanceId: string,
+  tipo: EventType,
+  motivo: string,
+): Promise<string> {
+  const res = await apiRequest(`/api/asistencias/${encodeURIComponent(attendanceId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ tipo: toBackendEventType(tipo), motivo }),
+  });
+  if (!res.ok) throw new ApiError(res.error || 'No se pudo corregir la asistencia.', res.status);
+  return String(res.data?.mensaje || 'Asistencia corregida.');
+}
+
+export async function apiDeleteAttendance(attendanceId: string, motivo: string): Promise<string> {
+  const res = await apiRequest(`/api/asistencias/${encodeURIComponent(attendanceId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ motivo }),
+  });
+  if (!res.ok) throw new ApiError(res.error || 'No se pudo eliminar la asistencia.', res.status);
+  return String(res.data?.mensaje || 'Asistencia eliminada.');
 }
 
 export async function apiGetAttendancePhoto(attendanceId: string): Promise<Blob> {
@@ -650,6 +960,7 @@ export async function apiGetAttendancePhoto(attendanceId: string): Promise<Blob>
 
   if (!response.ok) {
     const body = await response.json().catch(() => null);
+    notifyAuthFailure('/api/asistencias/fotografia', response.status, body, !!token);
     const message =
       body && typeof body === 'object' && (body.mensaje || body.error)
         ? body.mensaje || body.error

@@ -1,6 +1,13 @@
 import { PencilLine, ShieldCheck, ShieldOff, Trash2 } from 'lucide-react';
 import type { Employee } from '../../types';
 import { formatDateEs } from '../../utils/exportUtils';
+import { toServerClock } from '../../hooks/useServerClock';
+
+/** Fecha de baja (instante ISO) como día de México dd/mm/aaaa. */
+function bajaDateLabel(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? '' : formatDateEs(toServerClock(date).dateStr);
+}
 
 interface EmployeeCrudTableProps {
   employees: Employee[];
@@ -78,6 +85,15 @@ export function EmployeeCrudTable({
                       {employee.status}
                     </span>
                   </div>
+                  {employee.status === 'INACTIVO' && (employee.fechaBaja || employee.motivoBaja) && (
+                    <p
+                      className="mt-1 max-w-[220px] truncate text-[11px] font-semibold text-slate-500"
+                      title={employee.motivoBaja ?? undefined}
+                    >
+                      Baja{employee.fechaBaja ? ` ${bajaDateLabel(employee.fechaBaja)}` : ''}
+                      {employee.motivoBaja ? ` · ${employee.motivoBaja}` : ''}
+                    </p>
+                  )}
                 </td>
                 <td>
                   <div className="cell-actions">

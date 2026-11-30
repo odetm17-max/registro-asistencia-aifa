@@ -249,12 +249,14 @@ def _validar_numero_empleado(valor: object) -> str:
 
 def _validar_nombre(valor: object) -> str:
     limpio = _texto_obligatorio(valor, "nombre", MAX_NOMBRE_LEN)
-    permitidos = "-'’"
+    # Misma regla que Express (backend/server/validaciones.ts): letras,
+    # espacios, puntos (p. ej. "Ma. José"), guiones y apóstrofes.
+    permitidos = ".-'’"
     for caracter in limpio:
         es_letra = unicodedata.category(caracter).startswith("L")
         if not (es_letra or caracter.isspace() or caracter in permitidos):
             raise ValueError(
-                "nombre solo puede contener letras, espacios, guiones y apóstrofes."
+                "nombre solo puede contener letras, espacios, puntos, guiones y apóstrofes."
             )
     if not any(unicodedata.category(c).startswith("L") for c in limpio):
         raise ValueError("nombre debe contener al menos una letra.")

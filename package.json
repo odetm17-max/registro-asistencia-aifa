@@ -24,7 +24,8 @@
     "prisma:migrate": "prisma migrate dev --schema=backend/prisma/schema.prisma",
     "tunnel": "lt --port 3001",
     "tunnel:ngrok": "ngrok http 3001",
-    "typecheck": "tsc -b frontend/tsconfig.json --noEmit"
+    "typecheck": "tsc -b frontend/tsconfig.json --noEmit",
+    "test:backend": "tsx --test \"backend/server/**/*.spec.ts\""
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

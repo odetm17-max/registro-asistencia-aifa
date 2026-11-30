@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   Check,
   CheckCircle2,
+  Clock3,
   KeyRound,
   Lock,
   Mail,
@@ -12,12 +13,23 @@ import {
 } from 'lucide-react';
 import {
   getAdminUser,
+  syncAdminProfileFromBackend,
   updateAdminPassword,
-  verifyAdminPassword,
 } from '../../services/mockStorageService';
 import { validatePasswordSecurity } from '../../utils/passwordSecurity';
 import { PasswordChecklist } from './PasswordChecklist';
 import { formatDateEs } from '../../utils/exportUtils';
+import { toServerClock } from '../../hooks/useServerClock';
+import { AdminAccountsPanel } from './AdminAccountsPanel';
+
+/** Instante ISO como fecha y hora de México. */
+function mexicoDateTime(iso: string | null | undefined): string {
+  if (!iso) return 'Primer acceso';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  const clock = toServerClock(date);
+  return `${formatDateEs(clock.dateStr)} ${clock.timeStr.slice(0, 5)}`;
+}
 
 export function ChangePasswordSettings() {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -27,10 +39,20 @@ export function ChangePasswordSettings() {
   const [success, setSuccess] = useState(false);
   const [version, setVersion] = useState(0);
 
+  const [saving, setSaving] = useState(false);
+
   const adminUser = useMemo(
     () => getAdminUser(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [version],
   );
+
+  // Datos de la cuenta siempre desde PostgreSQL (email, rol, último acceso)
+  useEffect(() => {
+    void syncAdminProfileFromBackend()
+      .then(() => setVersion((v) => v + 1))
+      .catch(() => undefined);
+  }, []);
 
   const validation = validatePasswordSecurity(newPassword);
   const matches = newPassword.length > 0 && newPassword === confirmPassword;
@@ -40,21 +62,26 @@ export function ChangePasswordSettings() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
-    if (!verifyAdminPassword(currentPassword)) {
-      setError('La contraseña actual es incorrecta. Verifique sus credenciales.');
-      return;
-    }
     if (newPassword === currentPassword) {
       setError('La nueva contraseña debe ser diferente a la actual.');
       return;
     }
-    await updateAdminPassword(newPassword, currentPassword);
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setError(null);
-    setSuccess(true);
-    setVersion((v) => v + 1);
+    setSaving(true);
+    try {
+      // Express verifica la contraseña actual (bcrypt) y la política
+      await updateAdminPassword(newPassword, currentPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setError(null);
+      setSuccess(true);
+      setVersion((v) => v + 1);
+    } catch (err) {
+      setSuccess(false);
+      setError(err instanceof Error ? err.message : 'No se pudo actualizar la contraseña.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const inputClass = 'field-input field-input--lg';
@@ -90,7 +117,18 @@ export function ChangePasswordSettings() {
               </span>
               <div className="min-w-0">
                 <p className="info-row-label">Correo</p>
-                <p className="info-row-value">{adminUser.email}</p>
+                <p className="info-row-value">{adminUser.email || 'Sin correo registrado'}</p>
+              </div>
+            </div>
+            <div className="info-row">
+              <span className="info-row-icon">
+                <Clock3 size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="info-row-label">Acceso anterior · Rol</p>
+                <p className="info-row-value">
+                  {mexicoDateTime(adminUser.ultimoAcceso)} · {adminUser.rol ?? 'ADMIN'}
+                </p>
               </div>
             </div>
             <div className="info-row">
@@ -200,11 +238,11 @@ export function ChangePasswordSettings() {
 
               <button
                 type="submit"
-                disabled={!canSubmit}
+                disabled={!canSubmit || saving}
                 className="btn btn-primary btn-lg btn-block"
               >
                 <ShieldCheck size={20} />
-                Guardar nueva contraseña
+                {saving ? 'Guardando…' : 'Guardar nueva contraseña'}
               </button>
             </div>
 
@@ -223,6 +261,10 @@ export function ChangePasswordSettings() {
             </div>
           </form>
         </div>
+
+        {adminUser.rol === 'SUPERADMIN' && adminUser.id && (
+          <AdminAccountsPanel currentAdminId={adminUser.id} />
+        )}
       </div>
     </div>
   );

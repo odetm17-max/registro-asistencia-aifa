@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarRange,
+  ChevronLeft,
+  ChevronRight,
   FileDown,
+  CheckCircle2,
   FilterX,
+  Loader2,
+  PencilLine,
   Search,
   SlidersHorizontal,
+  Trash2,
 } from 'lucide-react';
 import {
   EVENT_TYPE_LABELS,
@@ -13,19 +19,22 @@ import {
   type AttendanceRecord,
   type EventType,
 } from '../../types';
+import { EVENT_SEQUENCE } from '../../services/mockStorageService';
 import {
-  EVENT_SEQUENCE,
-  getAreas,
-  getAttendanceRecords,
-  getEmployees,
-  getSedes,
-  syncAttendanceRecordsFromBackend,
-  syncEmployeesFromBackend,
-} from '../../services/mockStorageService';
+  ATTENDANCE_PAGE_LIMIT,
+  apiCorrectAttendance,
+  apiDeleteAttendance,
+  apiDownloadAttendanceExport,
+  apiGetAreas,
+  apiGetAttendancePage,
+  apiGetSedes,
+  type AttendancePage,
+} from '../../services/apiClient';
 import { PhotoLightboxModal } from './PhotoLightboxModal';
-import { exportAttendanceToExcel, formatDateEs } from '../../utils/exportUtils';
+import { downloadBlob, formatDateEs } from '../../utils/exportUtils';
 import { useServerClock } from '../../hooks/useServerClock';
 import { AttendanceEvidenceImage } from './AttendanceEvidenceImage';
+import { ReasonPromptModal } from './ReasonPromptModal';
 
 const EVENT_BADGE_CLASS: Record<EventType, string> = {
   ENTRADA: 'event-entrada',
@@ -45,50 +54,125 @@ const EMPTY_FILTER: AttendanceFilter = {
   searchQuery: '',
 };
 
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** Texto del periodo que exporta Express con los filtros actuales. */
+function exportPeriodLabel(filters: AttendanceFilter, currentMonth: string): string {
+  if (filters.dateExact) return `día ${formatDateEs(filters.dateExact)}`;
+  if (filters.dateFrom || filters.dateTo) {
+    const from = filters.dateFrom || filters.dateTo || '';
+    const to = filters.dateTo || filters.dateFrom || '';
+    return `del ${formatDateEs(from)} al ${formatDateEs(to)} (máx. 31 días)`;
+  }
+  const [y, m] = (filters.month || currentMonth).split('-');
+  return filters.month ? `mes ${m}/${y}` : `mes en curso (${m}/${y})`;
+}
+
 export function AttendanceReports() {
   const clock = useServerClock();
   const [filters, setFilters] = useState<AttendanceFilter>(EMPTY_FILTER);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<AttendancePage | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [sedes, setSedes] = useState<string[]>([]);
+  const [areas, setAreas] = useState<string[]>([]);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [selectedRecord, setSelectedRecord] = useState<AttendanceRecord | null>(null);
-  const [syncVersion, setSyncVersion] = useState(0);
+  // Corrección / eliminación auditada (requiere motivo)
+  const [action, setAction] = useState<{
+    kind: 'correct' | 'delete';
+    record: AttendanceRecord;
+  } | null>(null);
+  const [correctedType, setCorrectedType] = useState<EventType | ''>('');
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+
+  // Filtros de Sede/Área desde los catálogos reales (no desde el caché de empleados).
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([apiGetSedes(), apiGetAreas()])
+      .then(([sedeList, areaList]) => {
+        if (cancelled) return;
+        setSedes(sedeList.map((s) => s.nombre));
+        setAreas(areaList.map((a) => a.nombre));
+      })
+      .catch(() => {
+        // Sin catálogos los selects quedan en "Todas"; la tabla sigue funcionando.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // La búsqueda libre se consulta 300 ms después de dejar de escribir.
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setDebouncedSearch(filters.searchQuery?.trim() ?? ''),
+      SEARCH_DEBOUNCE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [filters.searchQuery]);
+
+  const {
+    dateExact,
+    dateFrom,
+    dateTo,
+    month,
+    sede: sedeFilter,
+    area: areaFilter,
+    eventType,
+  } = filters;
+  const queryFilters = useMemo<AttendanceFilter>(
+    () => ({
+      dateExact,
+      dateFrom,
+      dateTo,
+      month,
+      sede: sedeFilter,
+      area: areaFilter,
+      eventType,
+      searchQuery: debouncedSearch,
+    }),
+    [dateExact, dateFrom, dateTo, month, sedeFilter, areaFilter, eventType, debouncedSearch],
+  );
 
   useEffect(() => {
-    void syncEmployeesFromBackend();
-    void syncAttendanceRecordsFromBackend(filters).then(() => {
-      setSyncVersion((v) => v + 1);
-    });
-  }, [filters]);
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    apiGetAttendancePage(queryFilters, page, ATTENDANCE_PAGE_LIMIT)
+      .then((data) => {
+        if (cancelled) return;
+        setResult(data);
+        // Si la página quedó fuera de rango (p. ej. tras borrar registros), ir a la última.
+        if (data.total > 0 && page > data.totalPages) setPage(data.totalPages);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setResult(null);
+        setError(err instanceof Error ? err.message : 'No se pudieron consultar las asistencias.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [queryFilters, page, reloadKey]);
 
-  const employeesByNumber = useMemo(() => {
-    const map = new Map<string, { sede: string; area: string }>();
-    for (const employee of getEmployees()) {
-      map.set(employee.employeeNumber, { sede: employee.sede, area: employee.area });
-    }
-    return map;
-  }, [filters, syncVersion]);
+  const records = useMemo(() => result?.data ?? [], [result]);
+  const total = result?.total ?? 0;
+  const totalPages = result?.totalPages ?? 1;
 
-  const records = useMemo(() => {
-    const active: AttendanceFilter = {};
-    if (filters.dateExact) active.dateExact = filters.dateExact;
-    if (filters.dateFrom) active.dateFrom = filters.dateFrom;
-    if (filters.dateTo) active.dateTo = filters.dateTo;
-    if (filters.month) active.month = filters.month;
-    if (filters.sede && filters.sede !== 'TODAS') active.sede = filters.sede;
-    if (filters.area && filters.area !== 'TODAS') active.area = filters.area;
-    if (filters.eventType && filters.eventType !== 'TODOS')
-      active.eventType = filters.eventType;
-    if (filters.searchQuery?.trim()) active.searchQuery = filters.searchQuery;
-    return getAttendanceRecords(active);
-  }, [filters, syncVersion]);
-
-  const stats = useMemo(() => {
+  const pageStats = useMemo(() => {
     const uniqueEmployees = new Set(records.map((r) => r.employeeNumber)).size;
     const entradas = records.filter((r) => r.eventType === 'ENTRADA').length;
     const salidas = records.filter((r) => r.eventType === 'SALIDA').length;
     return { uniqueEmployees, entradas, salidas };
   }, [records]);
-
-  const sedes = useMemo(() => getSedes(), []);
-  const areas = useMemo(() => getAreas(), []);
 
   const hasActiveFilters =
     !!filters.dateExact ||
@@ -100,27 +184,82 @@ export function AttendanceReports() {
     (filters.eventType && filters.eventType !== 'TODOS') ||
     !!filters.searchQuery?.trim();
 
-  const updateFilter = (patch: Partial<AttendanceFilter>) =>
+  const hasDateFilter =
+    !!filters.dateExact || !!filters.dateFrom || !!filters.dateTo || !!filters.month;
+
+  const updateFilter = (patch: Partial<AttendanceFilter>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
+    setPage(1);
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const { blob, filename } = await apiDownloadAttendanceExport(queryFilters);
+      downloadBlob(blob, filename);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : 'No se pudo exportar el reporte.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const periodLabel = exportPeriodLabel(filters, clock.dateStr.slice(0, 7));
+
+  const openAction = (kind: 'correct' | 'delete', record: AttendanceRecord) => {
+    setActionMessage(null);
+    setCorrectedType('');
+    setAction({ kind, record });
+  };
+
+  const confirmAction = async (motivo: string): Promise<string | null> => {
+    if (!action) return null;
+    const { kind, record } = action;
+    try {
+      if (kind === 'correct') {
+        if (!correctedType) return 'Seleccione el tipo de evento correcto.';
+        await apiCorrectAttendance(record.id, correctedType, motivo);
+        setActionMessage(
+          `Marcaje de ${record.employeeName} (${formatDateEs(record.date)} ${record.time}) corregido de ${
+            EVENT_TYPE_LABELS[record.eventType]
+          } a ${EVENT_TYPE_LABELS[correctedType]}.`,
+        );
+      } else {
+        await apiDeleteAttendance(record.id, motivo);
+        setActionMessage(
+          `Marcaje ${EVENT_TYPE_LABELS[record.eventType]} de ${record.employeeName} (${formatDateEs(
+            record.date,
+          )} ${record.time}) eliminado junto con su evidencia.`,
+        );
+      }
+      setAction(null);
+      setReloadKey((k) => k + 1);
+      return null;
+    } catch (err) {
+      // Mensaje real de Express (p. ej. "dejaría secuencia inválida")
+      return err instanceof Error ? err.message : 'Express rechazó la operación.';
+    }
+  };
 
   return (
     <div className="admin-stack">
       <div className="report-summary">
         <div className="summary-item summary-item--primary">
           <p className="summary-label">Marcajes encontrados</p>
-          <p className="summary-value">{records.length}</p>
+          <p className="summary-value">{loading && !result ? '…' : total}</p>
         </div>
         <div className="summary-item">
-          <p className="summary-label">Empleados implicados</p>
-          <p className="summary-value">{stats.uniqueEmployees}</p>
+          <p className="summary-label">Empleados (esta página)</p>
+          <p className="summary-value">{pageStats.uniqueEmployees}</p>
         </div>
         <div className="summary-item">
-          <p className="summary-label">Entradas</p>
-          <p className="summary-value">{stats.entradas}</p>
+          <p className="summary-label">Entradas (esta página)</p>
+          <p className="summary-value">{pageStats.entradas}</p>
         </div>
         <div className="summary-item">
-          <p className="summary-label">Salidas</p>
-          <p className="summary-value">{stats.salidas}</p>
+          <p className="summary-label">Salidas (esta página)</p>
+          <p className="summary-value">{pageStats.salidas}</p>
         </div>
       </div>
 
@@ -140,7 +279,10 @@ export function AttendanceReports() {
             </button>
             <button
               type="button"
-              onClick={() => setFilters(EMPTY_FILTER)}
+              onClick={() => {
+                setFilters(EMPTY_FILTER);
+                setPage(1);
+              }}
               disabled={!hasActiveFilters}
               className="btn btn-ghost btn-sm"
             >
@@ -262,23 +404,59 @@ export function AttendanceReports() {
       <div className="report-actions">
         <p className="report-count">
           <CalendarRange size={15} />
-          {records.length} marcajes encontrados
-          {hasActiveFilters && ' (con filtros aplicados)'}
+          {loading ? (
+            <>
+              <Loader2 size={14} className="animate-spin" /> Consultando el servidor…
+            </>
+          ) : (
+            <>
+              {total} marcajes encontrados
+              {hasActiveFilters ? ' (con filtros aplicados)' : ' · sin filtros se muestran los de hoy'}
+            </>
+          )}
         </p>
         <button
           type="button"
-          disabled={records.length === 0}
-          onClick={() => exportAttendanceToExcel(records, getEmployees())}
+          disabled={exporting}
+          onClick={() => void handleExport()}
           className="btn btn-primary btn-md"
+          title={`Exporta desde el servidor: ${periodLabel}`}
         >
-          <FileDown size={15} />
-          Exportar Reporte (Hojas por Día)
+          {exporting ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />}
+          {exporting ? 'Generando Excel…' : 'Exportar Reporte (Hojas por Día)'}
         </button>
       </div>
+      <p className="table-meta">
+        Excel generado por el servidor · periodo: {periodLabel}
+        {!hasDateFilter && hasActiveFilters && ' (la tabla muestra todas las fechas)'}
+      </p>
+      {exportError && (
+        <div className="alert-banner" role="alert">
+          {exportError}
+        </div>
+      )}
+      {actionMessage && (
+        <div className="admin-flash ok animate-fade-in" role="status">
+          <CheckCircle2 size={16} />
+          {actionMessage} El motivo quedó registrado en la bitácora de auditoría.
+        </div>
+      )}
+      {error && (
+        <div className="alert-banner" role="alert">
+          {error}{' '}
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
 
       <div className="table-wrap">
         <div className="table-scroll scrollbar-thin">
-          <table style={{ minWidth: 1040 }}>
+          <table style={{ minWidth: 1140 }}>
             <thead>
               <tr>
                 <th>Fecha</th>
@@ -290,19 +468,19 @@ export function AttendanceReports() {
                 <th>Estatus / Puntualidad</th>
                 <th>Evidencia</th>
                 <th>ID Asistencia</th>
+                <th className="th-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
-              {records.length === 0 && (
+              {!loading && !error && records.length === 0 && (
                 <tr>
-                    <td colSpan={9} className="empty-cell">
+                  <td colSpan={10} className="empty-cell">
                     No hay marcajes que coincidan con los filtros seleccionados.
                     Registra asistencia desde el Módulo Kiosco.
                   </td>
                 </tr>
               )}
               {records.map((record) => {
-                const employee = employeesByNumber.get(record.employeeNumber);
                 return (
                   <tr key={record.id}>
                     <td className="cell-mono">{formatDateEs(record.date)}</td>
@@ -316,9 +494,7 @@ export function AttendanceReports() {
                     </td>
                     <td className="cell-strong">{record.employeeName}</td>
                     <td style={{ fontSize: 12 }}>
-                      {employee
-                        ? `${employee.sede || '—'} · ${employee.area || '—'}`
-                        : '—'}
+                      {`${record.sede || '—'} · ${record.area || '—'}`}
                     </td>
                     <td>
                       <span className={`event-badge ${EVENT_BADGE_CLASS[record.eventType]}`}>
@@ -338,6 +514,7 @@ export function AttendanceReports() {
                         {punctualityLabel(
                           record.punctualityStatus,
                           record.lateMinutes,
+                          record.earlyLeaveMinutes,
                         )}
                       </span>
                     </td>
@@ -355,6 +532,28 @@ export function AttendanceReports() {
                       </button>
                     </td>
                     <td className="cell-mono">{record.id}</td>
+                    <td>
+                      <div className="cell-actions">
+                        <button
+                          type="button"
+                          onClick={() => openAction('correct', record)}
+                          aria-label={`Corregir el tipo del marcaje ${record.id}`}
+                          title="Corregir tipo"
+                          className="icon-btn"
+                        >
+                          <PencilLine size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openAction('delete', record)}
+                          aria-label={`Eliminar el marcaje ${record.id}`}
+                          title="Eliminar marcaje"
+                          className="icon-btn icon-btn-danger"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -362,6 +561,81 @@ export function AttendanceReports() {
           </table>
         </div>
       </div>
+
+      <div
+        className="report-actions"
+        style={{ justifyContent: 'center', gap: 12 }}
+        aria-label="Paginación de marcajes"
+      >
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          disabled={loading || page <= 1}
+          onClick={() => setPage((p) => Math.max(1, p - 1))}
+        >
+          <ChevronLeft size={14} />
+          Anterior
+        </button>
+        <span className="report-count">
+          Página {Math.min(page, totalPages)} de {totalPages} · {ATTENDANCE_PAGE_LIMIT} por página
+        </span>
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          disabled={loading || page >= totalPages}
+          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+        >
+          Siguiente
+          <ChevronRight size={14} />
+        </button>
+      </div>
+
+      {action && (
+        <ReasonPromptModal
+          danger={action.kind === 'delete'}
+          title={action.kind === 'correct' ? 'Corregir tipo de marcaje' : 'Eliminar marcaje'}
+          description={
+            <>
+              <strong>{action.record.employeeName}</strong> · No. {action.record.employeeNumber}
+              <br />
+              {formatDateEs(action.record.date)} {action.record.time} ·{' '}
+              {EVENT_TYPE_LABELS[action.record.eventType]}
+              <br />
+              {action.kind === 'correct'
+                ? 'La corrección no puede dejar la secuencia del día incompleta o desordenada.'
+                : 'Solo se puede eliminar desde el último evento del día. También se borra la fotografía de evidencia.'}
+            </>
+          }
+          confirmLabel={action.kind === 'correct' ? 'Guardar corrección' : 'Eliminar marcaje'}
+          extraValid={action.kind === 'delete' || !!correctedType}
+          onCancel={() => setAction(null)}
+          onConfirm={confirmAction}
+        >
+          {action.kind === 'correct' && (
+            <div>
+              <label
+                htmlFor="correct-event-type"
+                className="mb-2 block text-sm font-bold uppercase tracking-wide text-slate-500"
+              >
+                Tipo correcto
+              </label>
+              <select
+                id="correct-event-type"
+                value={correctedType}
+                onChange={(e) => setCorrectedType(e.target.value as EventType | '')}
+                className="filter-input"
+              >
+                <option value="">Seleccione…</option>
+                {EVENT_SEQUENCE.filter((event) => event !== action.record.eventType).map((event) => (
+                  <option key={event} value={event}>
+                    {EVENT_TYPE_LABELS[event]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </ReasonPromptModal>
+      )}
 
       <PhotoLightboxModal
         record={selectedRecord}

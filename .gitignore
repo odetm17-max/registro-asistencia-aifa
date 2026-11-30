@@ -55,3 +55,7 @@ Thumbs.db
 *.synctex.gz
 *.synctex*
 *.toc
+
+# Documentación local de contexto para IA
+CONTEXTO_PROYECTO.md
+uploads/

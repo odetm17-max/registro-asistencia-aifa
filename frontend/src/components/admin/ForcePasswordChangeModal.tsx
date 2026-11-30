@@ -1,33 +1,54 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { KeyRound, LogOut, ShieldAlert } from 'lucide-react';
+import { KeyRound, Lock, LogOut, ShieldAlert } from 'lucide-react';
 import { updateAdminPassword } from '../../services/mockStorageService';
 import { validatePasswordSecurity } from '../../utils/passwordSecurity';
 import { PasswordChecklist } from './PasswordChecklist';
 
 interface ForcePasswordChangeModalProps {
   username: string;
+  /** Contraseña temporal ya conocida (recién usada en el login). Si falta, se pide. */
+  currentPassword?: string;
   onComplete: () => void;
   onLogout: () => void;
 }
 
 export function ForcePasswordChangeModal({
   username,
+  currentPassword: knownCurrentPassword,
   onComplete,
   onLogout,
 }: ForcePasswordChangeModalProps) {
+  const [temporaryPassword, setTemporaryPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
+  const currentPassword = knownCurrentPassword ?? temporaryPassword;
   const validation = validatePasswordSecurity(newPassword);
   const matches = newPassword.length > 0 && newPassword === confirmPassword;
-  const canSubmit = validation.isValid && matches;
+  const canSubmit =
+    validation.isValid && matches && currentPassword.length > 0 && !saving;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
-    await updateAdminPassword(newPassword);
-    onComplete();
+    if (newPassword === currentPassword) {
+      setError('La nueva contraseña debe ser diferente a la temporal.');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      // Express valida la temporal, aplica la política y libera el bloqueo
+      await updateAdminPassword(newPassword, currentPassword);
+      onComplete();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo actualizar la contraseña.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const inputClass =
@@ -59,6 +80,27 @@ export function ForcePasswordChangeModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {knownCurrentPassword === undefined && (
+            <div>
+              <label className="mb-2 block text-base font-bold text-slate-800">
+                Contraseña temporal
+              </label>
+              <div className="relative">
+                <Lock
+                  size={22}
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={temporaryPassword}
+                  onChange={(e) => setTemporaryPassword(e.target.value)}
+                  placeholder="La que le entregó el SUPERADMIN"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          )}
           <div>
             <label className="mb-2 block text-base font-bold text-slate-800">
               Nueva Contraseña
@@ -120,12 +162,18 @@ export function ForcePasswordChangeModal({
             </p>
           </div>
 
+          {error && (
+            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+              {error}
+            </p>
+          )}
+
           <button
             type="submit"
             disabled={!canSubmit}
             className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#1D2659] px-8 text-lg font-bold text-white shadow-lg transition hover:bg-[#141A40] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Establecer contraseña y acceder
+            {saving ? 'Guardando…' : 'Establecer contraseña y acceder'}
           </button>
 
           <button

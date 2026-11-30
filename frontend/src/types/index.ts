@@ -31,23 +31,32 @@ export const PUNCTUALITY_LABELS: Record<PunctualityStatus, string> = {
   'EN HORARIO': 'En horario',
 };
 
-/** Texto único para estatus de puntualidad en reportes, dashboard, kiosco y exportación. */
+/**
+ * Texto único para estatus de puntualidad en reportes, dashboard y kiosco.
+ * Los minutos los calcula Express contra el turno; si un registro histórico no
+ * los tiene, se indica en lugar de inventar un 0.
+ */
 export function punctualityLabel(
   status: string | null | undefined,
   lateMinutes?: number | null,
+  earlyLeaveMinutes?: number | null,
 ): string {
   const parsed = parsePunctualityStatus(status);
   if (!parsed) return PUNCTUALITY_LABELS.NO_APLICA;
-  if (parsed !== 'RETARDO') return PUNCTUALITY_LABELS[parsed];
 
-  // El backend no expone minutos de retardo: no inventarlos ni mostrar un 0 falso.
-  const minutes =
-    typeof lateMinutes === 'number' && Number.isFinite(lateMinutes)
-      ? lateMinutes
-      : null;
-  return minutes === null
-    ? `${PUNCTUALITY_LABELS.RETARDO} (minutos no disponibles)`
-    : `${PUNCTUALITY_LABELS.RETARDO} (+${minutes} min)`;
+  if (parsed === 'RETARDO') {
+    const minutes = lateMinutesOrNull(lateMinutes);
+    return minutes === null
+      ? `${PUNCTUALITY_LABELS.RETARDO} (minutos no disponibles)`
+      : `${PUNCTUALITY_LABELS.RETARDO} (+${minutes} min)`;
+  }
+  if (parsed === 'SALIDA_ANTICIPADA') {
+    const minutes = lateMinutesOrNull(earlyLeaveMinutes);
+    return minutes === null
+      ? PUNCTUALITY_LABELS.SALIDA_ANTICIPADA
+      : `${PUNCTUALITY_LABELS.SALIDA_ANTICIPADA} (−${minutes} min)`;
+  }
+  return PUNCTUALITY_LABELS[parsed];
 }
 
 /**
@@ -99,6 +108,13 @@ export interface Catalogo {
   descripcion?: string | null;
 }
 
+export interface TurnoCatalogo extends Catalogo {
+  /** "HH:MM" en hora local de México. */
+  horaEntrada: string | null;
+  horaSalida: string | null;
+  toleranciaMinutos: number | null;
+}
+
 export interface Employee {
   // Campos canónicos del backend; pueden derivarse de los aliases de UI.
   numeroEmpleado?: string;
@@ -119,6 +135,9 @@ export interface Employee {
   id?: string;
   registeredAt?: string;    // = fechaRegistro
   referencePhotoUrl?: string;
+  /** Baja lógica (solo INACTIVO): instante ISO y motivo registrados por Express. */
+  fechaBaja?: string | null;
+  motivoBaja?: string | null;
 }
 
 export interface AttendanceRecord {
@@ -129,7 +148,10 @@ export interface AttendanceRecord {
   punctualityStatus: PunctualityStatus;
   /** Valor crudo del backend cuando no se reconoció; se recalcula localmente. */
   punctualityStatusRaw?: string | null;
+  /** Minutos de retardo calculados por Express (solo RETARDO). */
   lateMinutes?: number;
+  /** Minutos de salida anticipada calculados por Express (solo SALIDA_ANTICIPADA). */
+  earlyLeaveMinutes?: number;
   date: string;
   time: string;
   timestamp: number;
@@ -160,6 +182,8 @@ export interface AdminUser {
   rol?: 'SUPERADMIN' | 'ADMIN';
   nombre?: string;
   activo?: boolean;
+  /** Acceso anterior registrado en PostgreSQL (ISO) o null si es el primero. */
+  ultimoAcceso?: string | null;
 }
 
 export type AdminTab = 'dashboard' | 'employees' | 'reports' | 'settings';

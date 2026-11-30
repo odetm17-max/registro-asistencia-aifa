@@ -8,12 +8,9 @@ import { AttendanceReports } from './AttendanceReports';
 import { ChangePasswordSettings } from './ChangePasswordSettings';
 import { ThemeToggle } from './ThemeToggle';
 import { useServerClock } from '../../hooks/useServerClock';
-import {
-  getAdminUser,
-  getAttendanceRecords,
-  getEmployees,
-} from '../../services/mockStorageService';
-import { exportAttendanceToExcel } from '../../utils/exportUtils';
+import { getAdminUser } from '../../services/mockStorageService';
+import { apiDownloadAttendanceExport } from '../../services/apiClient';
+import { downloadBlob } from '../../utils/exportUtils';
 
 interface AdminDashboardPageProps {
   onLogout: () => void;
@@ -57,7 +54,24 @@ export function AdminDashboardPage({
   const meta = TAB_TITLES[currentTab];
   const initials = getAdminUser().username.slice(0, 2).toUpperCase();
   const isReportsTab = currentTab === 'reports';
-  const reportRecords = isReportsTab ? getAttendanceRecords() : [];
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  // Descarga el mes en curso (zona México) generado por Express con todos sus registros.
+  const exportCurrentMonth = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const { blob, filename } = await apiDownloadAttendanceExport({
+        month: clock.dateStr.slice(0, 7),
+      });
+      downloadBlob(blob, filename);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'No se pudo descargar el Excel.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div className="admin-shell">
@@ -99,12 +113,10 @@ export function AdminDashboardPage({
             </p>
             <button
               type="button"
-              disabled={isReportsTab && reportRecords.length === 0}
+              disabled={exporting}
               onClick={() => {
                 if (isReportsTab) {
-                  if (reportRecords.length > 0) {
-                    exportAttendanceToExcel(reportRecords, getEmployees());
-                  }
+                  void exportCurrentMonth();
                   return;
                 }
                 handleTabChange('reports');
@@ -113,10 +125,17 @@ export function AdminDashboardPage({
             >
               <FileDown size={14} />
               {isReportsTab
-                ? 'Descargar Excel'
+                ? exporting
+                  ? 'Generando Excel…'
+                  : 'Descargar Excel del mes'
                 : 'Ir a Reportes / Descargar Excel'}
             </button>
           </div>
+          {exportError && (
+            <div className="alert-banner" role="alert">
+              {exportError}
+            </div>
+          )}
 
           <div key={currentTab} className="view-enter">
             {currentTab === 'dashboard' && (

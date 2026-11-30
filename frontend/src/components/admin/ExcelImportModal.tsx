@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Employee } from '../../types';
+import { validateEmployeeNumber, validateFullName } from '../../utils/employeeValidation';
 
 interface ExcelImportModalProps {
   open: boolean;
@@ -100,7 +101,12 @@ export function ExcelImportModal({
   };
 
   const existingNumbers = new Set(existingEmployees.map((e) => e.employeeNumber));
-  const validRows = rows.filter((r) => !!r.employeeNumber);
+  // Mismas reglas que Express: las filas inválidas no se envían (el servidor las rechazaría).
+  const rowsWithNumber = rows.filter((r) => !!r.employeeNumber);
+  const validRows = rowsWithNumber.filter(
+    (r) => !validateEmployeeNumber(r.employeeNumber) && !validateFullName(r.fullName),
+  );
+  const invalidCount = rowsWithNumber.length - validRows.length;
 
   return (
     <div
@@ -190,8 +196,14 @@ export function ExcelImportModal({
           {rows.length > 0 && (
             <div className="mt-5">
               <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                Vista previa ({validRows.length} filas detectadas)
+                Vista previa ({validRows.length} filas válidas)
               </p>
+              {invalidCount > 0 && (
+                <p className="mb-2 rounded-md bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+                  Se omitirán {invalidCount} fila(s): el número debe ser solo dígitos y el nombre
+                  solo letras, espacios, puntos, guiones y apóstrofes.
+                </p>
+              )}
               <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200 scrollbar-thin">
                 <table className="w-full text-left text-xs">
                   <thead className="sticky top-0 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
