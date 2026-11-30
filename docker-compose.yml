@@ -117,7 +117,7 @@ services:
       retries: 3
     logging: *logging
 
-  # ---------------------------------------------------------------- FastAPI + DeepFace (interno)
+  # ---------------------------------------------------------------- FastAPI + DeepFace Facenet512 (interno)
   facial:
     build:
       context: ./servicio-reconocimiento-facial
@@ -130,6 +130,9 @@ services:
       AIFA_FACIAL_API_KEY: "${AIFA_FACIAL_API_KEY:?Defina AIFA_FACIAL_API_KEY en .env (mínimo 32 caracteres)}"
       AIFA_FACIAL_DATA_DIR: /var/lib/aifa/biometria
       DEEPFACE_HOME: /opt/deepface
+      AIFA_FACIAL_UMBRAL_RECONOCIMIENTO: "${AIFA_FACIAL_UMBRAL_RECONOCIMIENTO:-0.30}"
+      AIFA_FACIAL_UMBRAL_DUPLICADO: "${AIFA_FACIAL_UMBRAL_DUPLICADO:-0.30}"
+      AIFA_FACIAL_MARGEN_AMBIGUEDAD: "${AIFA_FACIAL_MARGEN_AMBIGUEDAD:-0.08}"
       TZ: America/Mexico_City
       HOME: /tmp
     volumes:

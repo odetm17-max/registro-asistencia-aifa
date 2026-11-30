@@ -12,7 +12,6 @@ import unicodedata
 import uuid
 from contextlib import closing
 from datetime import datetime, timezone
-from io import BytesIO
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -56,7 +55,7 @@ def _api_key_valida(recibida: str | None, configurada: str) -> bool:
 app = FastAPI(
     title="AIFA - Reconocimiento Facial (servicio interno)",
     description="Detección facial con referencias biométricas centralizadas en PostgreSQL.",
-    version="1.3.0",
+    version="1.4.0",
     docs_url="/docs" if DOCS_HABILITADOS else None,
     redoc_url=None,
     openapi_url="/openapi.json" if DOCS_HABILITADOS else None,
@@ -120,7 +119,7 @@ PHOTOS_DIR = DATA_DIR / "fotos"
 # deepface.commons.folder_utils). En Docker DEEPFACE_HOME=/opt/deepface y los
 # pesos se descargan al construir la imagen.
 DEEPFACE_HOME = Path(os.getenv("DEEPFACE_HOME") or str(Path.home())).resolve()
-DEEPFACE_WEIGHTS = DEEPFACE_HOME / ".deepface" / "weights" / "vgg_face_weights.onnx"
+DEEPFACE_WEIGHTS_DIR = DEEPFACE_HOME / ".deepface" / "weights"
 
 
 class RegistroFotografico(BaseModel):
@@ -297,20 +296,7 @@ def _validar_catalogo(valor: object, campo: str) -> str:
 
 
 def _validar_imagen_decodificable(contenido: bytes) -> None:
-    try:
-        import cv2
-
-        imagen = cv2.imdecode(
-            np.frombuffer(contenido, dtype="uint8"),
-            cv2.IMREAD_COLOR,
-        )
-    except Exception as error:
-        raise ValueError("No se pudo procesar la imagen.") from error
-    if imagen is None:
-        raise ValueError("El contenido del archivo no es una imagen decodificable.")
-    alto, ancho = imagen.shape[:2]
-    if alto < 1 or ancho < 1 or alto > MAX_IMAGE_DIMENSION or ancho > MAX_IMAGE_DIMENSION:
-        raise ValueError("Las dimensiones de la imagen no son válidas.")
+    _decodificar_imagen(contenido)
 
 
 def _validar_jpeg_de_registro(contenido: bytes, tipo_archivo: str) -> str:
@@ -364,33 +350,477 @@ def _employee_select():
     """
 
 
-def _extraer_rostros(contenido: bytes, enforce_detection: bool = True) -> list:
-    return DeepFace.extract_faces(
-        img_path=BytesIO(contenido),
-        detector_backend="opencv",
-        enforce_detection=enforce_detection,
-        align=True,
-    )
+# ------------------------------------------------------------
+# Motor biométrico
+# ------------------------------------------------------------
+# Facenet512 (512 dimensiones) sobre el rostro RECORTADO y ALINEADO por YuNet,
+# con distancia coseno. Calibración local con fotos reales (poses frontal y
+# laterales): misma persona ≤ 0.33, personas distintas ≥ 0.60; en cambio
+# VGG-Face + Haar dejaba personas distintas a 0.70 con umbral 0.68 (origen del
+# falso positivo del Paso 2). YuNet detecta mejor los rostros girados que Haar y
+# entrega los ojos para alinear. Recalibrar con: python reindexar_embeddings.py
+MODELO_FACIAL = "Facenet512"
+DETECTOR_ROSTROS = "yunet"
+METRICA_DISTANCIA = "cosine"
+VERSION_DESCRIPTOR = 2
+PESOS_MODELOS = ("facenet512_weights.onnx", "face_detection_yunet_2023mar.onnx")
 
 
-def _generar_descriptor(contenido: bytes) -> list[float]:
-    representaciones = DeepFace.represent(
-        img_path=BytesIO(contenido),
-        model_name="VGG-Face",
-        detector_backend="opencv",
-        enforce_detection=True,
+def _umbral_env(nombre: str, defecto: float, minimo: float, maximo: float) -> float:
+    valor = os.getenv(nombre, "").strip()
+    if not valor:
+        return defecto
+    try:
+        numero = float(valor)
+    except ValueError:
+        logging.warning("%s no es numérico; se usa %.2f.", nombre, defecto)
+        return defecto
+    if not (minimo <= numero <= maximo):
+        logging.warning("%s fuera de rango [%.2f, %.2f]; se usa %.2f.", nombre, minimo, maximo, defecto)
+        return defecto
+    return numero
+
+
+# Distancia coseno máxima para considerar que dos rostros son la misma persona.
+# 0.30 es el umbral calibrado por DeepFace para Facenet512/cosine (estricto).
+UMBRAL_RECONOCIMIENTO = _umbral_env("AIFA_FACIAL_UMBRAL_RECONOCIMIENTO", 0.30, 0.10, 0.45)
+UMBRAL_DUPLICADO = _umbral_env("AIFA_FACIAL_UMBRAL_DUPLICADO", 0.30, 0.10, 0.45)
+# En asistencia, el mejor empleado debe superar al segundo por este margen; si no,
+# la coincidencia es ambigua y no se reconoce a nadie (evita marcar a otra persona).
+MARGEN_AMBIGUEDAD = _umbral_env("AIFA_FACIAL_MARGEN_AMBIGUEDAD", 0.08, 0.0, 0.30)
+# Detecciones que cuentan como rostro: confianza de YuNet y lado mínimo en píxeles
+# (descarta ruido del detector; una persona real en el fondo SÍ cuenta).
+CONFIANZA_MINIMA_ROSTRO = 0.90
+LADO_MINIMO_ROSTRO = 40
+
+MENSAJE_SIN_ROSTRO = (
+    "No se detectó un rostro nítido en la imagen. Colóquese frente a la cámara, "
+    "con buena iluminación y sin cubrir el rostro."
+)
+MENSAJE_MULTIPLES_ROSTROS = (
+    "Se detectó más de un rostro en la imagen. Asegúrate de que solo la persona "
+    "a registrar esté frente a la cámara."
+)
+
+
+class SinRostroError(ValueError):
+    def __init__(self) -> None:
+        super().__init__(MENSAJE_SIN_ROSTRO)
+
+
+class MultiplesRostrosError(ValueError):
+    def __init__(self, cantidad: int) -> None:
+        super().__init__(MENSAJE_MULTIPLES_ROSTROS)
+        self.cantidad = cantidad
+
+
+def _decodificar_imagen(contenido: bytes) -> np.ndarray:
+    """Bytes → imagen BGR validada (se decodifica una sola vez por petición)."""
+    try:
+        import cv2
+
+        imagen = cv2.imdecode(np.frombuffer(contenido, dtype="uint8"), cv2.IMREAD_COLOR)
+    except Exception as error:
+        raise ValueError("No se pudo procesar la imagen.") from error
+    if imagen is None:
+        raise ValueError("El contenido del archivo no es una imagen decodificable.")
+    alto, ancho = imagen.shape[:2]
+    if alto < 1 or ancho < 1 or alto > MAX_IMAGE_DIMENSION or ancho > MAX_IMAGE_DIMENSION:
+        raise ValueError("Las dimensiones de la imagen no son válidas.")
+    return imagen
+
+
+def _detectar_rostros(imagen: np.ndarray) -> list[dict]:
+    """Rostros reales de la imagen (BGR), ya recortados y alineados por DeepFace.
+
+    Cada elemento trae `face` (RGB en [0, 1]), `facial_area` y `confidence`.
+    Con enforce_detection=False DeepFace devuelve la imagen completa con
+    confianza 0 cuando no hay rostro: ese caso se descarta aquí.
+    """
+    extraidos = DeepFace.extract_faces(
+        img_path=imagen,
+        detector_backend=DETECTOR_ROSTROS,
+        enforce_detection=False,
         align=True,
     )
-    if len(representaciones) != 1:
-        raise ValueError("La fotografía debe contener exactamente un rostro.")
-    return [float(valor) for valor in representaciones[0]["embedding"]]
+    rostros = []
+    for rostro in extraidos:
+        area = rostro.get("facial_area") or {}
+        if float(rostro.get("confidence") or 0) < CONFIANZA_MINIMA_ROSTRO:
+            continue
+        if min(int(area.get("w", 0)), int(area.get("h", 0))) < LADO_MINIMO_ROSTRO:
+            continue
+        rostros.append(rostro)
+    return rostros
+
+
+def _rostro_principal(rostros: list[dict], ancho: int, alto: int) -> dict:
+    """El rostro de mayor área, penalizando los alejados del centro del encuadre."""
+    centro_x, centro_y = ancho / 2, alto / 2
+    semidiagonal = max(math.hypot(centro_x, centro_y), 1.0)
+
+    def puntaje(rostro: dict) -> float:
+        area = rostro["facial_area"]
+        x, y, w, h = (float(area[k]) for k in ("x", "y", "w", "h"))
+        lejania = math.hypot(x + w / 2 - centro_x, y + h / 2 - centro_y) / semidiagonal
+        return w * h * (1.0 - 0.5 * min(lejania, 1.0))
+
+    return max(rostros, key=puntaje)
+
+
+def _modelo_facial():
+    return DeepFace.build_model(model_name=MODELO_FACIAL)
+
+
+def _preparar_rostro(rostro_rgb: np.ndarray, tamano: tuple[int, int]) -> np.ndarray:
+    """Recorte alineado (RGB, [0, 1]) → lote BGR (1, alto, ancho, 3) del modelo.
+
+    Replica el preprocesamiento de DeepFace.represent (normalización "base"),
+    con el que está calibrado el umbral de Facenet512.
+    """
+    from deepface.modules import preprocessing
+
+    bgr = np.ascontiguousarray(rostro_rgb[:, :, ::-1], dtype=np.float32)
+    return preprocessing.resize_image(img=bgr, target_size=(tamano[1], tamano[0]))
+
+
+def _embedding_de_rostro(rostro: dict) -> np.ndarray:
+    """Vector L2-normalizado del rostro recortado (no de la escena completa)."""
+    modelo = _modelo_facial()
+    lote = _preparar_rostro(rostro["face"], modelo.input_shape)
+    vector = np.asarray(modelo.forward(lote), dtype=np.float64).reshape(-1)
+    norma = float(np.linalg.norm(vector))
+    if vector.size == 0 or not math.isfinite(norma) or norma == 0:
+        raise ValueError("No se pudo calcular el descriptor biométrico del rostro.")
+    return vector / norma
+
+
+def _descriptor_para_registro(imagen: np.ndarray) -> np.ndarray:
+    """Enrolamiento: exige exactamente un rostro."""
+    rostros = _detectar_rostros(imagen)
+    if not rostros:
+        raise SinRostroError()
+    if len(rostros) > 1:
+        raise MultiplesRostrosError(len(rostros))
+    return _embedding_de_rostro(rostros[0])
+
+
+def _descriptor_para_reconocimiento(imagen: np.ndarray) -> np.ndarray:
+    """Asistencia: usa solo el rostro principal (ignora personas en el fondo)."""
+    rostros = _detectar_rostros(imagen)
+    if not rostros:
+        raise SinRostroError()
+    alto, ancho = imagen.shape[:2]
+    return _embedding_de_rostro(_rostro_principal(rostros, ancho, alto))
+
+
+# ---------- Descriptores guardados (biometria_empleado.face_descriptor) ----------
+# Formato v2 (JSONB):
+#   {"version": 2, "modelo": "Facenet512", "detector": "yunet", "metrica": "cosine",
+#    "vectores": [{"referencia_id": "<id en fotos_referencia>", "vector": [512 floats]},
+#                 {"referencia_id": "...", "vector": null, "motivo": "sin_rostro"}]}
+# Un descriptor de otro modelo (p. ej. el arreglo VGG-Face anterior) se ignora y
+# se recalcula desde las fotos (reindexar_embeddings.py o bajo demanda).
+
+
+def _vector_a_json(vector: np.ndarray) -> list[float]:
+    return [round(float(valor), 6) for valor in vector]
+
+
+def _vectores_del_descriptor(descriptor: object) -> dict[str, dict]:
+    """Entradas del descriptor por referencia_id, solo si es del modelo vigente."""
+    if not isinstance(descriptor, dict):
+        return {}
+    if (
+        descriptor.get("version") != VERSION_DESCRIPTOR
+        or descriptor.get("modelo") != MODELO_FACIAL
+        or descriptor.get("detector") != DETECTOR_ROSTROS
+        or descriptor.get("metrica") != METRICA_DISTANCIA
+    ):
+        return {}
+    entradas: dict[str, dict] = {}
+    for entrada in descriptor.get("vectores") or []:
+        if not isinstance(entrada, dict) or not isinstance(entrada.get("referencia_id"), str):
+            continue
+        vector = entrada.get("vector")
+        if vector is None and entrada.get("motivo"):
+            entradas[entrada["referencia_id"]] = entrada
+        elif (
+            isinstance(vector, list)
+            and vector
+            and all(isinstance(v, (int, float)) and math.isfinite(v) for v in vector)
+        ):
+            entradas[entrada["referencia_id"]] = entrada
+    return entradas
+
+
+def _nuevo_descriptor(entradas: dict[str, dict], referencias: list[dict]) -> dict:
+    """Descriptor v2 con una entrada por referencia vigente (en su orden)."""
+    return {
+        "version": VERSION_DESCRIPTOR,
+        "modelo": MODELO_FACIAL,
+        "detector": DETECTOR_ROSTROS,
+        "metrica": METRICA_DISTANCIA,
+        "vectores": [entradas[r["id"]] for r in referencias if r["id"] in entradas],
+    }
+
+
+def _matriz_de_entradas(entradas: dict[str, dict]) -> np.ndarray:
+    vectores = [e["vector"] for e in entradas.values() if e.get("vector")]
+    if not vectores:
+        return np.empty((0, 0), dtype=np.float64)
+    matriz = np.asarray(vectores, dtype=np.float64)
+    normas = np.linalg.norm(matriz, axis=1, keepdims=True)
+    normas[normas == 0] = 1.0
+    return matriz / normas
+
+
+def _embedding_de_archivo(ruta_foto: Path) -> np.ndarray | None:
+    """Recalcula el vector de una foto de referencia; None si no tiene rostro usable."""
+    imagen = _decodificar_imagen(ruta_foto.read_bytes())
+    rostros = _detectar_rostros(imagen)
+    if not rostros:
+        return None
+    alto, ancho = imagen.shape[:2]
+    return _embedding_de_rostro(_rostro_principal(rostros, ancho, alto))
+
+
+def _completar_descriptor(
+    numero_empleado: str,
+    referencias: list[dict],
+    estricto: bool,
+) -> dict[str, dict]:
+    """Calcula (desde disco) los vectores que faltan y los guarda en PostgreSQL.
+
+    Ocurre una sola vez por foto (migración desde VGG-Face o fotos antiguas).
+    estricto=True (duplicados): una foto ilegible detiene la validación (fail closed).
+    """
+    calculadas: dict[str, dict] = {}
+    for referencia in referencias:
+        archivo = referencia.get("archivo")
+        valido = isinstance(archivo, str) and archivo and Path(archivo).name == archivo
+        ruta_foto = PHOTOS_DIR / archivo if valido else None
+        if ruta_foto is None or not ruta_foto.is_file():
+            if estricto:
+                raise RuntimeError("No se pudo verificar una fotografía biométrica existente.")
+            logging.warning("Referencia facial sin archivo legible: %s", archivo)
+            continue
+        try:
+            vector = _embedding_de_archivo(ruta_foto)
+        except Exception as error:
+            if estricto:
+                raise RuntimeError(
+                    "No se pudo verificar una fotografía biométrica existente."
+                ) from error
+            logging.exception("No se pudo recalcular la referencia facial %s", archivo)
+            continue
+        if vector is None:
+            logging.warning(
+                "La referencia %s no tiene un rostro usable con %s; se omite.",
+                archivo,
+                DETECTOR_ROSTROS,
+            )
+            calculadas[referencia["id"]] = {
+                "referencia_id": referencia["id"],
+                "vector": None,
+                "motivo": "sin_rostro",
+            }
+        else:
+            calculadas[referencia["id"]] = {
+                "referencia_id": referencia["id"],
+                "vector": _vector_a_json(vector),
+            }
+
+    if not calculadas:
+        return {}
+
+    with closing(_connect_database()) as connection, connection:
+        fila = connection.execute(
+            """
+            SELECT face_descriptor, fotos_referencia
+            FROM biometria_empleado
+            WHERE numero_empleado = %s
+            FOR UPDATE
+            """,
+            (numero_empleado,),
+        ).fetchone()
+        if fila:
+            vigentes = _referencias_validas(fila["fotos_referencia"])
+            entradas = _vectores_del_descriptor(fila["face_descriptor"]) | calculadas
+            connection.execute(
+                "UPDATE biometria_empleado SET face_descriptor = %s WHERE numero_empleado = %s",
+                (Jsonb(_nuevo_descriptor(entradas, vigentes)), numero_empleado),
+            )
+    return calculadas
+
+
+# Caché en memoria de las matrices de vectores por fila, invalidada por updated_at
+# (el trigger trg_biometria_updated lo actualiza en cada cambio de la fila).
+_CACHE_DESCRIPTORES: dict[str, np.ndarray] = {}
+
+
+def _matriz_de_fila(fila: dict, estricto: bool) -> np.ndarray:
+    referencias = _referencias_validas(fila["fotos_referencia"])
+    entradas = _vectores_del_descriptor(fila["face_descriptor"])
+    faltantes = [r for r in referencias if r["id"] not in entradas]
+    if faltantes:
+        entradas = entradas | _completar_descriptor(
+            fila["numero_empleado"], faltantes, estricto
+        )
+    entradas = {r["id"]: entradas[r["id"]] for r in referencias if r["id"] in entradas}
+    matriz = _matriz_de_entradas(entradas)
+    if not faltantes:
+        # Completar cambia updated_at: solo se guarda en caché una fila ya completa
+        _CACHE_DESCRIPTORES[fila["version_fila"]] = matriz
+    return matriz
+
+
+def _cargar_referencias(incluir_inactivos: bool = False, estricto: bool = False) -> list[dict]:
+    """Empleados con su matriz de vectores (k × 512), sin abrir fotos de disco.
+
+    Los vectores solo se leen de PostgreSQL cuando la fila cambió (updated_at);
+    nombre y estado se consultan siempre para no usar datos viejos.
+    """
+    en_cache = list(_CACHE_DESCRIPTORES)
+    query = """
+        SELECT
+            empleado.numero_empleado,
+            empleado.nombre_completo AS nombre,
+            COALESCE(area.nombre, 'General') AS area,
+            COALESCE(sede.nombre, 'Sede Central') AS sede,
+            empleado.estado::text AS estado,
+            biometria.numero_empleado || '|' || biometria.updated_at::text AS version_fila,
+            CASE WHEN biometria.numero_empleado || '|' || biometria.updated_at::text = ANY(%s::text[])
+                 THEN NULL ELSE biometria.face_descriptor END AS face_descriptor,
+            CASE WHEN biometria.numero_empleado || '|' || biometria.updated_at::text = ANY(%s::text[])
+                 THEN NULL ELSE biometria.fotos_referencia END AS fotos_referencia
+        FROM empleados AS empleado
+        LEFT JOIN cat_areas AS area ON area.id = empleado.area_id
+        LEFT JOIN cat_sedes AS sede ON sede.id = empleado.sede_id
+        JOIN biometria_empleado AS biometria
+            ON biometria.numero_empleado = empleado.numero_empleado
+    """
+    if not incluir_inactivos:
+        query += " WHERE biometria.activa = TRUE"
+    query += " ORDER BY empleado.numero_empleado"
+    with closing(_connect_database()) as connection, connection:
+        filas = connection.execute(query, (en_cache, en_cache)).fetchall()
+
+    empleados = []
+    for fila in filas:
+        matriz = None
+        if fila["face_descriptor"] is None:
+            matriz = _CACHE_DESCRIPTORES.get(fila["version_fila"])
+        if matriz is None:
+            matriz = _matriz_de_fila(dict(fila), estricto)
+        empleados.append(
+            {
+                "numero_empleado": fila["numero_empleado"],
+                "nombre": fila["nombre"],
+                "area": fila["area"],
+                "sede": fila["sede"],
+                "estado": fila["estado"],
+                "vectores": matriz,
+            }
+        )
+    if incluir_inactivos:
+        # Carga completa: se descartan versiones viejas o filas eliminadas
+        vigentes = {fila["version_fila"] for fila in filas}
+        for clave in list(_CACHE_DESCRIPTORES):
+            if clave not in vigentes:
+                del _CACHE_DESCRIPTORES[clave]
+    return empleados
+
+
+def _distancia_minima(vector: np.ndarray, matriz: np.ndarray) -> float | None:
+    """Distancia coseno a la referencia más parecida del empleado (vectores unitarios)."""
+    if matriz.size == 0 or matriz.ndim != 2 or matriz.shape[1] != vector.shape[0]:
+        return None
+    return float(np.clip(1.0 - matriz @ vector, 0.0, 2.0).min())
+
+
+def _buscar_rostro_duplicado(vector: np.ndarray, numero_empleado: str) -> dict | None:
+    """¿El rostro ya pertenece a OTRO empleado? (incluye inactivos; fail closed)."""
+    mejor: dict | None = None
+    for empleado in _cargar_referencias(incluir_inactivos=True, estricto=True):
+        if empleado["numero_empleado"] == numero_empleado:
+            continue
+        distancia = _distancia_minima(vector, empleado["vectores"])
+        if distancia is None or distancia > UMBRAL_DUPLICADO:
+            continue
+        if mejor is None or distancia < mejor["distancia"]:
+            mejor = {
+                "numero_empleado": empleado["numero_empleado"],
+                "nombre": empleado["nombre"],
+                "distancia": distancia,
+            }
+    if mejor is None:
+        return None
+    logging.info(
+        "Rostro duplicado con %s: distancia %.3f (umbral %.2f)",
+        mejor["numero_empleado"],
+        mejor["distancia"],
+        UMBRAL_DUPLICADO,
+    )
+    return {"numero_empleado": mejor["numero_empleado"], "nombre": mejor["nombre"]}
+
+
+def _sin_coincidencia(distancia: float | None) -> dict:
+    return {
+        "matched": False,
+        "numero_empleado": None,
+        "nombre": None,
+        "area": None,
+        "sede": None,
+        "estado": None,
+        "distancia": distancia,
+        "umbral": UMBRAL_RECONOCIMIENTO,
+        "puede_registrar_asistencia": False,
+    }
+
+
+def _reconocer_vector(vector: np.ndarray) -> dict:
+    """Empleado más parecido; exige umbral estricto y margen frente al segundo."""
+    candidatos = []
+    for empleado in _cargar_referencias():
+        distancia = _distancia_minima(vector, empleado["vectores"])
+        if distancia is not None:
+            candidatos.append((distancia, empleado))
+    if not candidatos:
+        return _sin_coincidencia(None)
+
+    candidatos.sort(key=lambda par: par[0])
+    distancia, empleado = candidatos[0]
+    if distancia > UMBRAL_RECONOCIMIENTO:
+        return _sin_coincidencia(distancia)
+    if len(candidatos) > 1 and candidatos[1][0] - distancia < MARGEN_AMBIGUEDAD:
+        logging.warning(
+            "Reconocimiento ambiguo: %.3f vs %.3f (margen mínimo %.2f)",
+            distancia,
+            candidatos[1][0],
+            MARGEN_AMBIGUEDAD,
+        )
+        return _sin_coincidencia(distancia)
+
+    estado = str(empleado.get("estado") or "").strip().upper()
+    return {
+        "matched": True,
+        "numero_empleado": empleado["numero_empleado"],
+        "nombre": empleado["nombre"],
+        "area": empleado["area"],
+        "sede": empleado["sede"],
+        "estado": empleado["estado"],
+        "distancia": distancia,
+        "umbral": UMBRAL_RECONOCIMIENTO,
+        "puede_registrar_asistencia": estado == "ACTIVO",
+    }
 
 
 def _guardar_registro(
     registro: dict,
     contenido: bytes,
     extension: str,
-    descriptor: list[float],
+    vector: np.ndarray,
 ) -> dict:
     PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
     archivo = f"{uuid.uuid4()}{extension}"
@@ -418,7 +848,7 @@ def _guardar_registro(
 
             biometria = connection.execute(
                 """
-                SELECT fotos_referencia
+                SELECT fotos_referencia, face_descriptor
                 FROM biometria_empleado
                 WHERE numero_empleado = %s
                 FOR UPDATE
@@ -429,6 +859,14 @@ def _guardar_registro(
                 biometria["fotos_referencia"] if biometria else None
             )
             referencias.append(referencia)
+            # Descriptor v2: se conservan los vectores vigentes y se agrega el nuevo
+            entradas = _vectores_del_descriptor(
+                biometria["face_descriptor"] if biometria else None
+            )
+            entradas[referencia["id"]] = {
+                "referencia_id": referencia["id"],
+                "vector": _vector_a_json(vector),
+            }
             connection.execute(
                 """
                 INSERT INTO biometria_empleado (
@@ -441,7 +879,7 @@ def _guardar_registro(
                 """,
                 (
                     registro["numero_empleado"],
-                    Jsonb(descriptor),
+                    Jsonb(_nuevo_descriptor(entradas, referencias)),
                     Jsonb(referencias),
                 ),
             )
@@ -563,200 +1001,6 @@ def _listar_empleados() -> list[dict]:
     return empleados
 
 
-def _listar_fotos_para_reconocimiento(
-    incluir_inactivos: bool = False,
-) -> list[dict]:
-    with closing(_connect_database()) as connection, connection:
-        query = """
-            SELECT
-                empleado.numero_empleado,
-                empleado.nombre_completo AS nombre,
-                COALESCE(area.nombre, 'General') AS area,
-                COALESCE(sede.nombre, 'Sede Central') AS sede,
-                empleado.estado::text AS estado,
-                biometria.fotos_referencia
-            FROM empleados AS empleado
-            LEFT JOIN cat_areas AS area ON area.id = empleado.area_id
-            LEFT JOIN cat_sedes AS sede ON sede.id = empleado.sede_id
-            JOIN biometria_empleado AS biometria
-                ON biometria.numero_empleado = empleado.numero_empleado
-        """
-        if not incluir_inactivos:
-            query += " WHERE biometria.activa = TRUE"
-        query += " ORDER BY empleado.numero_empleado"
-        rows = connection.execute(query).fetchall()
-        registros = []
-        for empleado in rows:
-            referencias = _referencias_validas(empleado["fotos_referencia"])
-            for referencia in referencias:
-                registros.append(
-                    {
-                        key: value
-                        for key, value in empleado.items()
-                        if key != "fotos_referencia"
-                    }
-                    | referencia
-                )
-
-    return registros
-
-
-def _comparar_fotografia_con_referencia(
-    contenido: bytes,
-    ruta_foto: Path,
-) -> dict:
-    return DeepFace.verify(
-        img1_path=BytesIO(contenido),
-        img2_path=str(ruta_foto),
-        model_name="VGG-Face",
-        detector_backend="opencv",
-        distance_metric="cosine",
-        align=True,
-    )
-
-
-def _buscar_rostro_duplicado(
-    contenido: bytes,
-    numero_empleado: str,
-) -> dict | None:
-    mejor_coincidencia: dict | None = None
-    menor_distancia = float("inf")
-
-    for registro in _listar_fotos_para_reconocimiento(incluir_inactivos=True):
-        if registro["numero_empleado"] == numero_empleado:
-            continue
-
-        archivo = registro.get("archivo")
-        if (
-            not isinstance(archivo, str)
-            or not archivo
-            or Path(archivo).name != archivo
-        ):
-            raise RuntimeError(
-                "No se pudo verificar una fotografía biométrica existente."
-            )
-
-        ruta_foto = PHOTOS_DIR / archivo
-        if not ruta_foto.is_file():
-            raise RuntimeError(
-                "No se pudo verificar una fotografía biométrica existente."
-            )
-
-        try:
-            comparacion = _comparar_fotografia_con_referencia(contenido, ruta_foto)
-        except Exception as error:
-            logging.exception(
-                "Error al comprobar duplicidad con la referencia facial %s",
-                archivo,
-            )
-            raise RuntimeError(
-                "No se pudo completar la validación de rostros duplicados."
-            ) from error
-
-        if comparacion["verified"]:
-            try:
-                distancia = float(comparacion["distance"])
-            except (KeyError, TypeError, ValueError, OverflowError) as error:
-                raise RuntimeError(
-                    "No se pudo determinar la similitud de una referencia facial."
-                ) from error
-            if not math.isfinite(distancia) or distancia < 0:
-                raise RuntimeError(
-                    "No se pudo determinar la similitud de una referencia facial."
-                )
-            if distancia < menor_distancia:
-                menor_distancia = distancia
-                mejor_coincidencia = {
-                    "numero_empleado": registro["numero_empleado"],
-                    "nombre": registro["nombre"],
-                }
-
-    return mejor_coincidencia
-
-
-def _reconocer_fotografia(contenido: bytes) -> dict:
-    mejor_resultado: dict | None = None
-    ultimo_error: Exception | None = None
-
-    for registro in _listar_fotos_para_reconocimiento():
-        archivo = registro["archivo"]
-        if Path(archivo).name != archivo:
-            logging.warning("Se omitió una ruta de foto inválida: %s", archivo)
-            continue
-
-        ruta_foto = PHOTOS_DIR / archivo
-        if not ruta_foto.is_file():
-            logging.warning("No existe la foto registrada: %s", archivo)
-            continue
-
-        # Una foto de referencia corrupta no debe invalidar a las demás, pero
-        # si todas fallan se propaga el error para no simular un "no reconocido".
-        try:
-            comparacion = _comparar_fotografia_con_referencia(contenido, ruta_foto)
-        except Exception as error:
-            ultimo_error = error
-            logging.exception(
-                "Error al comparar con la foto de referencia %s", archivo
-            )
-            continue
-
-        distancia = float(comparacion["distance"])
-        resultado = {
-            **registro,
-            "matched": bool(comparacion["verified"]),
-            "distancia": distancia,
-            "umbral": float(comparacion["threshold"]),
-        }
-
-        if mejor_resultado is None or distancia < mejor_resultado["distancia"]:
-            mejor_resultado = resultado
-
-    if mejor_resultado is None:
-        if ultimo_error is not None:
-            raise ultimo_error
-        return {
-            "matched": False,
-            "numero_empleado": None,
-            "nombre": None,
-            "area": None,
-            "sede": None,
-            "estado": None,
-            "distancia": None,
-            "umbral": None,
-            "puede_registrar_asistencia": False,
-        }
-
-    estado = str(mejor_resultado.get("estado") or "").strip().upper()
-    puede_registrar = bool(mejor_resultado["matched"]) and estado == "ACTIVO"
-
-    if not mejor_resultado["matched"]:
-        return {
-            "matched": False,
-            "numero_empleado": None,
-            "nombre": None,
-            "area": None,
-            "sede": None,
-            "estado": None,
-            "distancia": mejor_resultado["distancia"],
-            "umbral": mejor_resultado["umbral"],
-            "puede_registrar_asistencia": False,
-        }
-
-    return {
-        clave: mejor_resultado[clave]
-        for clave in (
-            "matched",
-            "numero_empleado",
-            "nombre",
-            "area",
-            "sede",
-            "estado",
-            "distancia",
-            "umbral",
-        )
-    } | {"puede_registrar_asistencia": puede_registrar}
-
-
 PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -764,19 +1008,24 @@ PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
 def health(request: Request):
     """Liveness público mínimo; el detalle solo con la clave interna."""
     base_datos = _estado_bd()
-    pesos_presentes = DEEPFACE_WEIGHTS.is_file()
+    pesos_presentes = all((DEEPFACE_WEIGHTS_DIR / archivo).is_file() for archivo in PESOS_MODELOS)
     listo = pesos_presentes and base_datos["conectada"] and base_datos["tablas_requeridas_presentes"]
     if not _api_key_valida(request.headers.get(API_KEY_HEADER), _api_key_configurada()):
         return {"ok": True, "listo_para_reconocimiento": listo}
     return {
         "ok": True,
         "servicio": "reconocimiento-facial",
-        "version": "1.2.0",
+        "version": "1.4.0",
         "deepface": {
             "importado": True,
-            "modelo": "VGG-Face",
+            "modelo": MODELO_FACIAL,
+            "detector": DETECTOR_ROSTROS,
+            "metrica": METRICA_DISTANCIA,
+            "umbral_reconocimiento": UMBRAL_RECONOCIMIENTO,
+            "umbral_duplicado": UMBRAL_DUPLICADO,
+            "margen_ambiguedad": MARGEN_AMBIGUEDAD,
             "pesos": {
-                "archivo": DEEPFACE_WEIGHTS.name,
+                "archivos": list(PESOS_MODELOS),
                 "presentes": pesos_presentes,
             },
         },
@@ -821,20 +1070,12 @@ async def detectar_rostro(file: UploadFile = File(...)):
         )
 
     try:
-        _validar_imagen_decodificable(contenido)
+        imagen = _decodificar_imagen(contenido)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
     try:
-        # enforce_detection=False evita excepciones cuando no hay rostro;
-        # los falsos positivos de DeepFace tienen confianza 0 y se descartan.
-        extraidos = await asyncio.to_thread(
-            _extraer_rostros, contenido, False
-        )
-        rostros = [
-            rostro for rostro in extraidos
-            if float(rostro.get("confidence", 0)) > 0
-        ]
+        rostros = await asyncio.to_thread(_detectar_rostros, imagen)
     except Exception as error:
         logging.exception("Error durante la detección facial")
         raise HTTPException(
@@ -899,32 +1140,24 @@ async def reconocer_rostro(file: UploadFile = File(...)):
         )
 
     try:
-        _validar_imagen_decodificable(contenido)
+        imagen = _decodificar_imagen(contenido)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
+    # Solo el rostro principal (mayor y más centrado): personas al fondo no cuentan
     try:
-        rostros = await asyncio.to_thread(_extraer_rostros, contenido)
+        vector = await asyncio.to_thread(_descriptor_para_reconocimiento, imagen)
+    except SinRostroError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except Exception as error:
-        logging.exception("Error al detectar el rostro para reconocimiento")
+        logging.exception("Error al analizar el rostro para reconocimiento")
         raise HTTPException(
             status_code=422,
-            detail="No se pudo detectar un rostro en la imagen.",
+            detail="No se pudo analizar el rostro de la imagen.",
         ) from error
 
-    if len(rostros) == 0:
-        raise HTTPException(
-            status_code=422,
-            detail="No se detectó ningún rostro en la imagen.",
-        )
-    if len(rostros) != 1:
-        raise HTTPException(
-            status_code=422,
-            detail=f"La imagen debe contener exactamente un rostro; se detectaron {len(rostros)}.",
-        )
-
     try:
-        return await asyncio.to_thread(_reconocer_fotografia, contenido)
+        return await asyncio.to_thread(_reconocer_vector, vector)
     except Exception as error:
         # Incluye psycopg.errors.UndefinedTable: antes caía en un 500 genérico
         # que ocultaba la causa real (esquema ausente).
@@ -986,22 +1219,10 @@ async def registrar_fotografia(
         ) from error
 
     try:
-        rostros = await asyncio.to_thread(_extraer_rostros, contenido)
-    except Exception as error:
-        logging.exception("Error al validar la foto del registro")
-        raise HTTPException(
-            status_code=422,
-            detail="No se pudo detectar un rostro en la imagen.",
-        ) from error
-
-    if len(rostros) != 1:
-        raise HTTPException(
-            status_code=422,
-            detail="La fotografía debe contener exactamente un rostro.",
-        )
-
-    try:
-        descriptor = await asyncio.to_thread(_generar_descriptor, contenido)
+        imagen = _decodificar_imagen(contenido)
+        vector = await asyncio.to_thread(_descriptor_para_registro, imagen)
+    except (SinRostroError, MultiplesRostrosError) as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except Exception as error:
         logging.exception("Error al generar el descriptor biométrico")
         raise HTTPException(
@@ -1012,7 +1233,7 @@ async def registrar_fotografia(
     try:
         rostro_duplicado = await asyncio.to_thread(
             _buscar_rostro_duplicado,
-            contenido,
+            vector,
             numero_limpio,
         )
     except Exception as error:
@@ -1043,7 +1264,7 @@ async def registrar_fotografia(
         "area": area_limpia,
         "sede": sede_limpia,
         "tipo_archivo": tipo_archivo,
-        "rostros_detectados": len(rostros),
+        "rostros_detectados": 1,
         "creado_en": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -1053,7 +1274,7 @@ async def registrar_fotografia(
             registro,
             contenido,
             extension,
-            descriptor,
+            vector,
         )
     except LookupError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error

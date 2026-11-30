@@ -27,11 +27,13 @@ COPY requirements.txt .
 RUN pip install --upgrade pip \
  && pip install -r requirements.txt
 
-# Descarga y valida los pesos de VGG-Face (vgg_face_weights.onnx, ~500 MB) DURANTE
-# el build: el contenedor no descarga nada al arrancar ni en la primera petición.
+# Descarga y valida los pesos DURANTE el build (el contenedor no descarga nada al
+# arrancar ni en la primera petición): Facenet512 para reconocimiento (~90 MB) y
+# YuNet como detector de rostros, con puntos de los ojos para alinear (~230 KB).
 RUN mkdir -p "$DEEPFACE_HOME" \
- && python -c "from deepface import DeepFace; DeepFace.build_model(model_name='VGG-Face'); print('VGG-Face listo')" \
- && test -s "$DEEPFACE_HOME/.deepface/weights/vgg_face_weights.onnx"
+ && python -c "from deepface import DeepFace; DeepFace.build_model(model_name='Facenet512'); DeepFace.build_model(model_name='yunet', task='face_detector'); print('Facenet512 + YuNet listos')" \
+ && test -s "$DEEPFACE_HOME/.deepface/weights/facenet512_weights.onnx" \
+ && test -s "$DEEPFACE_HOME/.deepface/weights/face_detection_yunet_2023mar.onnx"
 
 # ---------- Etapa 2: runtime, usuario no-root ----------
 FROM ${PYTHON_IMAGE} AS runtime
@@ -57,7 +59,7 @@ COPY --from=build /opt/venv /opt/venv
 COPY --from=build /opt/deepface /opt/deepface
 
 WORKDIR /app
-COPY app.py .
+COPY app.py reindexar_embeddings.py ./
 
 USER aifa
 EXPOSE 8000
@@ -66,5 +68,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
   CMD python -c "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8).status == 200 else 1)"
 
-# Un solo worker: el modelo ocupa ~0.5–1 GB de RAM (EC2 Free Tier)
+# Un solo worker: Facenet512 + YuNet sobre ONNX Runtime ocupan ~300–500 MB de RAM (EC2 Free Tier)
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-server-header", "--timeout-keep-alive", "15"]

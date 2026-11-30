@@ -39,7 +39,7 @@ Internet ──80/443──► nginx (estáticos Admin/Kiosco + proxy /api)
 curl -fsSL https://get.docker.com -o get-docker.sh && sudo sh get-docker.sh
 sudo usermod -aG docker "$USER" && newgrp docker
 
-# Swap de 4 GB: DeepFace (VGG-Face ~0.5–1 GB) y los builds no caben en 1 GB de RAM
+# Swap de 4 GB: DeepFace (Facenet512 + ONNX Runtime ~0.3–0.5 GB) y los builds no caben en 1 GB de RAM
 sudo fallocate -l 4G /swapfile
 sudo chmod 600 /swapfile
 sudo mkswap /swapfile
@@ -78,7 +78,7 @@ docker run --rm node:20-slim node -e "console.log(require('crypto').randomBytes(
 
 ## 4. Construir y levantar
 
-En 1 GB de RAM conviene construir **una imagen a la vez**. La del servicio facial descarga unos 500 MB de pesos de VGG-Face, que quedan dentro de la imagen:
+En 1 GB de RAM conviene construir **una imagen a la vez**. La del servicio facial descarga los pesos de Facenet512 (~90 MB) y YuNet, que quedan dentro de la imagen:
 
 ```bash
 docker compose build backend
@@ -87,6 +87,12 @@ docker compose build nginx
 docker compose up -d --build
 docker compose ps          # los tres servicios deben quedar "healthy"
 docker compose logs -f backend   # verás "Aplicando migraciones de Prisma (migrate deploy)..."
+```
+
+Si migras fotos biométricas enroladas con la versión anterior (VGG-Face), recalcula sus vectores una vez (sección 7):
+
+```bash
+docker compose exec facial python reindexar_embeddings.py
 ```
 
 Crea el SUPERADMIN inicial (solo la primera vez):
@@ -142,6 +148,7 @@ docker run --rm -v registro-asistencia-aifa_biometria_data:/dest -v "$PWD/data/b
   alpine sh -c 'mkdir -p /dest/fotos && cp -a /src/. /dest/fotos/ && chown -R 10001:10001 /dest'
 docker run --rm -v registro-asistencia-aifa_uploads_data:/dest -v "$PWD/uploads:/src:ro" \
   alpine sh -c 'cp -a /src/. /dest/ && chown -R 1000:1000 /dest'
+docker compose exec facial python reindexar_embeddings.py   # vectores Facenet512 de las fotos migradas
 ```
 
 ## 8. Operación

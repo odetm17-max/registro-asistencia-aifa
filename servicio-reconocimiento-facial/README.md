@@ -65,19 +65,76 @@ SQLSTATE, y `/health` marca `tablas_requeridas_presentes: false`.
 explícita. Mientras tanto, los endpoints que consultan PostgreSQL responden con
 un error visible en lugar de simular un "no reconocido".
 
-## DeepFace y pesos
+## Modelo biométrico
 
-Modelo configurado: `VGG-Face` con detector `opencv`, métrica `cosine` y
-`enforce_detection=True` para registro/reconocimiento. DeepFace 0.0.105 produce
-embeddings de 4.096 dimensiones; el comentario de 128 dimensiones en la
-migración corresponde a face-api.js y **no** debe usarse para cambiar el
-esquema sin autorización.
+| Parte | Elección | Motivo |
+| --- | --- | --- |
+| Detector | `yunet` (ONNX) | Detecta rostros girados mejor que Haar (`opencv`) y entrega los ojos para alinear. |
+| Embedding | `Facenet512` (512 dims, ONNX) | Mejor separación entre personas con poses laterales que `VGG-Face`. |
+| Métrica | `cosine` sobre vectores L2-normalizados | Distancia = 1 − producto punto. |
+| Umbral | `0.30` (reconocimiento y duplicados) | Valor calibrado de DeepFace para Facenet512/cosine; estricto. |
+| Margen | `0.08` | En asistencia, si el 2.º empleado queda a menos de 0.08 del 1.º, no se reconoce a nadie. |
 
-Los pesos `vgg_face_weights.onnx` **no estaban presentes** durante la auditoría
-(`%USERPROFILE%\.deepface\weights` vacía). No se descargaron. `/health` informa
-`deepface.pesos.presentes`. Si el archivo falta, la primera comparación fallará
-y el error real se devolverá en la respuesta. Configura `DEEPFACE_HOME` antes
-de iniciar para controlar dónde se descargan.
+**Por qué se cambió.** Con `VGG-Face` + `opencv` (umbral 0.68), el Paso 2 del
+enrolamiento (rostro girado) de una persona nueva coincidió con el empleado
+30432 y se rechazó como duplicado. Medición sobre las fotos reales enroladas
+(pares de poses frontal/laterales):
+
+| Modelo | Misma persona (máx.) | Personas distintas (mín.) | Margen |
+| --- | --- | --- | --- |
+| VGG-Face + opencv (anterior) | 0.615 | 0.708 (umbral 0.68) | +0.09 |
+| ArcFace + yunet | 0.557 | 0.655 | +0.10 |
+| **Facenet512 + yunet** | **0.332** | **0.602** | **+0.27** |
+
+Es una muestra pequeña (2 empleados, 10 fotos). Al tener más empleados enrolados,
+recalibra con `python reindexar_embeddings.py --solo-calibrar` y, si hace falta,
+ajusta `AIFA_FACIAL_UMBRAL_RECONOCIMIENTO`, `AIFA_FACIAL_UMBRAL_DUPLICADO` y
+`AIFA_FACIAL_MARGEN_AMBIGUEDAD` (rango permitido 0.10–0.45 / 0–0.30).
+
+**Rostros detectados.** Cuentan los de confianza YuNet ≥ 0.90 y lado ≥ 40 px.
+
+- 0 rostros → `422` "No se detectó un rostro nítido…" (registro y reconocimiento).
+- Más de 1 en el **registro** → `422` "Se detectó más de un rostro en la imagen.
+  Asegúrate de que solo la persona a registrar esté frente a la cámara."
+- Más de 1 en el **reconocimiento** → se usa solo el rostro principal (mayor
+  área, penalizando los alejados del centro); las personas al fondo se ignoran.
+
+El embedding se calcula del **rostro recortado y alineado** (no de la escena),
+replicando el preprocesamiento de `DeepFace.represent`.
+
+**Pesos.** `facenet512_weights.onnx` y `face_detection_yunet_2023mar.onnx` en
+`<DEEPFACE_HOME>/.deepface/weights` (por defecto la carpeta personal). En Docker
+se descargan al construir la imagen. `/health` (con la clave interna) informa
+modelo, detector, umbrales y si los pesos están presentes.
+
+### Descriptores guardados (`face_descriptor`)
+
+Cada referencia guarda su vector en `biometria_empleado.face_descriptor` (JSONB,
+sin cambio de esquema):
+
+```json
+{"version": 2, "modelo": "Facenet512", "detector": "yunet", "metrica": "cosine",
+ "vectores": [{"referencia_id": "<id de fotos_referencia>", "vector": [512 floats]}]}
+```
+
+Reconocer y validar duplicados es un producto matricial contra estos vectores:
+ya no se ejecuta `DeepFace.verify` foto por foto (que re-detectaba y re-calculaba
+ambas imágenes en cada comparación). Los vectores se mantienen en caché en
+memoria y solo se vuelven a leer cuando cambia `updated_at` de la fila; nombre y
+estado se consultan siempre.
+
+**Migración desde VGG-Face.** Los descriptores anteriores (arreglo de 4096
+floats) se ignoran y cada foto se recalcula **una sola vez** desde disco. Tras
+desplegar, ejecuta:
+
+```bash
+python reindexar_embeddings.py                # local (.venv)
+docker compose exec facial python reindexar_embeddings.py   # Docker
+```
+
+Si no se ejecuta, el recálculo ocurre en la primera petición (más lenta). Una
+foto antigua en la que YuNet no encuentra rostro queda marcada `sin_rostro` y no
+participa; conviene volver a enrolar a ese empleado.
 
 ## Endpoints
 
@@ -85,7 +142,7 @@ de iniciar para controlar dónde se descargan.
 | --- | --- | --- |
 | GET | `/health` | Estado real de DeepFace, pesos y esquema PostgreSQL. |
 | POST | `/detectar-rostro` | JPEG/PNG/WEBP reales, máximo 5 MB. Devuelve 0 o más rostros. |
-| POST | `/reconocer-rostro` | JPEG/PNG/WEBP reales, máximo 5 MB, exactamente 1 rostro. |
+| POST | `/reconocer-rostro` | JPEG/PNG/WEBP reales, máximo 5 MB; usa el rostro principal. |
 | POST | `/registros-fotograficos` | **Solo JPEG real**, máximo 2 MB, exactamente 1 rostro. |
 | GET | `/registros-fotograficos` | Lista con `id` y `registro_id` (mismo UUID), `sede` y `estado`. |
 | GET | `/registros-fotograficos/{registro_id}` | Consulta por UUID; 404 si no existe. |
@@ -115,31 +172,27 @@ forma atómica y se agrega a `fotos_referencia` sin borrar las anteriores.
 
 ### Reconocimiento
 
-`POST /reconocer-rostro` exige exactamente un rostro, valida firma y
-decodificación de la imagen, consulta las fotos de referencia activas y compara
-una por una. Un error en una foto no invalida a las demás; si todas fallan, se
-propaga el último error real. La respuesta conserva el contrato existente
-(`matched`, `numero_empleado`, `nombre`, `area`, `sede`, `estado`, `distancia`,
-`umbral`) y añade `puede_registrar_asistencia`, que es `true` solo si hay
-coincidencia **y** el estado consultado es `ACTIVO`.
+`POST /reconocer-rostro` valida firma y decodificación, toma el rostro
+principal, calcula su vector y lo compara con los vectores guardados de las
+referencias activas. Hay coincidencia solo si la distancia mínima es ≤ umbral
+**y** supera al segundo empleado por el margen de ambigüedad. La respuesta
+conserva el contrato (`matched`, `numero_empleado`, `nombre`, `area`, `sede`,
+`estado`, `distancia`, `umbral`, `puede_registrar_asistencia`), que es `true`
+solo si hay coincidencia **y** el estado en PostgreSQL es `ACTIVO`.
 
-### Compatibilidad con el frontend
+### Duplicados en el registro
 
-El frontend usa `VITE_FACE_API_URL`, `apiReconocerRostro` y
-`apiRegistrarFotoBiometrica`. Los nombres de campos y el contrato de
-reconocimiento se mantienen; los campos añadidos son ignorados por el
-validador del cliente. El cliente envía un campo `estado` adicional que ahora se
-ignora de forma segura.
+Antes de guardar una pose, su vector se compara con las referencias de **otros**
+empleados (incluidos inactivos). Si alguna queda a distancia ≤
+`AIFA_FACIAL_UMBRAL_DUPLICADO` → `409`. Si una referencia ajena no se puede
+verificar (archivo ausente) → `503` y no se guarda nada (fail closed).
 
-Pendiente de autorización (requiere cambios en React, fuera de este módulo):
+### Integración
 
-1. `toBiometricPhotoFile` envía WEBP tal cual; el registro facial ahora exige
-   JPEG real. El frontend debe convertir WEBP a JPEG antes de enviarlo.
-2. La tarjeta del kiosko (`src/components/kiosk/WebcamCapture.tsx`) muestra
-   `sede` y el texto `INACTIVO`. Debe mostrarse solo nombre, número de empleado
-   y área; el estado debe bloquear internamente sin aparecer en la tarjeta.
-3. La autenticación/autorización de la API y la protección de las fotos debe
-   coordinarse con el backend principal; CORS no autentica clientes.
+El navegador **no** llama a este servicio: Express es el único cliente (cabecera
+`X-Internal-Api-Key`) y reenvía los `detail` de error al Kiosco.
+
+
 
 ## Seguridad implementada en este módulo
 
@@ -149,7 +202,8 @@ Pendiente de autorización (requiere cambios en React, fuera de este módulo):
   relativas) y validación de referencias JSON con forma esperada.
 - Escritura atómica de la imagen y eliminación solo del archivo creado en la
   operación si falla la transacción; nunca se borran fotos existentes.
-- Orígenes CORS explícitos; sin credenciales en el navegador.
+- Sin CORS ni `/docs` públicos: solo Express (cabecera `X-Internal-Api-Key`)
+  puede llamar al servicio; `/health` público solo dice si está listo.
 - Errores de PostgreSQL tipados (503 para conexión, 500 con SQLSTATE para
   esquema ausente) sin ocultar la excepción real.
 
