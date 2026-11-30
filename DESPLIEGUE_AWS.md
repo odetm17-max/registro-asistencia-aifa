@@ -76,6 +76,20 @@ docker run --rm node:20-slim node -e "console.log(require('crypto').randomBytes(
 
 `TRUST_PROXY=1` es lo correcto con Nginx como único proxy. Si pones un ALB delante, usa `2`.
 
+`.env.example` marca cada variable con su escenario (`[dev]`, `[docker]`, `[aws]`). Las de la sección 2 de esa plantilla (`NODE_ENV`, `PORT`, `UPLOADS_DIR`, `AIFA_FACIAL_URL`, `AIFA_FACIAL_DATA_DIR`, `DEEPFACE_HOME`, `VITE_*`) las fija `docker-compose.yml`, así que en el servidor se ignoran.
+
+Si tu nomenclatura usa `DOMAIN_KIOSCO`, `DOMAIN_ADMIN` y `CERTBOT_EMAIL`, aquí se llaman `AIFA_KIOSK_HOST`, `AIFA_ADMIN_HOST` y `LETSENCRYPT_EMAIL`.
+
+**Opcionales del reconocimiento facial** (Facenet512 + YuNet, distancia coseno):
+
+| Variable | Defecto |
+|---|---|
+| `AIFA_FACIAL_UMBRAL_RECONOCIMIENTO` | `0.30` |
+| `AIFA_FACIAL_UMBRAL_DUPLICADO` | `0.30` |
+| `AIFA_FACIAL_MARGEN_AMBIGUEDAD` | `0.08` |
+
+Cámbialos solo después de recalibrar con `docker compose exec facial python reindexar_embeddings.py --solo-calibrar`.
+
 ## 4. Construir y levantar
 
 En 1 GB de RAM conviene construir **una imagen a la vez**. La del servicio facial descarga los pesos de Facenet512 (~90 MB) y YuNet, que quedan dentro de la imagen:
@@ -161,29 +175,39 @@ docker compose exec facial python reindexar_embeddings.py   # vectores Facenet51
 
 ## 9. Ejecutar en local con Docker
 
-El `.env` de desarrollo (`npm run dev`) apunta a `localhost`, que dentro de un contenedor no sirve. Crea un `.env.docker` aparte:
+El `.env` de desarrollo (`npm run dev`) apunta a `localhost`, que dentro de un contenedor no sirve. Crea un `.env.docker` aparte (escenario `[docker]` de `.env.example`; ya está ignorado por git):
 
 ```env
 AIFA_KIOSK_HOST=kiosco.localhost
 AIFA_ADMIN_HOST=admin.localhost
 AIFA_PUBLIC_SCHEME=http
 AIFA_HTTPS_REDIRECT=off
+POSTGRES_DB=asistencia_aifa
+POSTGRES_USER=aifa
 POSTGRES_PASSWORD=<aleatoria>
-DATABASE_URL=postgresql://aifa:<la-misma>@db:5432/asistencia_aifa
+DATABASE_URL=postgresql://aifa:<la-misma>@db:5432/asistencia_aifa?schema=public
 JWT_SECRET=<aleatorio>
 ADMIN_REGISTRO_CODIGO=<aleatorio>
 AIFA_FACIAL_API_KEY=<aleatorio>
+ADMIN_USUARIO=admin
 ADMIN_PASSWORD=<contraseña-inicial>
+ADMIN_EMAIL=admin@carga-aerea.com
 ```
 
 ```bash
 docker compose --env-file .env.docker --profile local-db up -d --build
+docker compose --env-file .env.docker ps                                    # esperar "healthy"
 docker compose --env-file .env.docker exec backend node dist-server/prisma/seed.mjs
+docker compose --env-file .env.docker logs -f backend facial                # opcional
+docker compose --env-file .env.docker --profile local-db down               # detener (los volúmenes se conservan)
 ```
+
+La base del contenedor empieza vacía: los empleados y rostros se dan de alta de nuevo desde el Admin. Si en cambio apuntas a tu PostgreSQL local, que ya tiene rostros enrolados (ver abajo), copia sus fotos al volumen `biometria_data` (sección 7) y ejecuta `docker compose --env-file .env.docker exec facial python reindexar_embeddings.py`.
 
 Después abre `http://kiosco.localhost` y `http://admin.localhost`. `*.localhost` resuelve a 127.0.0.1 y el navegador lo trata como origen seguro, así que la cámara funciona sin HTTPS.
 
 Para usar tu PostgreSQL local en lugar del contenedor:
 
 - quita `--profile local-db`;
-- usa `DATABASE_URL=postgresql://...@host.docker.internal:5432/...`.
+- usa `DATABASE_URL=postgresql://...@host.docker.internal:5432/...`;
+- PostgreSQL debe aceptar conexiones que no vienen de `localhost`. En `postgresql.conf` pon `listen_addresses = '*'` y en `pg_hba.conf` agrega una regla `scram-sha-256` para la red de Docker (por ejemplo `192.168.65.0/24`, o la que indique el error de conexión). Después reinicia el servicio.
