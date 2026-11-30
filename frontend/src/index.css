@@ -3720,6 +3720,47 @@ html[data-theme='dark'] .filter-input::-webkit-calendar-picker-indicator {
   filter: invert(0.85);
 }
 
+/* Campos de fecha/mes: clic en cualquier parte abre el calendario (showPicker) */
+.filter-field--picker,
+.filter-field--picker label,
+.filter-input--picker,
+.filter-input--picker::-webkit-datetime-edit {
+  cursor: pointer;
+}
+
+/* El calendario emergente sigue el tema de la app (no solo el del sistema) */
+html[data-theme='light'] .filter-input--picker {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] .filter-input--picker {
+  color-scheme: dark;
+}
+
+.filter-input--picker::-webkit-calendar-picker-indicator {
+  opacity: 0.75;
+  padding: 4px;
+  border-radius: 6px;
+  transition: opacity 0.18s ease, background-color 0.18s ease;
+}
+
+.filter-input--picker:hover::-webkit-calendar-picker-indicator,
+.filter-input--picker:focus::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  background-color: var(--primary-ring);
+}
+
+/* Ícono blanco nítido sobre el fondo oscuro (el glifo nativo es negro) */
+html[data-theme='dark'] .filter-input--picker::-webkit-calendar-picker-indicator {
+  filter: invert(1) brightness(1.2);
+  opacity: 0.9;
+}
+
+html[data-theme='dark'] .filter-input--picker:hover::-webkit-calendar-picker-indicator,
+html[data-theme='dark'] .filter-input--picker:focus::-webkit-calendar-picker-indicator {
+  opacity: 1;
+}
+
 .filter-input-icon {
   position: absolute;
   left: 11px;

@@ -35,6 +35,7 @@ import { downloadBlob, formatDateEs } from '../../utils/exportUtils';
 import { useServerClock } from '../../hooks/useServerClock';
 import { AttendanceEvidenceImage } from './AttendanceEvidenceImage';
 import { ReasonPromptModal } from './ReasonPromptModal';
+import { openNativePicker } from '../../utils/nativePicker';
 
 const EVENT_BADGE_CLASS: Record<EventType, string> = {
   ENTRADA: 'event-entrada',
@@ -293,44 +294,44 @@ export function AttendanceReports() {
         </div>
 
         <div className="filter-grid">
-          <div className="filter-field">
+          <div className="filter-field filter-field--picker" onClick={openNativePicker}>
             <label htmlFor="filter-date-exact">Fecha exacta</label>
             <input
               id="filter-date-exact"
               type="date"
               value={filters.dateExact ?? ''}
               onChange={(e) => updateFilter({ dateExact: e.target.value })}
-              className="filter-input"
+              className="filter-input filter-input--picker"
             />
           </div>
-          <div className="filter-field">
+          <div className="filter-field filter-field--picker" onClick={openNativePicker}>
             <label htmlFor="filter-date-from">Desde</label>
             <input
               id="filter-date-from"
               type="date"
               value={filters.dateFrom ?? ''}
               onChange={(e) => updateFilter({ dateFrom: e.target.value })}
-              className="filter-input"
+              className="filter-input filter-input--picker"
             />
           </div>
-          <div className="filter-field">
+          <div className="filter-field filter-field--picker" onClick={openNativePicker}>
             <label htmlFor="filter-date-to">Hasta</label>
             <input
               id="filter-date-to"
               type="date"
               value={filters.dateTo ?? ''}
               onChange={(e) => updateFilter({ dateTo: e.target.value })}
-              className="filter-input"
+              className="filter-input filter-input--picker"
             />
           </div>
-          <div className="filter-field">
+          <div className="filter-field filter-field--picker" onClick={openNativePicker}>
             <label htmlFor="filter-month">Mes</label>
             <input
               id="filter-month"
               type="month"
               value={filters.month ?? ''}
               onChange={(e) => updateFilter({ month: e.target.value })}
-              className="filter-input"
+              className="filter-input filter-input--picker"
             />
           </div>
           <div className="filter-field">
