@@ -4,7 +4,7 @@
 // y con frontend/src/utils/employeeValidation.ts, para que un empleado que Express
 // acepta también pueda registrar su biometría.
 
-import { randomInt } from 'node:crypto'
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto'
 
 export type Validacion = { ok: true; valor: string } | { ok: false; mensaje: string }
 
@@ -178,4 +178,16 @@ export function generarPasswordTemporal(longitud = 12): string {
     ;[caracteres[i], caracteres[j]] = [caracteres[j], caracteres[i]]
   }
   return caracteres.join('')
+}
+
+/**
+ * Compara el código institucional de registro en tiempo constante (sobre el
+ * SHA-256 de ambos valores para igualar longitudes). Sin código configurado
+ * nunca coincide: el registro queda deshabilitado.
+ */
+export function codigoCoincide(recibido: unknown, configurado: string | null | undefined): boolean {
+  if (typeof recibido !== 'string' || !configurado) return false
+  const a = createHash('sha256').update(recibido.trim()).digest()
+  const b = createHash('sha256').update(configurado).digest()
+  return timingSafeEqual(a, b)
 }

@@ -10,11 +10,27 @@ import * as XLSX from 'xlsx'
 import { PrismaClient, Prisma } from '@prisma/client'
 import swaggerUi from 'swagger-ui-express'
 import { fileURLToPath } from 'node:url'
+import { randomUUID } from 'node:crypto'
 import { swaggerDocument } from './swagger.js'
 import { calcularPuntualidad } from './puntualidad.js'
+import { decodificarFotoJpeg } from './imagenes.js'
+import {
+  ErrorServicioFacial,
+  reconocerRostro,
+  registrarFotoBiometrica,
+  type ConfigServicioFacial,
+} from './servicioFacial.js'
+import {
+  ContadorCapturas,
+  emitirTokenEnrolamiento,
+  esPayloadDeSesionAdmin,
+  verificarTokenEnrolamiento,
+  type DatosEnrolamiento,
+} from './tokensEnrolamiento.js'
 import {
   PASSWORD_REGLA,
   clasificarIdentificadorLogin,
+  codigoCoincide,
   generarPasswordTemporal,
   passwordSegura,
   transicionEstado,
@@ -42,28 +58,74 @@ const PORT = Number(process.env.PORT) || 3001
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = path.resolve(SERVER_DIR, '../..')
 
-// JWT_SECRET es obligatoria
-const JWT_SECRET = process.env.JWT_SECRET ?? ''
-if (!JWT_SECRET) {
-  console.error('ERROR: no se encontró la variable de entorno JWT_SECRET.')
-  process.exit(1)
+const ES_PRODUCCION = process.env.NODE_ENV === 'production'
+
+/** En producción una configuración insegura detiene el arranque; en desarrollo solo avisa. */
+function configuracionInsegura(mensaje: string, { siempre = false } = {}) {
+  if (ES_PRODUCCION || siempre) {
+    console.error(`ERROR de configuración: ${mensaje}`)
+    process.exit(1)
+  }
+  console.warn(`AVISO de configuración: ${mensaje}`)
 }
 
-// Directorio para guardar fotografías de asistencia en disco
-const UPLOADS_ROOT = path.join(PROJECT_ROOT, 'uploads')
+// JWT_SECRET es obligatoria (y larga en producción)
+const JWT_SECRET = process.env.JWT_SECRET ?? ''
+if (!JWT_SECRET) configuracionInsegura('no se encontró la variable de entorno JWT_SECRET.', { siempre: true })
+else if (JWT_SECRET.length < 32) configuracionInsegura('JWT_SECRET debe tener al menos 32 caracteres aleatorios.')
+
+// Código institucional para registrar administradores: SOLO en el servidor, sin valor por defecto.
+const CODIGO_REGISTRO_ADMIN = (process.env.ADMIN_REGISTRO_CODIGO || '').trim()
+if (!CODIGO_REGISTRO_ADMIN) {
+  configuracionInsegura('ADMIN_REGISTRO_CODIGO no está definido: el registro de administradores queda deshabilitado.')
+} else if (CODIGO_REGISTRO_ADMIN.length < 12) {
+  configuracionInsegura('ADMIN_REGISTRO_CODIGO debe tener al menos 12 caracteres.')
+}
+
+// Microservicio facial: solo Express le habla, con clave interna compartida
+const SERVICIO_FACIAL: ConfigServicioFacial = {
+  baseUrl: (process.env.AIFA_FACIAL_URL || 'http://127.0.0.1:8000').trim(),
+  apiKey: (process.env.AIFA_FACIAL_API_KEY || '').trim(),
+}
+if (!SERVICIO_FACIAL.apiKey) {
+  configuracionInsegura('AIFA_FACIAL_API_KEY no está definida: el reconocimiento y el registro facial no estarán disponibles.')
+} else if (SERVICIO_FACIAL.apiKey.length < 32) {
+  configuracionInsegura('AIFA_FACIAL_API_KEY debe tener al menos 32 caracteres aleatorios.')
+}
+
+// Directorio PRIVADO de evidencias (no se sirve como estático; ver GET /api/asistencias/:id/fotografia)
+const UPLOADS_ROOT = path.resolve(process.env.UPLOADS_DIR || path.join(PROJECT_ROOT, 'uploads'))
 const UPLOADS_DIR = path.join(UPLOADS_ROOT, 'asistencias')
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true })
 
-app.use(cors())
-app.use(express.json({ limit: '10mb' }))
-// Servir fotos guardadas en disco
-app.use('/uploads', express.static(UPLOADS_ROOT))
+// IP real del cliente detrás de Nginx / balanceador de AWS (auditoría y bloqueo de intentos)
+const TRUST_PROXY = process.env.TRUST_PROXY ?? '1'
+app.set('trust proxy', /^\d+$/.test(TRUST_PROXY) ? Number(TRUST_PROXY) : TRUST_PROXY === 'true' ? true : TRUST_PROXY === 'false' ? false : TRUST_PROXY)
+app.disable('x-powered-by')
 
-// Swagger UI - Documentación interactiva
-app.get('/', (_req, res) => res.redirect('/api/docs'))
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))
-app.get('/docs', (_req, res) => res.redirect('/api/docs'))
-app.get('/api/docs.json', (_req, res) => res.json(swaggerDocument))
+// CORS restringido: los frontends usan el mismo origen (proxy /api), esto solo cubre orígenes explícitos
+const ORIGENES_PERMITIDOS = (
+  process.env.CORS_ORIGINS ||
+  (ES_PRODUCCION
+    ? ''
+    : 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,' +
+      'http://localhost:4173,http://127.0.0.1:4173,http://localhost:4174,http://127.0.0.1:4174,' +
+      'https://localhost:5173,https://localhost:5174,https://localhost:4173,https://localhost:4174')
+)
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean)
+app.use(cors({ origin: ORIGENES_PERMITIDOS, credentials: false }))
+// Fotos JPEG ≤ 2 MB en base64 (~2.7 MB) + margen
+app.use(express.json({ limit: '4mb' }))
+
+// Swagger UI: solo fuera de producción
+if (!ES_PRODUCCION) {
+  app.get('/', (_req, res) => res.redirect('/api/docs'))
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))
+  app.get('/docs', (_req, res) => res.redirect('/api/docs'))
+  app.get('/api/docs.json', (_req, res) => res.json(swaggerDocument))
+}
 
 // ============================================================
 // TIPOS Y CONSTANTES
@@ -124,11 +186,34 @@ async function validarCatalogos(ids: { sedeId?: string | null; areaId?: string |
   return null
 }
 
-// Código para registrar administradores: configurable por entorno.
-const CODIGO_REGISTRO_ADMIN = (process.env.ADMIN_REGISTRO_CODIGO || '').trim() || 'CARGA-AEREA-2026'
-if (!process.env.ADMIN_REGISTRO_CODIGO) {
-  console.warn('AVISO: ADMIN_REGISTRO_CODIGO no está definido; se usa el código por defecto.')
+/** Limitador simple en memoria por clave (IP). Para varias réplicas usar Redis o la BD. */
+function crearLimitador(max: number, ventanaMs: number) {
+  const intentos = new Map<string, { count: number; desde: number }>()
+  return {
+    excedido(clave: string): number {
+      const f = intentos.get(clave)
+      if (!f) return 0
+      const restante = f.desde + ventanaMs - Date.now()
+      if (restante <= 0) {
+        intentos.delete(clave)
+        return 0
+      }
+      return f.count >= max ? restante : 0
+    },
+    registrar(clave: string) {
+      const f = intentos.get(clave)
+      if (!f || f.desde + ventanaMs < Date.now()) intentos.set(clave, { count: 1, desde: Date.now() })
+      else f.count++
+    },
+  }
 }
+
+// Intentos de registro con código institucional (fuerza bruta del código)
+const limiteRegistroAdmin = crearLimitador(10, 15 * 60 * 1000)
+// Marcajes del Kiosco por IP (cada uno ejecuta reconocimiento facial)
+const limiteMarcaje = crearLimitador(Math.max(1, Number(process.env.MARCAJE_MAX_POR_MINUTO) || 30), 60 * 1000)
+// Capturas por token de enrolamiento
+const capturasEnrolamiento = new ContadorCapturas()
 
 // Intervalo mínimo entre dos registros de asistencia del mismo empleado (evita doble toque).
 const INTERVALO_MIN_ASISTENCIA_SEG = Math.max(0, Number(process.env.ASISTENCIA_INTERVALO_MIN_SEG ?? 60) || 0)
@@ -174,7 +259,8 @@ function crearAutenticacion({ permitirCambioPendiente = false } = {}) {
       return res.status(401).json({ mensaje: 'Sesión no válida.' })
     }
     try {
-      const admin = typeof payload?.id === 'string'
+      // Un token de enrolamiento (u otro con `tipo`/`aud`) nunca es sesión de admin
+      const admin = esPayloadDeSesionAdmin(payload)
         ? await prisma.administrador.findUnique({
             where: { id: payload.id },
             select: { id: true, username: true, rol: true, activo: true, debeCambiarPassword: true },
@@ -314,7 +400,7 @@ async function enriquecerEmpleado(e: any) {
 // ============================================================
 
 // GET /api/catalogos/sedes
-app.get('/api/catalogos/sedes', async (_req, res) => {
+app.get('/api/catalogos/sedes', autenticarAdmin, async (_req, res) => {
   try {
     const sedes = await prisma.catSede.findMany({
       where: { activa: true },
@@ -329,7 +415,7 @@ app.get('/api/catalogos/sedes', async (_req, res) => {
 })
 
 // GET /api/catalogos/areas
-app.get('/api/catalogos/areas', async (_req, res) => {
+app.get('/api/catalogos/areas', autenticarAdmin, async (_req, res) => {
   try {
     const areas = await prisma.catArea.findMany({
       where: { activa: true },
@@ -344,7 +430,7 @@ app.get('/api/catalogos/areas', async (_req, res) => {
 })
 
 // GET /api/catalogos/turnos
-app.get('/api/catalogos/turnos', async (_req, res) => {
+app.get('/api/catalogos/turnos', autenticarAdmin, async (_req, res) => {
   try {
     const turnos = await prisma.catTurno.findMany({
       where: { activo: true },
@@ -363,7 +449,7 @@ app.get('/api/catalogos/turnos', async (_req, res) => {
 // ============================================================
 
 // GET /api/empleados/:numero
-app.get('/api/empleados/:numero', async (req, res) => {
+app.get('/api/empleados/:numero', autenticarAdmin, async (req, res) => {
   const numero = (req.params.numero || '').trim()
   if (!numero) return res.status(400).json({ mensaje: 'Número de empleado requerido.' })
 
@@ -562,8 +648,8 @@ app.patch('/api/empleados/:numero/estado', autenticarAdmin, async (req, res) => 
   return res.status(r.status).json(r.body)
 })
 
-// GET /api/empleados-activos — lista pública para el Kiosco
-app.get('/api/empleados-activos', async (_req, res) => {
+// GET /api/empleados-activos (protegido; el Kiosco ya no consulta el padrón)
+app.get('/api/empleados-activos', autenticarAdmin, async (_req, res) => {
   try {
     const empleados = await prisma.empleado.findMany({
       where: { estado: 'ACTIVO' },
@@ -834,8 +920,55 @@ app.post('/api/empleados/importar', autenticarAdmin, (req, res, next) => {
 // 4. ASISTENCIAS
 // ============================================================
 
-// GET /api/asistencias/hoy/:numero
-app.get('/api/asistencias/hoy/:numero', async (req, res) => {
+/** Asistencias del día (zona MX) de un empleado, en el formato de la API. */
+async function asistenciasDelDia(numero: string) {
+  const asistencias = await prisma.asistencia.findMany({
+    where: { numeroEmpleado: numero, fecha: getTodayDate() },
+    orderBy: { timestamp: 'asc' },
+    select: {
+      id: true,
+      tipoAsistencia: true,
+      estatusPuntualidad: true,
+      minutosRetardo: true,
+      minutosSalidaAnticipada: true,
+      fecha: true,
+      hora: true,
+      timestamp: true,
+      fotografias: { select: { id: true }, take: 1 },
+    },
+  })
+  return asistencias.map((a) => ({
+    id: a.id,
+    tipo: a.tipoAsistencia,
+    estatusPuntualidad: a.estatusPuntualidad,
+    minutosRetardo: a.minutosRetardo,
+    minutosSalidaAnticipada: a.minutosSalidaAnticipada,
+    fecha: fechaString(a.fecha as Date),
+    hora: horaString(a.hora as Date),
+    timestamp: a.timestamp,
+    fotografiaId: a.fotografias[0]?.id ?? null,
+  }))
+}
+
+/** Datos mínimos del empleado que puede ver la terminal pública. */
+function resumenEmpleadoKiosco(e: {
+  numeroEmpleado: string
+  nombreCompleto: string
+  estado: string
+  sede?: { id: string; nombre: string } | null
+  area?: { id: string; nombre: string } | null
+}) {
+  return {
+    numeroEmpleado: e.numeroEmpleado,
+    nombreCompleto: e.nombreCompleto,
+    estado: e.estado,
+    sede: e.sede ? { id: e.sede.id, nombre: e.sede.nombre } : null,
+    area: e.area ? { id: e.area.id, nombre: e.area.nombre } : null,
+  }
+}
+
+// GET /api/asistencias/hoy/:numero (protegido)
+app.get('/api/asistencias/hoy/:numero', autenticarAdmin, async (req, res) => {
   const numero = (req.params.numero || '').trim()
   if (!numero) return res.status(400).json({ mensaje: 'Número de empleado requerido.' })
   try {
@@ -881,24 +1014,44 @@ app.get('/api/asistencias/hoy/:numero', async (req, res) => {
   }
 })
 
-// POST /api/asistencias — registra asistencia con foto obligatoria
-// foto se guarda en disco; fecha/hora las calcula el TRIGGER en RDS
+// POST /api/asistencias — marcaje del Kiosco (público) AMARRADO al reconocimiento facial.
+// El cliente solo envía la fotografía: el empleado lo determina el servicio facial en el
+// servidor, nunca un `numeroEmpleado` enviado por el navegador. Foto en disco privado;
+// fecha/hora las calcula el TRIGGER en PostgreSQL.
 app.post('/api/asistencias', async (req, res) => {
-  const { numeroEmpleado, fotoBase64, tipo: tipoEnviado } = req.body as {
-    numeroEmpleado?: string
-    fotoBase64?: string
-    tipo?: string
+  const ip = req.ip || 'desconocida'
+  const espera = limiteMarcaje.excedido(ip)
+  if (espera > 0) {
+    return res.status(429).json({
+      resultado: 'ESPERA',
+      mensaje: `Demasiados intentos desde esta terminal. Espere ${Math.ceil(espera / 1000)} s.`,
+    })
   }
+  limiteMarcaje.registrar(ip)
 
-  const numero = (numeroEmpleado || '').trim()
-  if (!numero) return res.status(400).json({ mensaje: 'Número de empleado requerido.' })
+  const foto = decodificarFotoJpeg((req.body as { fotoBase64?: unknown } | undefined)?.fotoBase64)
+  if (!foto.ok) return res.status(foto.status).json({ resultado: 'FOTO_INVALIDA', mensaje: foto.mensaje })
 
-  if (!fotoBase64 || typeof fotoBase64 !== 'string' || fotoBase64.trim().length < 100) {
-    return res.status(400).json({ mensaje: 'No se puede registrar la asistencia sin fotografía.' })
+  let reconocimiento
+  try {
+    reconocimiento = await reconocerRostro(SERVICIO_FACIAL, foto.buffer)
+  } catch (error) {
+    if (error instanceof ErrorServicioFacial) {
+      return res.status(error.status).json({
+        resultado: error.status === 422 ? 'NO_RECONOCIDO' : 'SERVICIO_NO_DISPONIBLE',
+        mensaje: error.message,
+      })
+    }
+    console.error('[POST /api/asistencias] error de reconocimiento:', error)
+    return res.status(503).json({ resultado: 'SERVICIO_NO_DISPONIBLE', mensaje: 'No se pudo completar el reconocimiento facial.' })
   }
-  if (!fotoBase64.startsWith('data:image/')) {
-    return res.status(400).json({ mensaje: 'Formato de fotografía no válido.' })
+  if (!reconocimiento.matched || !reconocimiento.numero_empleado) {
+    return res.status(422).json({
+      resultado: 'NO_RECONOCIDO',
+      mensaje: 'No se reconoció el rostro. Verifique que el empleado tenga su rostro registrado e intente nuevamente.',
+    })
   }
+  const numero = reconocimiento.numero_empleado
 
   // Un solo registro a la vez por empleado (doble toque / peticiones simultáneas)
   if (asistenciasEnProceso.has(numero)) {
@@ -910,11 +1063,21 @@ app.post('/api/asistencias', async (req, res) => {
   try {
     const empleado = await prisma.empleado.findUnique({
       where: { numeroEmpleado: numero },
-      include: { turno: true },
+      include: { turno: true, sede: { select: { id: true, nombre: true } }, area: { select: { id: true, nombre: true } } },
     })
-    if (!empleado) return res.status(404).json({ mensaje: 'Empleado no encontrado.' })
+    if (!empleado) {
+      return res.status(404).json({
+        resultado: 'NO_RECONOCIDO',
+        mensaje: 'El rostro coincide con una referencia, pero el empleado ya no existe en el directorio.',
+      })
+    }
+    const resumen = resumenEmpleadoKiosco(empleado)
     if (empleado.estado === 'INACTIVO')
-      return res.status(403).json({ mensaje: 'El empleado está inactivo y no puede registrar asistencia.' })
+      return res.status(403).json({
+        resultado: 'INACTIVO',
+        empleado: resumen,
+        mensaje: 'El empleado está inactivo y no puede registrar asistencia.',
+      })
 
     const hoy = getTodayDate()
     const asistenciasHoy = await prisma.asistencia.findMany({
@@ -929,6 +1092,8 @@ app.post('/api/asistencias', async (req, res) => {
       if (transcurridoSeg < INTERVALO_MIN_ASISTENCIA_SEG) {
         const espera = Math.ceil(INTERVALO_MIN_ASISTENCIA_SEG - transcurridoSeg)
         return res.status(429).json({
+          resultado: 'ESPERA',
+          empleado: resumen,
           mensaje: `Ya se registró ${ultimo.tipoAsistencia} hace unos segundos. Espere ${espera} s antes del siguiente registro.`,
         })
       }
@@ -938,12 +1103,12 @@ app.post('/api/asistencias', async (req, res) => {
     const siguiente = determinarSiguienteEvento(tiposHoy)
 
     if (siguiente === 'JORNADA_COMPLETADA')
-      return res.status(409).json({ mensaje: '¡Jornada completada!', siguiente })
-
-    if (tipoEnviado && tipoEnviado !== siguiente)
-      return res.status(400).json({
-        mensaje: `Evento no permitido. Siguiente esperado: ${siguiente}`,
+      return res.status(409).json({
+        resultado: 'JORNADA_COMPLETADA',
+        mensaje: '¡Jornada completada!',
         siguiente,
+        empleado: resumen,
+        asistenciasHoy: await asistenciasDelDia(numero),
       })
 
     if (tiposHoy.includes(siguiente))
@@ -956,11 +1121,10 @@ app.post('/api/asistencias', async (req, res) => {
     const puntualidad = calcularPuntualidad(tipo, empleado.turno, partesLocales(now))
     const estatusPuntualidad = puntualidad.estatus
 
-    // Guardar foto en disco
-    const base64Data = fotoBase64.replace(/^data:image\/\w+;base64,/, '')
-    const fotoFilename = `${numero}_${Date.now()}.jpg`
+    // Guardar el JPEG ya validado en el directorio privado (nombre no predecible)
+    const fotoFilename = `${numero}_${Date.now()}_${randomUUID()}.jpg`
     fotoPath = path.join(UPLOADS_DIR, fotoFilename)
-    fs.writeFileSync(fotoPath, Buffer.from(base64Data, 'base64'))
+    fs.writeFileSync(fotoPath, foto.buffer, { mode: 0o600 })
     const rutaReferencia = `/uploads/asistencias/${fotoFilename}`
 
     // Transacción: Asistencia + Fotografia
@@ -988,7 +1152,11 @@ app.post('/api/asistencias', async (req, res) => {
     fotoPath = null // guardada correctamente; no borrar
 
     return res.status(201).json({
+      resultado: 'REGISTRADO',
       mensaje: `Asistencia registrada: ${tipo}`,
+      empleado: resumen,
+      asistenciasHoy: await asistenciasDelDia(numero),
+      reconocimiento: { distancia: reconocimiento.distancia, umbral: reconocimiento.umbral },
       tipo,
       estatusPuntualidad,
       minutosRetardo: puntualidad.minutosRetardo,
@@ -1003,7 +1171,7 @@ app.post('/api/asistencias', async (req, res) => {
     })
   } catch (error: any) {
     if (error?.code === 'P2002')
-      return res.status(409).json({ mensaje: 'Ya existe registro para ese evento hoy.' })
+      return res.status(409).json({ resultado: 'DUPLICADO', mensaje: 'Ya existe registro para ese evento hoy.' })
     console.error('[POST /api/asistencias] error:', error)
     return res.status(500).json({ mensaje: 'Error interno al registrar asistencia.' })
   } finally {
@@ -1557,8 +1725,23 @@ app.post('/api/admin/registro', async (req, res) => {
     email?: string
   }
 
-  if (authorizationCode?.trim() !== CODIGO_REGISTRO_ADMIN)
+  if (!CODIGO_REGISTRO_ADMIN) {
+    return res.status(403).json({
+      mensaje: 'El registro de administradores está deshabilitado. Solicite el alta a un SUPERADMIN.',
+    })
+  }
+  const ipRegistro = req.ip || 'desconocida'
+  const esperaRegistro = limiteRegistroAdmin.excedido(ipRegistro)
+  if (esperaRegistro > 0) {
+    return res.status(429).json({
+      mensaje: `Demasiados intentos de registro. Intente de nuevo en ${Math.ceil(esperaRegistro / 60000)} min.`,
+    })
+  }
+  // El código se valida EXCLUSIVAMENTE aquí, en tiempo constante
+  if (!codigoCoincide(authorizationCode, CODIGO_REGISTRO_ADMIN)) {
+    limiteRegistroAdmin.registrar(ipRegistro)
     return res.status(403).json({ mensaje: 'Código de autorización inválido.' })
+  }
 
   const u = (usuario || '').trim()
   const p = (password || '').trim()
@@ -1735,7 +1918,161 @@ app.post(
 )
 
 // ============================================================
-// 6. HEALTH CHECK
+// 6. BIOMETRÍA (proxy autenticado hacia el microservicio facial)
+// ============================================================
+
+/** Registra una referencia facial del empleado y la audita. */
+async function registrarReferenciaFacial(
+  res: any,
+  numero: string,
+  fotoBase64: unknown,
+  auditoria: { administradorId: string; origen: 'kiosco' | 'admin'; ip?: string | null },
+) {
+  const foto = decodificarFotoJpeg(fotoBase64)
+  if (!foto.ok) return { error: res.status(foto.status).json({ mensaje: foto.mensaje }) }
+  const empleado = await prisma.empleado.findUnique({
+    where: { numeroEmpleado: numero },
+    include: { sede: { select: { nombre: true } }, area: { select: { nombre: true } } },
+  })
+  if (!empleado) return { error: res.status(404).json({ mensaje: 'Empleado no encontrado.' }) }
+  try {
+    const { registroId } = await registrarFotoBiometrica(
+      SERVICIO_FACIAL,
+      {
+        numeroEmpleado: empleado.numeroEmpleado,
+        nombre: empleado.nombreCompleto,
+        area: empleado.area?.nombre ?? '',
+        sede: empleado.sede?.nombre ?? '',
+      },
+      foto.buffer,
+    )
+    await registrarAuditoria({
+      administradorId: auditoria.administradorId,
+      accion: 'REGISTRAR_FOTO_BIOMETRICA',
+      entidadAfectada: 'biometria_empleado',
+      referenciaId: numero,
+      detalle: { origen: auditoria.origen, registroId },
+      ipOrigen: auditoria.ip ?? null,
+    })
+    return { registroId }
+  } catch (error) {
+    if (error instanceof ErrorServicioFacial) return { error: res.status(error.status).json({ mensaje: error.message }) }
+    throw error
+  }
+}
+
+// POST /api/biometria/empleados/:numero/fotos — foto adjunta desde el panel (solo admin)
+// (ruta con prefijo propio para no colisionar con /api/biometria/enrolamiento/...)
+app.post('/api/biometria/empleados/:numero/fotos', autenticarAdmin, async (req, res) => {
+  const numero = validarNumeroEmpleado(req.params.numero)
+  if (!numero.ok) return res.status(400).json({ mensaje: numero.mensaje })
+  try {
+    const r = await registrarReferenciaFacial(res, numero.valor, (req.body as { fotoBase64?: unknown })?.fotoBase64, {
+      administradorId: (req as any).admin.id,
+      origen: 'admin',
+      ip: req.ip,
+    })
+    if ('error' in r) return r.error
+    return res.status(201).json({ mensaje: 'Fotografía facial registrada.', registroId: r.registroId })
+  } catch (error) {
+    console.error('[POST /api/biometria/empleados/:numero/fotos] error:', error)
+    return res.status(500).json({ mensaje: 'Error interno al registrar la fotografía facial.' })
+  }
+})
+
+// POST /api/biometria/enrolamientos — autoriza el registro del rostro en el Kiosco (solo admin)
+app.post('/api/biometria/enrolamientos', autenticarAdmin, async (req, res) => {
+  const numero = validarNumeroEmpleado((req.body as { numeroEmpleado?: unknown })?.numeroEmpleado)
+  if (!numero.ok) return res.status(400).json({ mensaje: numero.mensaje })
+  try {
+    const empleado = await prisma.empleado.findUnique({ where: { numeroEmpleado: numero.valor }, select: { numeroEmpleado: true } })
+    if (!empleado) return res.status(404).json({ mensaje: 'Empleado no encontrado.' })
+    const adminId = (req as any).admin.id as string
+    const { token, expiraEn, jti } = emitirTokenEnrolamiento(JWT_SECRET, { numeroEmpleado: numero.valor, adminId })
+    await registrarAuditoria({
+      administradorId: adminId,
+      accion: 'AUTORIZAR_ENROLAMIENTO_FACIAL',
+      entidadAfectada: 'biometria_empleado',
+      referenciaId: numero.valor,
+      detalle: { jti, expiraEn: new Date(expiraEn).toISOString() },
+      ipOrigen: req.ip,
+    })
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(201).json({ token, expiraEn, numeroEmpleado: numero.valor })
+  } catch (error) {
+    console.error('[POST /api/biometria/enrolamientos] error:', error)
+    return res.status(500).json({ mensaje: 'Error interno al autorizar el enrolamiento.' })
+  }
+})
+
+/** Token de enrolamiento del Kiosco: válido, del tipo correcto y con admin aún activo. */
+async function autenticarEnrolamiento(req: any, res: any, next: any) {
+  const header = req.headers.authorization || ''
+  const token = header.startsWith('Bearer ') ? header.slice(7) : ''
+  const datos = token ? verificarTokenEnrolamiento(JWT_SECRET, token) : null
+  if (!datos) {
+    return res.status(401).json({ mensaje: 'La autorización de enrolamiento no es válida o expiró. Iníciela de nuevo desde el panel Admin.' })
+  }
+  try {
+    const admin = await prisma.administrador.findUnique({ where: { id: datos.adminId }, select: { activo: true, debeCambiarPassword: true } })
+    if (!admin || !admin.activo || admin.debeCambiarPassword) {
+      return res.status(401).json({ mensaje: 'El administrador que autorizó el enrolamiento ya no tiene acceso.' })
+    }
+    ;(req as any).enrolamiento = datos
+    next()
+  } catch (error) {
+    console.error('[autenticarEnrolamiento] error:', error)
+    return res.status(500).json({ mensaje: 'Error interno al validar la autorización.' })
+  }
+}
+
+// GET /api/biometria/enrolamiento — datos del empleado autorizado (token del Kiosco)
+app.get('/api/biometria/enrolamiento', autenticarEnrolamiento, async (req, res) => {
+  const datos = (req as any).enrolamiento as DatosEnrolamiento
+  try {
+    const empleado = await prisma.empleado.findUnique({
+      where: { numeroEmpleado: datos.numeroEmpleado },
+      include: { sede: { select: { id: true, nombre: true } }, area: { select: { id: true, nombre: true } } },
+    })
+    if (!empleado) return res.status(404).json({ mensaje: 'Empleado no encontrado.' })
+    res.setHeader('Cache-Control', 'no-store')
+    return res.json({
+      empleado: resumenEmpleadoKiosco(empleado),
+      expiraEn: datos.expiraEn,
+      capturasDisponibles: capturasEnrolamiento.disponibles(datos.jti),
+    })
+  } catch (error) {
+    console.error('[GET /api/biometria/enrolamiento] error:', error)
+    return res.status(500).json({ mensaje: 'Error interno al consultar el enrolamiento.' })
+  }
+})
+
+// POST /api/biometria/enrolamiento/fotos — una captura del Kiosco (token del Kiosco)
+app.post('/api/biometria/enrolamiento/fotos', autenticarEnrolamiento, async (req, res) => {
+  const datos = (req as any).enrolamiento as DatosEnrolamiento
+  if (capturasEnrolamiento.disponibles(datos.jti) <= 0) {
+    return res.status(429).json({ mensaje: 'Esta autorización ya completó sus capturas. Inicie un nuevo enrolamiento desde el panel Admin.' })
+  }
+  try {
+    const r = await registrarReferenciaFacial(res, datos.numeroEmpleado, (req.body as { fotoBase64?: unknown })?.fotoBase64, {
+      administradorId: datos.adminId,
+      origen: 'kiosco',
+      ip: req.ip,
+    })
+    if ('error' in r) return r.error
+    capturasEnrolamiento.registrar(datos.jti, datos.expiraEn)
+    return res.status(201).json({
+      mensaje: 'Captura registrada.',
+      capturasRestantes: capturasEnrolamiento.disponibles(datos.jti),
+    })
+  } catch (error) {
+    console.error('[POST /api/biometria/enrolamiento/fotos] error:', error)
+    return res.status(500).json({ mensaje: 'Error interno al registrar la captura.' })
+  }
+})
+
+// ============================================================
+// 7. HEALTH CHECK
 // ============================================================
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }))

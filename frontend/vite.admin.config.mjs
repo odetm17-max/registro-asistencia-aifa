@@ -22,17 +22,15 @@ export default defineConfig({
       'lucide-react',
     ],
   },
-  build: { outDir: '../dist-admin' },
+  // Sin sourcemaps en producción: el código fuente original no se publica
+  // emptyOutDir: dist está fuera de frontend/ y Vite no lo limpiaría (quedarían bundles viejos)
+  build: { outDir: '../dist-admin', emptyOutDir: true, sourcemap: false },
   server: {
     host: '0.0.0.0',
     port: 5173,
     strictPort: true,
+    // Solo /api (Express). El servicio facial es interno: el navegador no lo usa.
     proxy: {
-      '/face-api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-        rewrite: (path) => path.slice('/face-api'.length) || '/',
-      },
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
@@ -44,12 +42,8 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 4173,
     strictPort: true,
+    // Solo /api (Express). El servicio facial es interno: el navegador no lo usa.
     proxy: {
-      '/face-api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-        rewrite: (path) => path.slice('/face-api'.length) || '/',
-      },
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,

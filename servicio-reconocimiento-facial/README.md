@@ -5,6 +5,22 @@ referencias biométricas. No registra asistencia: solo identifica al empleado y
 devuelve `puede_registrar_asistencia` como información para el backend principal,
 que conserva la responsabilidad de los 4 eventos (RN-02).
 
+## Seguridad (servicio interno)
+
+Este servicio **no se expone al navegador**. Solo el backend Express lo llama,
+enviando la cabecera `X-Internal-Api-Key` con el valor de `AIFA_FACIAL_API_KEY`
+(la misma variable en ambos servicios, mínimo 32 caracteres aleatorios).
+
+- Sin `AIFA_FACIAL_API_KEY` configurada, todas las rutas responden `503`.
+- Con una clave ausente o incorrecta responden `401` (comparación en tiempo constante).
+- `GET /health` es público pero mínimo (`ok`, `listo_para_reconocimiento`); el
+  detalle solo se entrega con la clave interna.
+- No hay CORS: el navegador nunca llama a este servicio.
+- `/docs` y `/openapi.json` están deshabilitados salvo `AIFA_FACIAL_DOCS=1`
+  (solo desarrollo).
+- Escuche siempre en una interfaz privada (`--host 127.0.0.1` o la red interna
+  de Docker); no publique el puerto 8000 en Internet.
+
 ## Ejecutar y abrir Swagger
 
 Desde `servicio-reconocimiento-facial`:
@@ -25,8 +41,8 @@ También puede usarse el Python global si ya tiene `psycopg`, `fastapi` y
 python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Swagger: <http://127.0.0.1:8000/docs> (OpenAPI:
-<http://127.0.0.1:8000/openapi.json>).
+Swagger (solo con `AIFA_FACIAL_DOCS=1`): <http://127.0.0.1:8000/docs>
+(OpenAPI: <http://127.0.0.1:8000/openapi.json>).
 
 Variables de configuración: copiar `.env.example` como `.env` o exportarlas en
 el proceso. `DATABASE_URL` debe apuntar al PostgreSQL con el esquema aplicado.

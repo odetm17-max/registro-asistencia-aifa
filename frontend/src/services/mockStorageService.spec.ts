@@ -1,15 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AttendanceRecord, EventType } from '../types';
 
 vi.mock('./apiClient', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./apiClient')>();
   return {
     ...actual,
-    apiAddAttendanceRecord: vi.fn(),
     apiCreateEmployee: vi.fn(),
     apiDeleteEmployee: vi.fn(),
-    apiGetDailyLogs: vi.fn(),
-    apiGetEmployeeByNumber: vi.fn(),
+    apiRegisterAdmin: vi.fn(),
     apiGetEmployees: vi.fn(),
     apiLogin: vi.fn(),
     apiToggleEmployeeStatus: vi.fn(),
@@ -20,31 +17,26 @@ vi.mock('./apiClient', async (importOriginal) => {
 
 import {
   ApiError,
-  apiAddAttendanceRecord,
   apiCreateEmployee,
   apiDeleteEmployee,
-  apiGetDailyLogs,
-  apiGetEmployeeByNumber,
   apiGetEmployees,
   apiLogin,
+  apiRegisterAdmin,
   apiToggleEmployeeStatus,
   apiUpdateAdminPassword,
   apiUpdateEmployee,
 } from './apiClient';
 import {
-  addAttendanceRecord,
   authenticateAdmin,
   deleteEmployee,
-  fetchDailyLogsFromBackend,
+  clearAdminBrowserData,
   getAdminUser,
   registerAdminUser,
   updateAdminPassword,
   saveEmployee,
-  syncEmployeeByNumberFromBackend,
-  syncDailyLogsFromBackend,
+  purgeLegacyBrowserData,
   syncEmployeesFromBackend,
   toggleEmployeeStatus,
-  type NewAttendanceInput,
 } from './mockStorageService';
 
 const storage = new Map<string, string>();
@@ -53,57 +45,16 @@ const localStorageMock = {
   setItem: (key: string, value: string) => storage.set(key, value),
   removeItem: (key: string) => storage.delete(key),
 };
-const attendanceKey = 'cargo_attendance_v1';
 const employeesKey = 'cargo_employees_v1';
-const date = '2026-05-04';
 
-function record(
-  id: string,
-  employeeNumber: string,
-  recordDate = date,
-): AttendanceRecord {
-  return {
-    id,
-    employeeNumber,
-    employeeName: `Empleado ${employeeNumber}`,
-    eventType: 'ENTRADA',
-    punctualityStatus: 'A_TIEMPO',
-    date: recordDate,
-    time: '09:00:00',
-    timestamp: new Date(`${recordDate}T09:00:00`).getTime(),
-    sede: null,
-    area: null,
-    fotografiaId: null,
-    photoUrl: 'data:image/jpeg;base64,photo',
-    lateMinutes: 0,
-  };
-}
-
-function newAttendance(eventType: EventType = 'ENTRADA'): NewAttendanceInput {
-  return {
-    employee: {
-      employeeNumber: '100',
-      fullName: 'Empleado 100',
-      sede: 'Terminal A',
-      area: 'Operaciones',
-    },
-    eventType,
-    photoBase64: 'data:image/jpeg;base64,photo',
-  };
-}
-
-function storedRecords(): AttendanceRecord[] {
-  return JSON.parse(storage.get(attendanceKey) || '[]') as AttendanceRecord[];
-}
-
-describe('kiosk attendance cache', () => {
+describe('admin services and browser storage', () => {
   beforeEach(() => {
     storage.clear();
     vi.stubGlobal('localStorage', localStorageMock);
-    vi.mocked(apiAddAttendanceRecord).mockReset();
+    // El padrón vive en sessionStorage; se comparte el mismo mapa para las aserciones
+    vi.stubGlobal('sessionStorage', localStorageMock);
     vi.mocked(apiCreateEmployee).mockReset();
-    vi.mocked(apiGetDailyLogs).mockReset();
-    vi.mocked(apiGetEmployeeByNumber).mockReset();
+    vi.mocked(apiRegisterAdmin).mockReset();
     vi.mocked(apiGetEmployees).mockReset();
     vi.mocked(apiLogin).mockReset();
     vi.mocked(apiUpdateEmployee).mockReset();
@@ -114,171 +65,6 @@ describe('kiosk attendance cache', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  it('replaces only the queried employee and date, including an empty server day', async () => {
-    const employeeDay = record('stale', '100');
-    const otherEmployee = record('other', '200');
-    const previousDay = record('previous', '100', '2026-05-03');
-    storage.set(attendanceKey, JSON.stringify([employeeDay, otherEmployee, previousDay]));
-    vi.mocked(apiGetDailyLogs).mockResolvedValue({
-      eventos: [],
-      siguiente: 'ENTRADA',
-      asistencias: [],
-    });
-
-    await expect(syncDailyLogsFromBackend('100', date)).resolves.toEqual([]);
-
-    expect(storedRecords()).toEqual([otherEmployee, previousDay]);
-  });
-
-  it('keeps the existing cache unchanged when the daily-log request fails', async () => {
-    const cached = record('cached', '100');
-    const otherEmployee = record('other', '200');
-    storage.set(attendanceKey, JSON.stringify([cached, otherEmployee]));
-    vi.mocked(apiGetDailyLogs).mockRejectedValue(new Error('offline'));
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    await expect(syncDailyLogsFromBackend('100', date)).resolves.toEqual([cached]);
-
-    expect(storedRecords()).toEqual([cached, otherEmployee]);
-  });
-
-  it('returns server progress and replaces only that employee day in the cache', async () => {
-    const stale = record('stale', '100');
-    const otherEmployee = record('other', '200');
-    const previousDay = record('previous', '100', '2026-05-03');
-    const serverRecord = record('server', '100');
-    storage.set(
-      attendanceKey,
-      JSON.stringify([stale, otherEmployee, previousDay]),
-    );
-    vi.mocked(apiGetDailyLogs).mockResolvedValue({
-      eventos: ['ENTRADA'],
-      siguiente: 'SALIDA_A_COMER',
-      asistencias: [serverRecord],
-    });
-
-    await expect(
-      fetchDailyLogsFromBackend('100', date),
-    ).resolves.toEqual({
-      records: [serverRecord],
-      nextEvent: 'SALIDA_A_COMER',
-    });
-
-    expect(storedRecords()).toEqual([
-      otherEmployee,
-      previousDay,
-      serverRecord,
-    ]);
-  });
-
-  it('propagates server progress failures for automatic kiosk marking', async () => {
-    vi.mocked(apiGetDailyLogs).mockRejectedValue(new Error('Express offline'));
-
-    await expect(
-      fetchDailyLogsFromBackend('100', date),
-    ).rejects.toThrow('Express offline');
-  });
-
-  it('returns server records even when the browser date differs from the server day', async () => {
-    // Ej. 19:30 en México = día siguiente en UTC: el filtro por fecha del cliente los ocultaba.
-    const serverRecord = record('server', '100', '2026-05-04');
-    vi.mocked(apiGetDailyLogs).mockResolvedValue({
-      eventos: ['ENTRADA'],
-      siguiente: 'SALIDA_A_COMER',
-      asistencias: [serverRecord],
-    });
-
-    await expect(
-      fetchDailyLogsFromBackend('100', '2026-05-05'),
-    ).resolves.toEqual({ records: [serverRecord], nextEvent: 'SALIDA_A_COMER' });
-    expect(storedRecords()).toEqual([serverRecord]);
-  });
-
-  it('does not cache an attendance event when the backend rejects the save', async () => {
-    vi.mocked(apiAddAttendanceRecord).mockRejectedValue(new Error('rejected'));
-
-    await expect(addAttendanceRecord(newAttendance())).rejects.toThrow('rejected');
-
-    expect(storedRecords()).toEqual([]);
-  });
-
-  it('builds the saved record from Express punctuality, date and time', async () => {
-    vi.mocked(apiAddAttendanceRecord).mockResolvedValue({
-      tipo: 'ENTRADA',
-      estatusPuntualidad: 'RETARDO',
-      siguiente: 'SALIDA_A_COMER',
-      asistencia: { id: 'server-id' },
-      fotografiaId: 'photo-id',
-      timestamp: '2026-05-05T01:30:00.000Z',
-      fecha: '2026-05-04',
-      hora: '19:30:00',
-    });
-
-    const saved = await addAttendanceRecord(newAttendance());
-
-    expect(saved.nextEvent).toBe('SALIDA_A_COMER');
-    expect(saved.record).toMatchObject({
-      id: 'server-id',
-      eventType: 'ENTRADA',
-      punctualityStatus: 'RETARDO',
-      date: '2026-05-04',
-      time: '19:30:00',
-      fotografiaId: 'photo-id',
-    });
-    // Sin minutos reales de Express no se inventa un 0.
-    expect(saved.record.lateMinutes).toBeUndefined();
-    expect(storedRecords().map(({ id }) => id)).toEqual(['server-id']);
-    // La foto base64 se envía a Express pero no se guarda en localStorage.
-    expect(storage.get(attendanceKey)).not.toContain('base64');
-  });
-
-  it('keeps the real late and early-leave minutes returned by Express', async () => {
-    vi.mocked(apiAddAttendanceRecord).mockResolvedValue({
-      tipo: 'ENTRADA',
-      estatusPuntualidad: 'RETARDO',
-      minutosRetardo: 12,
-      minutosSalidaAnticipada: null,
-      siguiente: 'SALIDA_A_COMER',
-      asistencia: { id: 'server-id' },
-      timestamp: '2026-05-04T15:12:00.000Z',
-      fecha: '2026-05-04',
-      hora: '09:12:00',
-    });
-
-    const { record } = await addAttendanceRecord(newAttendance());
-
-    expect(record.lateMinutes).toBe(12);
-    expect(record.earlyLeaveMinutes).toBeUndefined();
-  });
-
-  it('falls back to the serialized Prisma date/time and reports a completed day', async () => {
-    vi.mocked(apiAddAttendanceRecord).mockResolvedValue({
-      tipo: 'SALIDA',
-      estatusPuntualidad: 'A_TIEMPO',
-      siguiente: 'JORNADA_COMPLETADA',
-      asistencia: {
-        id: 'server-id',
-        fecha: '2026-05-04T00:00:00.000Z',
-        hora: '1970-01-01T18:02:10.000Z',
-      },
-      timestamp: '2026-05-05T00:02:10.000Z',
-    });
-
-    const saved = await addAttendanceRecord(newAttendance('SALIDA'));
-
-    expect(saved.nextEvent).toBeNull();
-    expect(saved.record).toMatchObject({ date: '2026-05-04', time: '18:02:10' });
-  });
-
-  it('rejects a save response without the attendance id', async () => {
-    vi.mocked(apiAddAttendanceRecord).mockResolvedValue({ mensaje: 'ok' });
-
-    await expect(addAttendanceRecord(newAttendance())).rejects.toThrow(
-      'Express no confirmó el identificador',
-    );
-    expect(storedRecords()).toEqual([]);
   });
 
   it('propagates backend employee-creation errors without caching the employee', async () => {
@@ -497,55 +283,6 @@ describe('kiosk attendance cache', () => {
     ).rejects.toThrow('No se pudo conectar con el servidor');
   });
 
-  it('uses the backend employee even when the kiosk cache has stale details', async () => {
-    const cachedEmployee = {
-      id: 'local-25156',
-      employeeNumber: '25156',
-      fullName: 'Nombre local obsoleto',
-      sede: 'Sede Central',
-      area: 'Área de Prueba',
-      status: 'INACTIVO' as const,
-      registeredAt: new Date().toISOString(),
-    };
-    const serverEmployee = {
-      ...cachedEmployee,
-      id: 'database-25156',
-      fullName: 'Nombre desde Express',
-      status: 'ACTIVO' as const,
-    };
-    storage.set(employeesKey, JSON.stringify([cachedEmployee]));
-    vi.mocked(apiGetEmployeeByNumber).mockResolvedValue(serverEmployee);
-
-    await expect(
-      syncEmployeeByNumberFromBackend('25156'),
-    ).resolves.toEqual(serverEmployee);
-
-    const employees = JSON.parse(
-      storage.get(employeesKey) || '[]',
-    ) as typeof serverEmployee[];
-    expect(employees[0]).toEqual(serverEmployee);
-  });
-
-  it('does not accept a cached employee when Express reports it missing', async () => {
-    const cachedEmployee = {
-      id: 'local-25156',
-      employeeNumber: '25156',
-      fullName: 'Nombre local obsoleto',
-      sede: 'Sede Central',
-      area: 'Área de Prueba',
-      status: 'ACTIVO' as const,
-      registeredAt: new Date().toISOString(),
-    };
-    storage.set(employeesKey, JSON.stringify([cachedEmployee]));
-    vi.mocked(apiGetEmployeeByNumber).mockResolvedValue(null);
-
-    await expect(
-      syncEmployeeByNumberFromBackend('25156'),
-    ).resolves.toBeNull();
-    expect(JSON.parse(storage.get(employeesKey) || '[]')).toEqual([
-      cachedEmployee,
-    ]);
-  });
   describe('audited deactivation and deletion', () => {
     const active = {
       id: '100',
@@ -706,5 +443,96 @@ describe('kiosk attendance cache', () => {
       error: 'El correo del administrador debe pertenecer al dominio @carga-aerea.com.',
     });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  describe('no credentials or sensitive data in the browser', () => {
+    it('never stores a password hash after login or password change', async () => {
+      vi.mocked(apiLogin).mockResolvedValue({
+        ok: true,
+        status: 200,
+        data: { token: 'jwt', id: 'a1', usuario: 'admin', email: 'admin@carga-aerea.com' },
+      });
+      await authenticateAdmin('admin', 'Secreta#2026');
+      vi.mocked(apiUpdateAdminPassword).mockResolvedValue({ ok: true, status: 200, data: {} });
+      await updateAdminPassword('Nueva#Clave2026', 'Secreta#2026');
+
+      const stored = storage.get('cargo_admin_user_v1') ?? '';
+      expect(stored).not.toContain('passwordHash');
+      expect(stored).not.toContain('Secreta');
+      expect(stored).not.toContain('Nueva#Clave');
+    });
+
+    it('purges legacy hashes, attendance and roster caches left by older versions', () => {
+      storage.set(
+        'cargo_admin_user_v1',
+        JSON.stringify({ id: 'a1', username: 'admin', email: '', passwordHash: 'h1:deadbeef', mustChangePassword: false }),
+      );
+      storage.set('cargo_attendance_v1', '[{"employeeNumber":"100"}]');
+      storage.set('cargo_employees_v1', '[{"employeeNumber":"100"}]');
+
+      purgeLegacyBrowserData();
+
+      expect(storage.get('cargo_admin_user_v1')).not.toContain('passwordHash');
+      expect(JSON.parse(storage.get('cargo_admin_user_v1') || '{}').username).toBe('admin');
+      expect(storage.has('cargo_attendance_v1')).toBe(false);
+      expect(storage.has('cargo_employees_v1')).toBe(false);
+    });
+
+    it('removes a legacy demo profile without username', () => {
+      storage.set('cargo_admin_user_v1', JSON.stringify({ passwordHash: 'h1:x' }));
+      purgeLegacyBrowserData();
+      expect(storage.has('cargo_admin_user_v1')).toBe(false);
+    });
+
+    it('clears the admin profile and roster on logout', () => {
+      storage.set('cargo_admin_user_v1', JSON.stringify({ username: 'admin' }));
+      storage.set(employeesKey, '[]');
+      clearAdminBrowserData();
+      expect(storage.has('cargo_admin_user_v1')).toBe(false);
+      expect(storage.has(employeesKey)).toBe(false);
+    });
+
+    it('does not invent a demo admin when nothing is stored', () => {
+      expect(getAdminUser()).toMatchObject({ username: '', email: '' });
+    });
+  });
+
+  describe('admin registration depends only on the backend', () => {
+    const input = {
+      username: 'operador2',
+      email: 'operador2@carga-aerea.com',
+      password: 'Operador#2026',
+      authorizationCode: 'codigo-que-solo-conoce-el-servidor',
+    };
+
+    it('sends the code to Express and stores nothing locally', async () => {
+      vi.mocked(apiRegisterAdmin).mockResolvedValue({
+        ok: true,
+        status: 201,
+        data: { id: 'b2', username: 'operador2', rol: 'ADMIN', email: 'operador2@carga-aerea.com' },
+      });
+
+      await expect(registerAdminUser(input)).resolves.toMatchObject({ ok: true, user: { username: 'operador2' } });
+      expect(apiRegisterAdmin).toHaveBeenCalledWith({
+        usuario: 'operador2',
+        password: 'Operador#2026',
+        authorizationCode: 'codigo-que-solo-conoce-el-servidor',
+        email: 'operador2@carga-aerea.com',
+      });
+      expect(storage.size).toBe(0);
+    });
+
+    it('returns the server rejection (invalid code or disabled registration)', async () => {
+      vi.mocked(apiRegisterAdmin).mockResolvedValue({
+        ok: false,
+        status: 403,
+        error: 'Código de autorización inválido.',
+      });
+      await expect(registerAdminUser(input)).resolves.toEqual({
+        ok: false,
+        error: 'Código de autorización inválido.',
+      });
+      expect(storage.size).toBe(0);
+    });
   });
 });

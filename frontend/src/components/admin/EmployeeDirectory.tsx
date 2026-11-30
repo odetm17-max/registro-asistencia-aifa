@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Filter, Search, UserPlus } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Filter, Search, UserPlus } from 'lucide-react';
 import type { Employee } from '../../types';
 import {
-  bulkImportExcel,
   deleteEmployee,
   getAreas,
   getEmployees,
@@ -11,12 +10,14 @@ import {
   syncEmployeesFromBackend,
   toggleEmployeeStatus,
 } from '../../services/mockStorageService';
-import { apiRegistrarFotoBiometrica } from '../../services/apiClient';
+import {
+  apiCreateEnrollmentAuthorization,
+  apiRegistrarFotoBiometrica,
+} from '../../services/apiClient';
 import { KIOSK_URL } from '../../admin/config';
 import { buildKioskEnrollmentUrl, readEnrollmentResult } from '../../utils/facialEnrollment';
 import { EmployeeCrudTable } from './EmployeeCrudTable';
 import { EmployeeFormModal, type EmployeeDraft } from './EmployeeFormModal';
-import { ExcelImportModal } from './ExcelImportModal';
 import { ReasonPromptModal } from './ReasonPromptModal';
 
 export function EmployeeDirectory() {
@@ -30,7 +31,6 @@ export function EmployeeDirectory() {
     mode: 'create' | 'edit';
     draft: EmployeeDraft | null;
   }>({ open: false, mode: 'create', draft: null });
-  const [importOpen, setImportOpen] = useState(false);
   // Acción auditada que requiere motivo (desactivar o eliminar)
   const [reasonDialog, setReasonDialog] = useState<{
     kind: 'deactivate' | 'delete';
@@ -137,16 +137,9 @@ export function EmployeeDirectory() {
 
     if (photo) {
       try {
-        // FastAPI exige sede/área como texto (las valida y luego usa las de
-        // PostgreSQL); se envía el nombre confirmado por Express.
-        await apiRegistrarFotoBiometrica({
-          nombre: saved.fullName,
-          numeroEmpleado: saved.employeeNumber,
-          area: saved.area || 'Sin asignar',
-          sede: saved.sede || 'Sin asignar',
-          estado: saved.status,
-          fotoBase64: photo,
-        });
+        // Vía Express (JWT de admin): convierte a JPEG ≤ 2 MB y Express lo reenvía
+        // al servicio facial con la clave interna.
+        await apiRegistrarFotoBiometrica(saved.employeeNumber, photo);
       } catch (error) {
         return {
           saved,
@@ -167,10 +160,23 @@ export function EmployeeDirectory() {
     const { saved, photoError } = await persistEmployee(draft, photo);
     if (photoError) return photoError;
 
+    // Autorización firmada por Express (10 min, solo este empleado). Sin ella el
+    // Kiosco no permite registrar rostros.
+    let token: string;
+    try {
+      ({ token } = await apiCreateEnrollmentAuthorization(saved.employeeNumber));
+    } catch (error) {
+      return `Empleado guardado, pero no se pudo autorizar el registro facial: ${errorMessage(
+        error,
+        'Error desconocido.',
+      )}`;
+    }
+
     const returnUrl = new URL(window.location.href);
     returnUrl.searchParams.set('tab', 'employees');
+    returnUrl.hash = '';
     window.location.assign(
-      buildKioskEnrollmentUrl(KIOSK_URL, saved.employeeNumber, returnUrl.toString()),
+      buildKioskEnrollmentUrl(KIOSK_URL, saved.employeeNumber, returnUrl.toString(), token),
     );
     return null;
   };
@@ -249,16 +255,6 @@ export function EmployeeDirectory() {
     }
   };
 
-  const handleImport = (rows: Partial<Employee>[]) => {
-    const result = bulkImportExcel(rows);
-    refresh();
-    setImportOpen(false);
-    notify(
-      true,
-      `Importación completada: ${result.created} altas y ${result.updated} actualizaciones.`,
-    );
-  };
-
   return (
     <div className="admin-stack">
       {flash && (
@@ -334,14 +330,6 @@ export function EmployeeDirectory() {
           </select>
         </div>
         <div className="toolbar-actions">
-          <button
-            type="button"
-            onClick={() => setImportOpen(true)}
-            className="btn btn-outline btn-md"
-          >
-            <FileSpreadsheet size={15} />
-            Importar Excel
-          </button>
           <button
             type="button"
             onClick={() => setFormState({ open: true, mode: 'create', draft: null })}
@@ -424,12 +412,6 @@ export function EmployeeDirectory() {
         />
       )}
 
-      <ExcelImportModal
-        open={importOpen}
-        existingEmployees={employees}
-        onClose={() => setImportOpen(false)}
-        onImport={handleImport}
-      />
     </div>
   );
 }

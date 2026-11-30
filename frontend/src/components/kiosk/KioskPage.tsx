@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react';
-import {
-  addAttendanceRecord,
-  fetchDailyLogsFromBackend,
-  syncEmployeeByNumberFromBackend,
-} from '../../services/mockStorageService';
 import type { AttendanceRecord, Employee, EventType } from '../../types';
 import { useServerClock } from '../../hooks/useServerClock';
-import { apiReconocerRostro } from '../../services/apiClient';
+import { apiMarkAttendanceByFace } from '../../services/apiClient';
 import { BrandLogo } from '../BrandLogo';
 import { AttendanceReceipt } from './AttendanceReceipt';
 import { WebcamCapture } from './WebcamCapture';
@@ -39,92 +34,50 @@ export function KioskPage() {
     setCaptureMessage(null);
     setReceipt(null);
 
+    // Un solo paso en el servidor: Express valida la foto, la reconoce en el
+    // servicio facial y registra el siguiente evento del empleado RECONOCIDO.
+    // El Kiosco nunca indica a quién marcar ni consulta el padrón.
     try {
-      const recognition = await apiReconocerRostro(photoUrl);
-      if (!recognition.matched) {
-        setCapturedPhoto(photoUrl);
-        setCapturedEmployee(null);
-        setCaptureMissed(true);
-        setCaptureMessage('No se reconoció el rostro. Verifique que el empleado tenga una foto registrada e intente nuevamente.');
-        return;
+      const result = await apiMarkAttendanceByFace(photoUrl);
+      switch (result.status) {
+        case 'REGISTRADO':
+          setCapturedEmployee(null);
+          setCapturedPhoto(null);
+          setCaptureMissed(false);
+          setReceipt({
+            employee: result.employee,
+            eventType: result.record.eventType,
+            savedRecord:
+              result.dailyLogs.find((log) => log.id === result.record.id) ?? result.record,
+            dailyLogs: result.dailyLogs.length ? result.dailyLogs : [result.record],
+            nextEvent: result.nextEvent,
+            message: null,
+          });
+          return;
+        case 'JORNADA_COMPLETADA':
+          setCapturedEmployee(null);
+          setCapturedPhoto(null);
+          setCaptureMissed(false);
+          setReceipt({
+            employee: result.employee,
+            eventType: null,
+            savedRecord: null,
+            dailyLogs: result.dailyLogs,
+            nextEvent: null,
+            message: null,
+          });
+          return;
+        case 'INACTIVO':
+          setCapturedPhoto(photoUrl);
+          setCapturedEmployee(result.employee);
+          setCaptureMissed(false);
+          return;
+        default:
+          setCapturedPhoto(photoUrl);
+          setCapturedEmployee(null);
+          setCaptureMissed(true);
+          setCaptureMessage(result.message);
       }
-
-      if (!recognition.numero_empleado) {
-        throw new Error('El servicio facial encontró una coincidencia, pero no devolvió el número de empleado.');
-      }
-
-      const employee = await syncEmployeeByNumberFromBackend(
-        recognition.numero_empleado,
-      );
-      if (!employee) {
-        setCapturedPhoto(photoUrl);
-        setCapturedEmployee(null);
-        setCaptureMissed(true);
-        setCaptureMessage('El rostro coincide con una foto registrada, pero el empleado no existe en el directorio de Express.');
-        return;
-      }
-      if (employee.status !== 'ACTIVO') {
-        setCapturedPhoto(photoUrl);
-        setCapturedEmployee(employee);
-        setCaptureMissed(false);
-        return;
-      }
-
-      const { records, nextEvent } = await fetchDailyLogsFromBackend(
-        employee.employeeNumber,
-        clock.dateStr,
-      );
-      if (!nextEvent) {
-        setCapturedEmployee(null);
-        setCapturedPhoto(null);
-        setCaptureMissed(false);
-        setCaptureMessage(null);
-        setReceipt({
-          employee,
-          eventType: null,
-          savedRecord: null,
-          dailyLogs: records,
-          nextEvent: null,
-          message: null,
-        });
-        return;
-      }
-
-      // Express decide el tipo, la puntualidad (turno real) y la fecha/hora (zona MX).
-      const { record: savedRecord, nextEvent: nextFromSave } = await addAttendanceRecord({
-        employee,
-        eventType: nextEvent,
-        photoBase64: photoUrl,
-      });
-
-      let updatedLogs = [...records, savedRecord];
-      let followingEvent: EventType | null = nextFromSave;
-      let refreshMessage: string | null = null;
-      try {
-        const refreshed = await fetchDailyLogsFromBackend(
-          employee.employeeNumber,
-          savedRecord.date || clock.dateStr,
-        );
-        updatedLogs = refreshed.records;
-        followingEvent = refreshed.nextEvent;
-      } catch {
-        refreshMessage =
-          'El evento se guardó, pero no se pudo volver a consultar el progreso del día.';
-      }
-
-      setCapturedEmployee(null);
-      setCapturedPhoto(null);
-      setCaptureMissed(false);
-      setCaptureMessage(null);
-      setReceipt({
-        employee,
-        eventType: savedRecord.eventType,
-        savedRecord:
-          updatedLogs.find((log) => log.id === savedRecord.id) ?? savedRecord,
-        dailyLogs: updatedLogs,
-        nextEvent: followingEvent,
-        message: refreshMessage,
-      });
     } catch (error) {
       setCapturedPhoto(photoUrl);
       setCapturedEmployee(null);

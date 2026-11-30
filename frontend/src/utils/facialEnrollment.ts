@@ -12,6 +12,11 @@ export interface EnrollmentRequest {
   employeeNumber: string;
   /** URL validada a la que se vuelve al terminar o cancelar. */
   returnUrl: string;
+  /**
+   * Autorización firmada por Express (token de enrolamiento). Viaja en el
+   * fragmento `#token=` para no llegar a servidores, logs ni encabezados Referer.
+   */
+  token: string;
 }
 
 export interface EnrollmentResult {
@@ -22,16 +27,25 @@ export interface EnrollmentResult {
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
-/** URL del Kiosco en modo registro facial para un empleado. */
+/** URL del Kiosco en modo registro facial, con la autorización en el fragmento. */
 export function buildKioskEnrollmentUrl(
   kioskBaseUrl: string,
   employeeNumber: string,
   returnUrl: string,
+  token: string,
 ): string {
   const url = new URL(kioskBaseUrl);
   url.searchParams.set('modo', ENROLLMENT_MODE);
   url.searchParams.set('empleado', employeeNumber);
   url.searchParams.set('returnUrl', returnUrl);
+  url.hash = new URLSearchParams({ token }).toString();
+  return url.toString();
+}
+
+/** La misma URL sin el fragmento (para quitar el token de la barra y del historial). */
+export function stripEnrollmentToken(currentUrl: string): string {
+  const url = new URL(currentUrl);
+  url.hash = '';
   return url.toString();
 }
 
@@ -91,7 +105,15 @@ export function parseEnrollmentRequest(
   const employeeNumber = (url.searchParams.get('empleado') ?? '').trim();
   const numberError = validateEmployeeNumber(employeeNumber);
   if (numberError) return { error: numberError, returnUrl };
-  return { employeeNumber, returnUrl };
+  // Sin autorización del Admin no hay modo de registro facial
+  const token = new URLSearchParams(url.hash.replace(/^#/, '')).get('token')?.trim() ?? '';
+  if (!token) {
+    return {
+      error: 'Falta la autorización del administrador. Inicie el registro facial desde el panel Admin.',
+      returnUrl,
+    };
+  }
+  return { employeeNumber, returnUrl, token };
 }
 
 /** `returnUrl` con el resultado del registro para que el Admin lo muestre. */

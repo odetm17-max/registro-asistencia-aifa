@@ -3,6 +3,7 @@ import {
   buildKioskEnrollmentUrl,
   buildReturnUrlWithResult,
   parseEnrollmentRequest,
+  stripEnrollmentToken,
   readEnrollmentResult,
   resolveReturnUrl,
 } from './facialEnrollment';
@@ -12,12 +13,15 @@ const ADMIN = 'http://localhost:5173/?tab=employees';
 const FALLBACK = 'http://localhost:5173/';
 
 describe('buildKioskEnrollmentUrl', () => {
-  it('adds the explicit enrollment parameters, encoding the return URL', () => {
-    const url = new URL(buildKioskEnrollmentUrl(KIOSK, '00123', ADMIN));
+  it('adds the explicit enrollment parameters and the token only in the fragment', () => {
+    const url = new URL(buildKioskEnrollmentUrl(KIOSK, '00123', ADMIN, 'tok.en+/='));
     expect(url.origin + url.pathname).toBe('http://localhost:5174/');
     expect(url.searchParams.get('modo')).toBe('registro-facial');
     expect(url.searchParams.get('empleado')).toBe('00123');
     expect(url.searchParams.get('returnUrl')).toBe(ADMIN);
+    expect(url.searchParams.has('token')).toBe(false);
+    expect(new URLSearchParams(url.hash.slice(1)).get('token')).toBe('tok.en+/=');
+    expect(stripEnrollmentToken(url.toString())).not.toContain('#');
   });
 });
 
@@ -60,13 +64,25 @@ describe('parseEnrollmentRequest', () => {
     expect(parseEnrollmentRequest('http://localhost:5174/?empleado=123', options)).toBeNull();
   });
 
-  it('reads the employee number and a validated return URL', () => {
-    const url = buildKioskEnrollmentUrl(KIOSK, '00123', ADMIN);
-    expect(parseEnrollmentRequest(url, options)).toEqual({ employeeNumber: '00123', returnUrl: ADMIN });
+  it('reads the employee number, the token and a validated return URL', () => {
+    const url = buildKioskEnrollmentUrl(KIOSK, '00123', ADMIN, 'jwt-enrolamiento');
+    expect(parseEnrollmentRequest(url, options)).toEqual({
+      employeeNumber: '00123',
+      returnUrl: ADMIN,
+      token: 'jwt-enrolamiento',
+    });
+  });
+
+  it('refuses the enrollment mode without an admin authorization token', () => {
+    const url = `${KIOSK}?modo=registro-facial&empleado=00123&returnUrl=${encodeURIComponent(ADMIN)}`;
+    expect(parseEnrollmentRequest(url, options)).toEqual({
+      error: expect.stringContaining('autorización del administrador'),
+      returnUrl: ADMIN,
+    });
   });
 
   it('reports an invalid employee number while keeping a safe return URL', () => {
-    const url = buildKioskEnrollmentUrl(KIOSK, 'EMP-1', 'https://evil.example/');
+    const url = buildKioskEnrollmentUrl(KIOSK, 'EMP-1', 'https://evil.example/', 'jwt');
     expect(parseEnrollmentRequest(url, options)).toEqual({
       error: expect.stringContaining('únicamente dígitos'),
       returnUrl: FALLBACK,

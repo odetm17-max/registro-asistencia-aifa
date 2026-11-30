@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AdminTab } from '../types';
 import {
+  clearAdminBrowserData,
   getAdminUser,
   syncAdminProfileFromBackend,
 } from '../services/mockStorageService';
@@ -52,6 +53,8 @@ export function AdminApp() {
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
     removeStoredToken();
+    // No dejar perfil ni padrón de empleados en el navegador
+    clearAdminBrowserData();
     setAdminAuthed(false);
     setAdminInitialTab('dashboard');
     setSessionNotice(notice ?? null);

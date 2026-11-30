@@ -1,3 +1,4 @@
+import { prepareJpegPhoto } from '../utils/imageProcessing';
 import {
   parsePunctualityStatus,
   type AdminUser,
@@ -124,14 +125,20 @@ function notifyAuthFailure(path: string, status: number, body: unknown, hadToken
 
 interface RequestOptions extends RequestInit {
   timeoutMs?: number;
+  /**
+   * Token explícito: `null` = sin Authorization (Kiosco público); un string =
+   * token de enrolamiento del Kiosco. Si se omite se usa la sesión del Admin.
+   */
+  authToken?: string | null;
 }
 
 export async function apiRequest<T = any>(
   path: string,
   options: RequestOptions = {},
 ): Promise<{ ok: boolean; status: number; data?: T; error?: string }> {
-  const { timeoutMs = 8000, headers = {}, ...rest } = options;
-  const token = getStoredToken();
+  const { timeoutMs = 8000, headers = {}, authToken, ...rest } = options;
+  const usesAdminSession = authToken === undefined;
+  const token = usesAdminSession ? getStoredToken() : authToken;
 
   const reqHeaders: Record<string, string> = {
     Accept: 'application/json',
@@ -159,7 +166,8 @@ export async function apiRequest<T = any>(
     }
 
     if (!response.ok) {
-      notifyAuthFailure(path, response.status, parsedData, !!token);
+      // Solo la sesión del Admin dispara "sesión expirada"
+      notifyAuthFailure(path, response.status, parsedData, usesAdminSession && !!token);
       const errorMsg =
         (parsedData && typeof parsedData === 'object' && (parsedData.mensaje || parsedData.error)) ||
         `Error HTTP ${response.status}`;
@@ -409,12 +417,6 @@ export async function apiGetEmployees(params?: { q?: string }): Promise<Employee
   throw new ApiError(res.error || 'No se pudo consultar el directorio de empleados.', res.status);
 }
 
-export async function apiGetActiveEmployees(): Promise<Employee[]> {
-  const res = await apiRequest('/api/empleados-activos');
-  if (res.ok && Array.isArray(res.data)) return res.data.map(mapBackendEmployee);
-  return [];
-}
-
 export async function apiGetEmployeeByNumber(numero: string): Promise<Employee | null> {
   const res = await apiRequest(`/api/empleados/${encodeURIComponent(numero)}`);
   if (res.ok && res.data) return mapBackendEmployee(res.data);
@@ -439,205 +441,71 @@ export async function apiCreateEmployee(employee: {
   throw new ApiError(res.error || 'Error al crear empleado', res.status);
 }
 
-async function toBiometricPhotoFile(photo: string | File): Promise<File> {
-  let source: Blob;
-  if (typeof photo === 'string') {
-    const dataUrl = photo.startsWith('data:')
-      ? photo
-      : `data:image/jpeg;base64,${photo}`;
-    let response: Response;
-    try {
-      response = await fetch(dataUrl);
-    } catch {
-      throw new Error('No se pudo leer la fotografía seleccionada.');
-    }
-    if (!response.ok) {
-      throw new Error('No se pudo leer la fotografía seleccionada.');
-    }
-    source = await response.blob();
-  } else {
-    source = photo;
-  }
+// ============================================================
+// BIOMETRÍA (siempre vía Express; el navegador no habla con FastAPI)
+// ============================================================
 
-  const sourceType = source.type.toLowerCase();
-  if (sourceType === 'image/jpeg' || sourceType === 'image/webp') {
-    const extension = sourceType === 'image/webp' ? 'webp' : 'jpg';
-    return new File([source], `fotografia.${extension}`, { type: sourceType });
-  }
-
-  if (sourceType && !sourceType.startsWith('image/')) {
-    throw new Error('El archivo seleccionado no es una imagen.');
-  }
-
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(source);
-  } catch {
-    throw new Error('No se pudo abrir la fotografía seleccionada.');
-  }
-
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const context = canvas.getContext('2d');
-    if (!context) {
-      throw new Error('No se pudo preparar la fotografía para el registro facial.');
-    }
-    context.drawImage(bitmap, 0, 0);
-
-    const jpeg = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (blob) => {
-          if (blob) resolve(blob);
-          else reject(new Error('No se pudo convertir la fotografía a JPEG.'));
-        },
-        'image/jpeg',
-        0.9,
-      );
-    });
-    return new File([jpeg], 'fotografia.jpg', { type: 'image/jpeg' });
-  } finally {
-    bitmap.close();
-  }
+/** Foto adjunta desde el Admin → JPEG ≤ 2 MB → POST /api/biometria/empleados/:numero/fotos. */
+export async function apiRegistrarFotoBiometrica(
+  numeroEmpleado: string,
+  photo: string | Blob,
+): Promise<void> {
+  const fotoBase64 = await prepareJpegPhoto(photo);
+  const res = await apiRequest(`/api/biometria/empleados/${encodeURIComponent(numeroEmpleado)}/fotos`, {
+    method: 'POST',
+    body: JSON.stringify({ fotoBase64 }),
+    timeoutMs: 90_000,
+  });
+  if (!res.ok) throw new ApiError(res.error || 'No se pudo registrar la fotografía facial.', res.status);
 }
 
-export interface FacialRecognitionResult {
-  matched: boolean;
-  numero_empleado: string | null;
-  nombre: string | null;
-  area: string | null;
-  sede: string | null;
-  estado: Employee['status'] | null;
-  distancia: number | null;
-  umbral: number | null;
+/** Autorización temporal (token) para capturar el rostro del empleado en el Kiosco. */
+export async function apiCreateEnrollmentAuthorization(
+  numeroEmpleado: string,
+): Promise<{ token: string; expiraEn: number }> {
+  const res = await apiRequest('/api/biometria/enrolamientos', {
+    method: 'POST',
+    body: JSON.stringify({ numeroEmpleado }),
+  });
+  if (!res.ok || typeof res.data?.token !== 'string') {
+    throw new ApiError(res.error || 'No se pudo autorizar el registro facial.', res.status);
+  }
+  return { token: res.data.token, expiraEn: Number(res.data.expiraEn) || 0 };
 }
 
-function isFacialRecognitionResult(value: unknown): value is FacialRecognitionResult {
-  if (!value || typeof value !== 'object') return false;
-  const result = value as Record<string, unknown>;
-  return (
-    typeof result.matched === 'boolean' &&
-    (typeof result.numero_empleado === 'string' || result.numero_empleado === null) &&
-    (typeof result.nombre === 'string' || result.nombre === null) &&
-    (typeof result.area === 'string' || result.area === null) &&
-    (typeof result.sede === 'string' || result.sede === null) &&
-    (result.estado === 'ACTIVO' || result.estado === 'INACTIVO' || result.estado === null) &&
-    (typeof result.distancia === 'number' || result.distancia === null) &&
-    (typeof result.umbral === 'number' || result.umbral === null)
-  );
+export interface EnrollmentSession {
+  employee: Employee;
+  expiraEn: number;
+  capturasDisponibles: number;
 }
 
-function getFacialApiBaseUrl(): string {
-  const configuredUrl = import.meta.env.VITE_FACE_API_URL?.trim();
-  if (configuredUrl) return configuredUrl.replace(/\/+$/, '');
-  // En desarrollo se usa el proxy de Vite (/face-api -> 127.0.0.1:8000):
-  // funciona desde cualquier IP/dispositivo y evita bloqueos por CORS.
-  if (import.meta.env.DEV) return '/face-api';
-  throw new Error(
-    'Falta configurar VITE_FACE_API_URL con la URL compartida del servicio facial.',
-  );
+/** Kiosco: valida el token de enrolamiento y devuelve el empleado autorizado. */
+export async function apiGetEnrollmentSession(token: string): Promise<EnrollmentSession> {
+  const res = await apiRequest('/api/biometria/enrolamiento', { authToken: token });
+  if (!res.ok || !res.data?.empleado) {
+    throw new ApiError(res.error || 'La autorización de registro facial no es válida.', res.status);
+  }
+  return {
+    employee: mapBackendEmployee(res.data.empleado),
+    expiraEn: Number(res.data.expiraEn) || 0,
+    capturasDisponibles: Number(res.data.capturasDisponibles) || 0,
+  };
 }
 
-export async function apiReconocerRostro(
-  fotoBase64: string,
-): Promise<FacialRecognitionResult> {
-  const file = await toBiometricPhotoFile(fotoBase64);
-  const formData = new FormData();
-  formData.append('file', file);
-
-  const baseUrl = getFacialApiBaseUrl();
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 60_000);
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl}/reconocer-rostro`, {
-      method: 'POST',
-      body: formData,
-      signal: controller.signal,
-    });
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('El reconocimiento facial tardó demasiado. Intente capturar la foto nuevamente.');
-    }
-    throw new Error(
-      'El servicio de reconocimiento facial no está disponible. Verifique que FastAPI esté iniciado e intente de nuevo.',
-    );
-  } finally {
-    window.clearTimeout(timeout);
-  }
-
-  const contentType = response.headers.get('content-type') || '';
-  const body: unknown = contentType.includes('application/json')
-    ? await response.json().catch(() => null)
-    : null;
-
-  if (!response.ok) {
-    const detail =
-      body && typeof body === 'object' && 'detail' in body ? body.detail : null;
-    const message = typeof detail === 'string'
-      ? detail
-      : Array.isArray(detail)
-        ? detail.map((item) => (
-          typeof item === 'object' && item && 'msg' in item ? item.msg : ''
-        )).filter(Boolean).join(' ')
-        : `Error HTTP ${response.status} durante el reconocimiento facial.`;
-    throw new Error(message);
-  }
-
-  if (!isFacialRecognitionResult(body)) {
-    throw new Error('El servicio facial devolvió una respuesta inválida.');
-  }
-  return body;
-}
-
-export async function apiRegistrarFotoBiometrica(data: {
-  nombre: string;
-  numeroEmpleado: string;
-  area: string;
-  sede: string;
-  estado: Employee['status'];
-  fotoBase64: string | File;
-}): Promise<void> {
-  const file = await toBiometricPhotoFile(data.fotoBase64);
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('nombre', data.nombre);
-  formData.append('numero_empleado', data.numeroEmpleado);
-  formData.append('area', data.area);
-  formData.append('sede', data.sede);
-  formData.append('estado', data.estado);
-
-  const baseUrl = getFacialApiBaseUrl();
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl}/registros-fotograficos`, {
-      method: 'POST',
-      body: formData,
-    });
-  } catch {
-    throw new Error(
-      'No se pudo conectar con el servicio facial. El empleado sí quedó guardado; verifica que FastAPI esté disponible.',
-    );
-  }
-
-  const contentType = response.headers.get('content-type') || '';
-  const responseBody: unknown = contentType.includes('application/json')
-    ? await response.json().catch(() => null)
-    : await response.text().catch(() => null);
-
-  if (!response.ok) {
-    const detail =
-      responseBody && typeof responseBody === 'object' && 'detail' in responseBody
-        ? responseBody.detail
-        : null;
-    const message = typeof detail === 'string'
-      ? detail
-      : Array.isArray(detail)
-        ? detail.map((item) => (typeof item === 'object' && item && 'msg' in item ? item.msg : '')).filter(Boolean).join(' ')
-        : `Error HTTP ${response.status} al registrar la fotografía facial.`;
-    throw new Error(message);
-  }
+/** Kiosco: envía una captura del enrolamiento (JPEG ≤ 2 MB). */
+export async function apiUploadEnrollmentCapture(
+  token: string,
+  photo: string,
+): Promise<{ capturasRestantes: number }> {
+  const fotoBase64 = await prepareJpegPhoto(photo);
+  const res = await apiRequest('/api/biometria/enrolamiento/fotos', {
+    method: 'POST',
+    body: JSON.stringify({ fotoBase64 }),
+    authToken: token,
+    timeoutMs: 90_000,
+  });
+  if (!res.ok) throw new ApiError(res.error || 'No se pudo registrar la captura.', res.status);
+  return { capturasRestantes: Number(res.data?.capturasRestantes) || 0 };
 }
 
 export async function apiUpdateEmployee(
@@ -698,48 +566,86 @@ export async function apiDeleteEmployee(
 }
 
 // ============================================================
-// ASISTENCIAS — KIOSCO
+// ASISTENCIAS — KIOSCO (marcaje amarrado al reconocimiento facial)
 // ============================================================
 
-export async function apiGetDailyLogs(numero: string): Promise<{
-  eventos: EventType[];
-  siguiente: EventType | null;
-  asistencias: AttendanceRecord[];
-}> {
-  const res = await apiRequest(`/api/asistencias/hoy/${encodeURIComponent(numero)}`);
-  if (!res.ok || !res.data) {
-    throw new Error(res.error || 'No se pudieron consultar los eventos del día');
-  }
+export type KioskMarkResult =
+  | {
+      status: 'REGISTRADO';
+      employee: Employee;
+      record: AttendanceRecord;
+      dailyLogs: AttendanceRecord[];
+      nextEvent: EventType | null;
+    }
+  | { status: 'JORNADA_COMPLETADA'; employee: Employee; dailyLogs: AttendanceRecord[] }
+  | { status: 'INACTIVO'; employee: Employee; message: string }
+  | {
+      status: 'NO_RECONOCIDO' | 'ESPERA' | 'FOTO_INVALIDA' | 'SERVICIO_NO_DISPONIBLE' | 'ERROR';
+      message: string;
+      employee: Employee | null;
+    };
 
-  const rawEventos = Array.isArray(res.data.eventos) ? res.data.eventos : [];
-  const eventos = rawEventos.map(toFrontendEventType);
-  const siguiente =
-    res.data.siguiente === 'JORNADA_COMPLETADA' || !res.data.siguiente
-      ? null
-      : toFrontendEventType(res.data.siguiente);
-  const rawAsistencias = Array.isArray(res.data.asistencias) ? res.data.asistencias : [];
-  const asistencias = rawAsistencias.map((record: any) => ({
-    ...mapBackendAttendanceRecord(record),
-    employeeNumber: numero,
-  }));
-  return { eventos, siguiente, asistencias };
+function mapDailyLogs(raw: unknown, employee: Employee): AttendanceRecord[] {
+  return (Array.isArray(raw) ? raw : []).map((record: any) =>
+    mapBackendAttendanceRecord({
+      ...record,
+      numeroEmpleado: employee.employeeNumber,
+      nombre: employee.fullName,
+      sede: employee.sede || null,
+      area: employee.area || null,
+    }),
+  );
 }
 
-export async function apiAddAttendanceRecord(record: {
-  numeroEmpleado: string;
-  tipo: EventType;
-  fotoBase64: string;
-}) {
+/**
+ * Envía SOLO la fotografía a POST /api/asistencias. Express la valida, la
+ * reconoce en el servicio facial y registra el siguiente evento del empleado
+ * reconocido (el navegador nunca indica a quién marcar).
+ */
+export async function apiMarkAttendanceByFace(photo: string): Promise<KioskMarkResult> {
+  const fotoBase64 = await prepareJpegPhoto(photo);
   const res = await apiRequest('/api/asistencias', {
     method: 'POST',
-    body: JSON.stringify({
-      numeroEmpleado: record.numeroEmpleado,
-      tipo: toBackendEventType(record.tipo),
-      fotoBase64: record.fotoBase64,
-    }),
+    body: JSON.stringify({ fotoBase64 }),
+    authToken: null,
+    timeoutMs: 90_000,
   });
-  if (!res.ok) throw new Error(res.error || 'Error al registrar asistencia');
-  return res.data;
+  const data = (res.data && typeof res.data === 'object' ? res.data : {}) as Record<string, any>;
+  const employee = data.empleado ? mapBackendEmployee(data.empleado) : null;
+  const message = String(data.mensaje || res.error || 'No se pudo registrar la asistencia.');
+
+  if (res.ok && data.resultado === 'REGISTRADO' && employee && data.asistencia?.id) {
+    const record = mapBackendAttendanceRecord({
+      id: data.asistencia.id,
+      tipo: data.tipo ?? data.asistencia.tipoAsistencia,
+      estatusPuntualidad: data.estatusPuntualidad,
+      minutosRetardo: data.minutosRetardo,
+      minutosSalidaAnticipada: data.minutosSalidaAnticipada,
+      fecha: data.fecha,
+      hora: data.hora,
+      timestamp: data.timestamp,
+      fotografiaId: data.fotografiaId ?? null,
+      numeroEmpleado: employee.employeeNumber,
+      nombre: employee.fullName,
+      sede: employee.sede || null,
+      area: employee.area || null,
+    });
+    const siguiente = data.siguiente;
+    return {
+      status: 'REGISTRADO',
+      employee,
+      record,
+      dailyLogs: mapDailyLogs(data.asistenciasHoy, employee),
+      nextEvent: !siguiente || siguiente === 'JORNADA_COMPLETADA' ? null : toFrontendEventType(String(siguiente)),
+    };
+  }
+  if (data.resultado === 'JORNADA_COMPLETADA' && employee) {
+    return { status: 'JORNADA_COMPLETADA', employee, dailyLogs: mapDailyLogs(data.asistenciasHoy, employee) };
+  }
+  if (data.resultado === 'INACTIVO' && employee) return { status: 'INACTIVO', employee, message };
+  const known = ['NO_RECONOCIDO', 'ESPERA', 'FOTO_INVALIDA', 'SERVICIO_NO_DISPONIBLE'] as const;
+  const status = (known as readonly string[]).includes(data.resultado) ? data.resultado : 'ERROR';
+  return { status, message, employee };
 }
 
 // ============================================================

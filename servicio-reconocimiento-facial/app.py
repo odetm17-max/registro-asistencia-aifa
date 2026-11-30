@@ -3,6 +3,7 @@ Servicio de reconocimiento facial para el sistema AIFA.
 """
 
 import asyncio
+import hmac
 import logging
 import math
 import os
@@ -18,9 +19,8 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import numpy as np
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from dotenv import load_dotenv
 from pydantic import BaseModel
 from deepface import DeepFace
@@ -31,34 +31,54 @@ from psycopg.types.json import Jsonb
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(PROJECT_ROOT / ".env")
 
+# ------------------------------------------------------------
+# Seguridad: servicio INTERNO. Solo Express le habla, con la clave compartida
+# AIFA_FACIAL_API_KEY en la cabecera X-Internal-Api-Key. No hay CORS (el
+# navegador nunca llama a este servicio) y /docs queda oculto salvo que se
+# habilite explícitamente con AIFA_FACIAL_DOCS=1 (útil solo en desarrollo).
+# ------------------------------------------------------------
+API_KEY_HEADER = "X-Internal-Api-Key"
+RUTAS_PUBLICAS = frozenset({"/health"})
+DOCS_HABILITADOS = os.getenv("AIFA_FACIAL_DOCS", "").strip() == "1"
+
+
+def _api_key_configurada() -> str:
+    return os.getenv("AIFA_FACIAL_API_KEY", "").strip()
+
+
+def _api_key_valida(recibida: str | None, configurada: str) -> bool:
+    """Comparación en tiempo constante; sin clave configurada nada es válido."""
+    if not configurada or not recibida:
+        return False
+    return hmac.compare_digest(recibida.encode("utf-8"), configurada.encode("utf-8"))
+
+
 app = FastAPI(
-    title="AIFA - Reconocimiento Facial",
+    title="AIFA - Reconocimiento Facial (servicio interno)",
     description="Detección facial con referencias biométricas centralizadas en PostgreSQL.",
-    version="1.2.0",
+    version="1.3.0",
+    docs_url="/docs" if DOCS_HABILITADOS else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if DOCS_HABILITADOS else None,
 )
 
-cors_origins = [
-    origin.strip()
-    for origin in os.getenv(
-        "AIFA_FACIAL_CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,"
-        "http://localhost:5174,http://127.0.0.1:5174,"
-        "http://localhost:4173,http://127.0.0.1:4173,"
-        "http://localhost:4174,http://127.0.0.1:4174,"
-        "https://localhost:5173,https://127.0.0.1:5173,"
-        "https://localhost:5174,https://127.0.0.1:5174,"
-        "https://localhost:4173,https://127.0.0.1:4173,"
-        "https://localhost:4174,https://127.0.0.1:4174",
-    ).split(",")
-    if origin.strip()
-]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+@app.middleware("http")
+async def exigir_api_key_interna(request: Request, call_next):
+    if request.url.path in RUTAS_PUBLICAS:
+        return await call_next(request)
+    if DOCS_HABILITADOS and request.url.path in {"/docs", "/openapi.json", "/docs/oauth2-redirect"}:
+        return await call_next(request)
+    configurada = _api_key_configurada()
+    if not configurada:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Servicio facial sin configurar: falta AIFA_FACIAL_API_KEY."},
+        )
+    if not _api_key_valida(request.headers.get(API_KEY_HEADER), configurada):
+        return JSONResponse(status_code=401, content={"detail": "No autorizado."})
+    return await call_next(request)
+
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_RECORD_IMAGE_SIZE = 2 * 1024 * 1024
@@ -741,10 +761,13 @@ PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @app.get("/health")
-def health():
-    """Estado honesto del servicio, DeepFace, pesos y PostgreSQL."""
+def health(request: Request):
+    """Liveness público mínimo; el detalle solo con la clave interna."""
     base_datos = _estado_bd()
     pesos_presentes = DEEPFACE_WEIGHTS.is_file()
+    listo = pesos_presentes and base_datos["conectada"] and base_datos["tablas_requeridas_presentes"]
+    if not _api_key_valida(request.headers.get(API_KEY_HEADER), _api_key_configurada()):
+        return {"ok": True, "listo_para_reconocimiento": listo}
     return {
         "ok": True,
         "servicio": "reconocimiento-facial",

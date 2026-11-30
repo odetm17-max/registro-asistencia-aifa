@@ -11,7 +11,10 @@ import {
   VideoOff,
 } from 'lucide-react';
 import type { Employee } from '../../types';
-import { apiGetEmployeeByNumber, apiRegistrarFotoBiometrica } from '../../services/apiClient';
+import {
+  apiGetEnrollmentSession,
+  apiUploadEnrollmentCapture,
+} from '../../services/apiClient';
 import { useKioskCamera } from '../../hooks/useKioskCamera';
 import {
   ENROLLMENT_STEPS_TOTAL,
@@ -32,6 +35,8 @@ const REDIRECT_SECONDS = 3;
 interface FacialEnrollmentPageProps {
   /** Número validado desde la URL, o null si la URL traía uno inválido. */
   employeeNumber: string | null;
+  /** Autorización firmada por Express (token de enrolamiento), solo en memoria. */
+  token: string | null;
   /** Error de la URL (p. ej. número inválido). */
   requestError?: string | null;
   returnUrl: string;
@@ -45,16 +50,20 @@ type LookupState =
 
 /**
  * Modo exclusivo de registro del rostro base. NO registra asistencia: no llama
- * a /reconocer-rostro ni a POST /api/asistencias. Cada captura se envía a
- * POST /face-api/registros-fotograficos, que acumula referencias del empleado.
+ * a POST /api/asistencias. Requiere la autorización (token) que emite Express
+ * a un administrador; cada captura va a POST /api/biometria/enrolamiento/fotos
+ * y Express la reenvía al servicio facial interno con su clave.
  */
 export function FacialEnrollmentPage({
   employeeNumber,
+  token,
   requestError,
   returnUrl,
 }: FacialEnrollmentPageProps) {
   const [lookup, setLookup] = useState<LookupState>(
-    employeeNumber ? { status: 'loading' } : { status: 'error', message: requestError ?? 'Solicitud de registro inválida.' },
+    employeeNumber && token
+      ? { status: 'loading' }
+      : { status: 'error', message: requestError ?? 'Solicitud de registro inválida.' },
   );
   const [photos, setPhotos] = useState<(string | null)[]>(() => STEPS.map(() => null));
   const [uploading, setUploading] = useState(false);
@@ -69,13 +78,19 @@ export function FacialEnrollmentPage({
   const employee = lookup.status === 'found' ? lookup.employee : null;
   const camera = useKioskCamera(!!employee && !done);
 
+  // Express valida la autorización (firma, expiración, admin activo) y devuelve
+  // SOLO el empleado para el que se emitió; el número de la URL debe coincidir.
   useEffect(() => {
-    if (!employeeNumber) return;
+    if (!employeeNumber || !token) return;
     let cancelled = false;
-    apiGetEmployeeByNumber(employeeNumber)
-      .then((found) => {
+    apiGetEnrollmentSession(token)
+      .then((session) => {
         if (cancelled) return;
-        setLookup(found ? { status: 'found', employee: found } : { status: 'not-found' });
+        if (session.employee.employeeNumber !== employeeNumber) {
+          setLookup({ status: 'error', message: 'La autorización no corresponde a este empleado.' });
+          return;
+        }
+        setLookup({ status: 'found', employee: session.employee });
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -87,7 +102,7 @@ export function FacialEnrollmentPage({
     return () => {
       cancelled = true;
     };
-  }, [employeeNumber]);
+  }, [employeeNumber, token]);
 
   const leave = useCallback(
     (outcome: EnrollmentOutcome) => {
@@ -122,7 +137,7 @@ export function FacialEnrollmentPage({
   }, [countdown, leave]);
 
   const captureStep = async () => {
-    if (!employee || currentStep < 0 || uploading) return;
+    if (!employee || !token || currentStep < 0 || uploading) return;
     const photo = camera.capture();
     if (!photo) {
       setStepError('La cámara aún no está lista. Espere un momento o reintente la cámara.');
@@ -132,14 +147,8 @@ export function FacialEnrollmentPage({
     setStepError(null);
     setUploading(true);
     try {
-      await apiRegistrarFotoBiometrica({
-        nombre: employee.fullName,
-        numeroEmpleado: employee.employeeNumber,
-        area: employee.area || 'Sin asignar',
-        sede: employee.sede || 'Sin asignar',
-        estado: employee.status,
-        fotoBase64: photo,
-      });
+      // Express valida el JPEG y lo reenvía al servicio facial con la clave interna
+      await apiUploadEnrollmentCapture(token, photo);
       setPhotos((current) => current.map((value, index) => (index === currentStep ? photo : value)));
       setLastAttempt(null);
     } catch (error) {

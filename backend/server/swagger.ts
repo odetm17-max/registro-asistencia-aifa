@@ -86,19 +86,21 @@ export const swaggerDocument = {
       },
       AsistenciaInput: {
         type: 'object',
-        required: ['numeroEmpleado', 'fotoBase64'],
+        required: ['fotoBase64'],
         properties: {
-          numeroEmpleado: { type: 'string', example: '1001' },
           fotoBase64: {
             type: 'string',
-            description: 'Cadena Base64 de la imagen capturada (data:image/jpeg;base64,...)',
+            description:
+              'JPEG real (se validan los bytes) de hasta 2 MB como data URL. El empleado lo identifica el servicio facial; cualquier numeroEmpleado enviado se ignora.',
             example: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD...',
           },
-          tipo: {
-            type: 'string',
-            enum: ['ENTRADA', 'SALIDA_A_COMER', 'REGRESO_DE_COMIDA', 'SALIDA'],
-            description: 'Opcional. Si no se envía, el backend determina el siguiente evento automáticamente.',
-          },
+        },
+      },
+      FotoInput: {
+        type: 'object',
+        required: ['fotoBase64'],
+        properties: {
+          fotoBase64: { type: 'string', description: 'JPEG real ≤ 2 MB como data URL (WEBP/PNG se convierten en el cliente)' },
         },
       },
     },
@@ -110,6 +112,7 @@ export const swaggerDocument = {
     { name: 'Empleados', description: 'Gestión y padrón de empleados' },
     { name: 'Asistencias', description: 'Registro de asistencias con fotografía y reportes' },
     { name: 'Dashboard', description: 'Métricas agregadas para el panel administrativo' },
+    { name: 'Biometría', description: 'Registro de referencias faciales vía Express (el servicio facial es interno)' },
   ],
   paths: {
     '/api/health': {
@@ -319,7 +322,8 @@ export const swaggerDocument = {
     '/api/catalogos/sedes': {
       get: {
         tags: ['Catálogos'],
-        summary: 'Listar sedes activas',
+        summary: 'Listar sedes activas (Protegido)',
+        security: [{ bearerAuth: [] }],
         responses: {
           200: {
             description: 'Lista de sedes',
@@ -331,7 +335,8 @@ export const swaggerDocument = {
     '/api/catalogos/areas': {
       get: {
         tags: ['Catálogos'],
-        summary: 'Listar áreas activas',
+        summary: 'Listar áreas activas (Protegido)',
+        security: [{ bearerAuth: [] }],
         responses: {
           200: {
             description: 'Lista de áreas',
@@ -343,7 +348,8 @@ export const swaggerDocument = {
     '/api/catalogos/turnos': {
       get: {
         tags: ['Catálogos'],
-        summary: 'Listar turnos y tolerancias',
+        summary: 'Listar turnos y tolerancias (Protegido)',
+        security: [{ bearerAuth: [] }],
         responses: {
           200: {
             description: 'Lista de turnos',
@@ -355,7 +361,8 @@ export const swaggerDocument = {
     '/api/empleados-activos': {
       get: {
         tags: ['Empleados'],
-        summary: 'Listar empleados activos (Público para Kiosco)',
+        summary: 'Listar empleados activos (Protegido)',
+        security: [{ bearerAuth: [] }],
         responses: {
           200: { description: 'Lista de empleados activos con sedes y turnos' },
         },
@@ -391,7 +398,8 @@ export const swaggerDocument = {
     '/api/empleados/{numero}': {
       get: {
         tags: ['Empleados'],
-        summary: 'Consultar empleado por número (Público)',
+        summary: 'Consultar empleado por número (Protegido)',
+        security: [{ bearerAuth: [] }],
         parameters: [{ name: 'numero', in: 'path', required: true, schema: { type: 'string' }, example: '1001' }],
         responses: {
           200: { description: 'Datos del empleado' },
@@ -474,7 +482,8 @@ export const swaggerDocument = {
     '/api/asistencias/hoy/{numero}': {
       get: {
         tags: ['Asistencias'],
-        summary: 'Consultar asistencias registradas hoy para un empleado',
+        summary: 'Consultar asistencias registradas hoy para un empleado (Protegido)',
+        security: [{ bearerAuth: [] }],
         parameters: [{ name: 'numero', in: 'path', required: true, schema: { type: 'string' }, example: '1001' }],
         responses: {
           200: {
@@ -506,8 +515,9 @@ export const swaggerDocument = {
       },
       post: {
         tags: ['Asistencias'],
-        summary: 'Registrar nueva asistencia con fotografía',
-        description: 'Registra la asistencia en AWS RDS. La fecha y hora exactas son calculadas por el trigger en PostgreSQL (America/Mexico_City). La fotografía se guarda en disco y se almacena la referencia.',
+        summary: 'Marcaje del Kiosco por reconocimiento facial (Público, limitado por IP)',
+        description:
+          'El cliente envía SOLO la fotografía. Express valida que sea un JPEG real, la envía al servicio facial interno y registra el siguiente evento del empleado RECONOCIDO (resultado: REGISTRADO | JORNADA_COMPLETADA | INACTIVO | NO_RECONOCIDO | ESPERA | FOTO_INVALIDA | SERVICIO_NO_DISPONIBLE). Fecha y hora las calcula el trigger (America/Mexico_City); la foto se guarda en un directorio privado y solo se consulta con GET /api/asistencias/{id}/fotografia (JWT).',
         requestBody: {
           required: true,
           content: { 'application/json': { schema: { $ref: '#/components/schemas/AsistenciaInput' } } },
@@ -540,6 +550,57 @@ export const swaggerDocument = {
           403: { description: 'Empleado inactivo' },
           404: { description: 'Empleado no encontrado' },
           409: { description: 'Evento ya registrado hoy o jornada completada' },
+        },
+      },
+    },
+    '/api/biometria/empleados/{numero}/fotos': {
+      post: {
+        tags: ['Biometría'],
+        summary: 'Registrar una fotografía facial adjunta desde el panel (Protegido)',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'numero', in: 'path', required: true, schema: { type: 'string' } }],
+        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/FotoInput' } } } },
+        responses: {
+          201: { description: 'Referencia facial registrada (auditada)' },
+          409: { description: 'El rostro ya pertenece a otro empleado' },
+          413: { description: 'Fotografía mayor a 2 MB' },
+          415: { description: 'El contenido no es un JPEG real' },
+          422: { description: 'Cero o más de un rostro' },
+          503: { description: 'Servicio facial no disponible o sin configurar' },
+        },
+      },
+    },
+    '/api/biometria/enrolamientos': {
+      post: {
+        tags: ['Biometría'],
+        summary: 'Autorizar el registro del rostro en el Kiosco (Protegido)',
+        description: 'Emite un token firmado de 10 minutos, ligado a un empleado y al administrador. No sirve como sesión de administrador.',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { type: 'object', required: ['numeroEmpleado'], properties: { numeroEmpleado: { type: 'string' } } } } },
+        },
+        responses: { 201: { description: '{ token, expiraEn, numeroEmpleado }' }, 404: { description: 'Empleado no encontrado' } },
+      },
+    },
+    '/api/biometria/enrolamiento': {
+      get: {
+        tags: ['Biometría'],
+        summary: 'Datos del enrolamiento autorizado (token del Kiosco)',
+        security: [{ bearerAuth: [] }],
+        responses: { 200: { description: '{ empleado, expiraEn, capturasDisponibles }' }, 401: { description: 'Token inválido o expirado' } },
+      },
+    },
+    '/api/biometria/enrolamiento/fotos': {
+      post: {
+        tags: ['Biometría'],
+        summary: 'Enviar una captura del enrolamiento (token del Kiosco, máx. 3)',
+        security: [{ bearerAuth: [] }],
+        requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/FotoInput' } } } },
+        responses: {
+          201: { description: '{ capturasRestantes }' },
+          401: { description: 'Token inválido, expirado o admin sin acceso' },
+          429: { description: 'La autorización ya completó sus capturas' },
         },
       },
     },

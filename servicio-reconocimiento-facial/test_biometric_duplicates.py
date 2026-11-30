@@ -1,3 +1,4 @@
+import os
 import sys
 import tempfile
 import unittest
@@ -227,6 +228,58 @@ class NameValidationTests(unittest.TestCase):
         for nombre in ("Juan 2", "Ana@Pérez", "Juan_Pérez", "...", "-"):
             with self.assertRaises(ValueError):
                 facial_app._validar_nombre(nombre)
+
+
+class InternalApiKeyTests(unittest.IsolatedAsyncioTestCase):
+    """Solo Express (con X-Internal-Api-Key) puede usar el servicio facial."""
+
+    CLAVE = "clave-interna-de-prueba-suficientemente-larga"
+
+    def _request(self, path, headers=None):
+        from starlette.requests import Request
+
+        raw = [(k.lower().encode(), v.encode()) for k, v in (headers or {}).items()]
+        return Request({"type": "http", "method": "POST", "path": path, "headers": raw, "query_string": b""})
+
+    async def _llamar(self, path, headers=None):
+        async def call_next(_request):
+            return facial_app.JSONResponse({"ok": True})
+
+        return await facial_app.exigir_api_key_interna(self._request(path, headers), call_next)
+
+    async def test_rechaza_peticiones_sin_clave_o_con_clave_incorrecta(self):
+        with patch.dict(os.environ, {"AIFA_FACIAL_API_KEY": self.CLAVE}):
+            for path in ("/registros-fotograficos", "/reconocer-rostro", "/empleados", "/registros-fotograficos/x/foto"):
+                self.assertEqual((await self._llamar(path)).status_code, 401, path)
+                self.assertEqual(
+                    (await self._llamar(path, {"X-Internal-Api-Key": "incorrecta"})).status_code, 401, path
+                )
+
+    async def test_acepta_la_clave_interna_correcta(self):
+        with patch.dict(os.environ, {"AIFA_FACIAL_API_KEY": self.CLAVE}):
+            response = await self._llamar("/reconocer-rostro", {"X-Internal-Api-Key": self.CLAVE})
+        self.assertEqual(response.status_code, 200)
+
+    async def test_sin_clave_configurada_el_servicio_se_niega(self):
+        with patch.dict(os.environ, {"AIFA_FACIAL_API_KEY": ""}):
+            response = await self._llamar("/reconocer-rostro", {"X-Internal-Api-Key": ""})
+        self.assertEqual(response.status_code, 503)
+
+    async def test_health_es_publico(self):
+        with patch.dict(os.environ, {"AIFA_FACIAL_API_KEY": self.CLAVE}):
+            self.assertEqual((await self._llamar("/health")).status_code, 200)
+
+    def test_sin_cors_ni_documentacion_publica(self):
+        nombres = [m.cls.__name__ for m in facial_app.app.user_middleware]
+        self.assertNotIn("CORSMiddleware", nombres)
+        self.assertIsNone(facial_app.app.docs_url)
+        self.assertIsNone(facial_app.app.openapi_url)
+
+    def test_comparacion_de_clave(self):
+        self.assertTrue(facial_app._api_key_valida(self.CLAVE, self.CLAVE))
+        self.assertFalse(facial_app._api_key_valida(self.CLAVE + "x", self.CLAVE))
+        self.assertFalse(facial_app._api_key_valida(None, self.CLAVE))
+        self.assertFalse(facial_app._api_key_valida("", ""))
 
 
 if __name__ == "__main__":

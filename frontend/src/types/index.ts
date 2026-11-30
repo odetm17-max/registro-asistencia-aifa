@@ -176,7 +176,6 @@ export interface AdminUser {
   id: string;
   username: string;
   email: string;
-  passwordHash?: string;
   mustChangePassword: boolean;
   updatedAt: string;
   rol?: 'SUPERADMIN' | 'ADMIN';

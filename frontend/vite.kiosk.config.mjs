@@ -49,8 +49,12 @@ export default defineConfig({
       'lucide-react',
     ],
   },
+  // Sin sourcemaps en producción: el código fuente original no se publica
   build: {
     outDir: '../dist-kiosk',
+    // dist está fuera de frontend/: sin esto Vite conservaría bundles viejos
+    emptyOutDir: true,
+    sourcemap: false,
     rollupOptions: {
       input: fileURLToPath(new URL('./kiosk.html', import.meta.url)),
     },
@@ -59,12 +63,8 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5174,
     strictPort: true,
+    // Solo /api (Express). El servicio facial es interno: el navegador no lo usa.
     proxy: {
-      '/face-api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-        rewrite: (path) => path.slice('/face-api'.length) || '/',
-      },
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
@@ -76,12 +76,8 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 4174,
     strictPort: true,
+    // Solo /api (Express). El servicio facial es interno: el navegador no lo usa.
     proxy: {
-      '/face-api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-        rewrite: (path) => path.slice('/face-api'.length) || '/',
-      },
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,

@@ -16,7 +16,10 @@ import {
   apiToggleEmployeeStatus,
   mapBackendEmployee,
   apiGetAttendancePhoto,
-  apiGetDailyLogs,
+  apiCreateEnrollmentAuthorization,
+  apiGetEnrollmentSession,
+  apiMarkAttendanceByFace,
+  apiUploadEnrollmentCapture,
   apiDownloadAttendanceExport,
   apiGetAttendancePage,
   apiGetDashboardSummary,
@@ -102,40 +105,14 @@ describe('admin API authentication', () => {
     }
   });
 
-  it('looks up a kiosk employee through the public number endpoint without an admin token', async () => {
+  it('looks up an employee by number with the admin session (no longer public)', async () => {
+    setStoredToken('admin-jwt');
     const employee = await apiGetEmployeeByNumber('100');
 
     expect(employee?.employeeNumber).toBe('100');
     const fetchMock = vi.mocked(fetch);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/empleados/100');
-    expect(
-      new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('Authorization'),
-    ).toBeNull();
-  });
-
-  it('associates daily attendance returned by Express with the queried employee', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          eventos: ['ENTRADA'],
-          siguiente: 'SALIDA_A_COMIDA',
-          asistencias: [
-            {
-              id: 'attendance-1',
-              tipo: 'ENTRADA',
-              fecha: '2026-11-26',
-              hora: '09:00:00',
-            },
-          ],
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
-
-    const dailyLogs = await apiGetDailyLogs('25156');
-
-    expect(dailyLogs.asistencias[0]?.employeeNumber).toBe('25156');
-    expect(dailyLogs.eventos).toEqual(['ENTRADA']);
+    expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('Authorization')).toBe('Bearer admin-jwt');
   });
 
   it('downloads evidence as an authenticated image blob', async () => {
@@ -173,33 +150,25 @@ describe('admin API authentication', () => {
     } satisfies Partial<ApiError>);
   });
 
-  it('surfaces facial duplicate conflicts returned by FastAPI', async () => {
+  it('registers an attached biometric photo through Express (never directly to FastAPI)', async () => {
+    setStoredToken('admin-jwt');
     const duplicateMessage =
       'El rostro ya está asociado al empleado 200 (Empleado Existente).';
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(
-        new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
-          status: 200,
-          headers: { 'Content-Type': 'image/jpeg' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ detail: duplicateMessage }), {
-          status: 409,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      );
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify({ mensaje: duplicateMessage }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
 
     await expect(
-      apiRegistrarFotoBiometrica({
-        nombre: 'Empleado Nuevo',
-        numeroEmpleado: '100',
-        area: 'Operaciones',
-        sede: 'AIFA',
-        estado: 'ACTIVO',
-        fotoBase64: 'data:image/jpeg;base64,/9j/',
-      }),
+      apiRegistrarFotoBiometrica('100', 'data:image/jpeg;base64,/9j/4AAQ'),
     ).rejects.toThrow(duplicateMessage);
+    const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!;
+    expect(url).toBe('/api/biometria/empleados/100/fotos');
+    expect(String(url)).not.toContain('face-api');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer admin-jwt');
+    expect(JSON.parse(String(init?.body))).toEqual({ fotoBase64: 'data:image/jpeg;base64,/9j/4AAQ' });
   });
   it('maps turnos from the catalog with readable Mexican local times', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
@@ -661,5 +630,119 @@ describe('admin API authentication', () => {
     );
 
     await expect(apiUpdateAdminEmail('b2', 'jonathan@gmail.com')).rejects.toThrow('@carga-aerea.com');
+  });
+
+  describe('kiosk marking bound to facial recognition', () => {
+    const photo = 'data:image/jpeg;base64,/9j/4AAQ';
+
+    it('sends only the photo, without any admin token or employee number', async () => {
+      setStoredToken('admin-jwt-del-mismo-navegador');
+      vi.mocked(fetch).mockResolvedValueOnce(
+        jsonResponse(
+          {
+            resultado: 'REGISTRADO',
+            tipo: 'ENTRADA',
+            estatusPuntualidad: 'RETARDO',
+            minutosRetardo: 7,
+            siguiente: 'SALIDA_A_COMER',
+            asistencia: { id: 'a-1' },
+            fecha: '2026-11-30',
+            hora: '09:07:00',
+            timestamp: '2026-11-30T15:07:00.000Z',
+            empleado: { numeroEmpleado: '00123', nombreCompleto: 'Ana López', estado: 'ACTIVO', sede: { id: 's', nombre: 'Terminal A' } },
+            asistenciasHoy: [{ id: 'a-1', tipo: 'ENTRADA', estatusPuntualidad: 'RETARDO', minutosRetardo: 7, fecha: '2026-11-30', hora: '09:07:00' }],
+          },
+          201,
+        ),
+      );
+
+      const result = await apiMarkAttendanceByFace(photo);
+
+      const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!;
+      expect(url).toBe('/api/asistencias');
+      expect(new Headers(init?.headers).get('Authorization')).toBeNull();
+      expect(JSON.parse(String(init?.body))).toEqual({ fotoBase64: photo });
+      expect(result).toMatchObject({
+        status: 'REGISTRADO',
+        employee: { employeeNumber: '00123', fullName: 'Ana López', sede: 'Terminal A' },
+        record: { id: 'a-1', eventType: 'ENTRADA', lateMinutes: 7, date: '2026-11-30' },
+        nextEvent: 'SALIDA_A_COMER',
+      });
+      if (result.status === 'REGISTRADO') {
+        expect(result.dailyLogs[0]).toMatchObject({ employeeNumber: '00123', lateMinutes: 7 });
+      }
+    });
+
+    it('maps inactive, completed day and unrecognized responses', async () => {
+      const empleado = { numeroEmpleado: '7', nombreCompleto: 'Luis Pérez', estado: 'INACTIVO' };
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(jsonResponse({ resultado: 'INACTIVO', empleado, mensaje: 'Inactivo.' }, 403))
+        .mockResolvedValueOnce(
+          jsonResponse({ resultado: 'JORNADA_COMPLETADA', empleado: { ...empleado, estado: 'ACTIVO' }, asistenciasHoy: [] }, 409),
+        )
+        .mockResolvedValueOnce(jsonResponse({ resultado: 'NO_RECONOCIDO', mensaje: 'No se reconoció el rostro.' }, 422))
+        .mockResolvedValueOnce(jsonResponse({ mensaje: 'Error interno.' }, 500));
+
+      await expect(apiMarkAttendanceByFace(photo)).resolves.toMatchObject({ status: 'INACTIVO', employee: { fullName: 'Luis Pérez' } });
+      await expect(apiMarkAttendanceByFace(photo)).resolves.toMatchObject({ status: 'JORNADA_COMPLETADA' });
+      await expect(apiMarkAttendanceByFace(photo)).resolves.toEqual({
+        status: 'NO_RECONOCIDO',
+        message: 'No se reconoció el rostro.',
+        employee: null,
+      });
+      await expect(apiMarkAttendanceByFace(photo)).resolves.toMatchObject({ status: 'ERROR', message: 'Error interno.' });
+    });
+  });
+
+  describe('facial enrollment authorization', () => {
+    it('requests a short-lived token with the admin session', async () => {
+      setStoredToken('admin-jwt');
+      vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ token: 'enrol-jwt', expiraEn: 1_800_000_000_000 }, 201));
+
+      await expect(apiCreateEnrollmentAuthorization('00123')).resolves.toEqual({
+        token: 'enrol-jwt',
+        expiraEn: 1_800_000_000_000,
+      });
+      const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!;
+      expect(url).toBe('/api/biometria/enrolamientos');
+      expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer admin-jwt');
+    });
+
+    it('uses the enrollment token (not the admin session) in the kiosk', async () => {
+      setStoredToken('admin-jwt');
+      vi.mocked(fetch)
+        .mockResolvedValueOnce(
+          jsonResponse({
+            empleado: { numeroEmpleado: '00123', nombreCompleto: 'Ana López', estado: 'ACTIVO' },
+            expiraEn: 1,
+            capturasDisponibles: 3,
+          }),
+        )
+        .mockResolvedValueOnce(jsonResponse({ capturasRestantes: 2 }, 201));
+
+      const session = await apiGetEnrollmentSession('enrol-jwt');
+      expect(session).toMatchObject({ employee: { employeeNumber: '00123' }, capturasDisponibles: 3 });
+      expect(new Headers(vi.mocked(fetch).mock.calls.at(-1)?.[1]?.headers).get('Authorization')).toBe('Bearer enrol-jwt');
+
+      await expect(apiUploadEnrollmentCapture('enrol-jwt', 'data:image/jpeg;base64,/9j/4AAQ')).resolves.toEqual({
+        capturasRestantes: 2,
+      });
+      const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!;
+      expect(url).toBe('/api/biometria/enrolamiento/fotos');
+      expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer enrol-jwt');
+    });
+
+    it('an expired enrollment token does not close the admin session', async () => {
+      setStoredToken('admin-jwt');
+      const expired: unknown[] = [];
+      const handler = () => expired.push(true);
+      adminSessionEvents.addEventListener(ADMIN_SESSION_EXPIRED, handler);
+      vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ mensaje: 'La autorización expiró.' }, 401));
+
+      await expect(apiGetEnrollmentSession('enrol-jwt')).rejects.toThrow('La autorización expiró.');
+      expect(expired).toEqual([]);
+      expect(getStoredToken()).toBe('admin-jwt');
+      adminSessionEvents.removeEventListener(ADMIN_SESSION_EXPIRED, handler);
+    });
   });
 });
