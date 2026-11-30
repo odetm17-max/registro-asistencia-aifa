@@ -59,3 +59,6 @@ Thumbs.db
 # Documentación local de contexto para IA
 CONTEXTO_PROYECTO.md
 uploads/
+
+# Bundle del backend (npm run build:server / Docker)
+dist-server/

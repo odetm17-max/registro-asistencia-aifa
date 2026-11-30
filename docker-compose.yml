@@ -1,0 +1,210 @@
+# ============================================================
+# Registro de Asistencia AIFA — Docker Compose (local y producción AWS Free Tier)
+#
+#   docker compose up -d --build                       # con Amazon RDS (DATABASE_URL)
+#   docker compose --profile local-db up -d --build    # con PostgreSQL en contenedor
+#   docker compose --profile certbot run --rm certbot certonly ...   # ver DESPLIEGUE_AWS.md
+#
+# Las variables se leen de .env (junto a este archivo). Ver .env.example.
+# Solo `nginx` publica puertos; backend, facial y db son internos.
+# ============================================================
+name: registro-asistencia-aifa
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ---------------------------------------------------------------- Nginx (entrada única)
+  nginx:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_KIOSK_URL: "${AIFA_PUBLIC_SCHEME:-http}://${AIFA_KIOSK_HOST:-kiosco.localhost}/"
+        VITE_ADMIN_URL: "${AIFA_PUBLIC_SCHEME:-http}://${AIFA_ADMIN_HOST:-admin.localhost}/"
+    image: registro-asistencia-aifa/nginx:latest
+    restart: unless-stopped
+    ports:
+      - "${AIFA_HTTP_PORT:-80}:8080"
+      - "${AIFA_HTTPS_PORT:-443}:8443"
+    environment:
+      AIFA_KIOSK_HOST: "${AIFA_KIOSK_HOST:-kiosco.localhost}"
+      AIFA_ADMIN_HOST: "${AIFA_ADMIN_HOST:-admin.localhost}"
+      # on: HTTP → HTTPS (producción). off: también sirve por HTTP (local con *.localhost)
+      AIFA_HTTPS_REDIRECT: "${AIFA_HTTPS_REDIRECT:-off}"
+    volumes:
+      - nginx_certs:/etc/nginx/certs:ro
+      - certbot_webroot:/var/www/certbot:ro
+    networks:
+      - edge
+    depends_on:
+      backend:
+        condition: service_healthy
+    read_only: true
+    # Raíz de solo lectura; Nginx escribe la config generada, el autofirmado y temporales en tmpfs
+    tmpfs:
+      - /tmp
+      - /etc/nginx/conf.d
+      - /etc/nginx/autofirmado
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/nginx-salud || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging: *logging
+
+  # ---------------------------------------------------------------- Express + Prisma
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: registro-asistencia-aifa/backend:latest
+    restart: unless-stopped
+    expose:
+      - "3001"
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      # Raíz de solo lectura: npm/Prisma escriben cachés en /tmp
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
+      TZ: America/Mexico_City
+      DATABASE_URL: "${DATABASE_URL:?Defina DATABASE_URL en .env}"
+      JWT_SECRET: "${JWT_SECRET:?Defina JWT_SECRET en .env (mínimo 32 caracteres)}"
+      ADMIN_REGISTRO_CODIGO: "${ADMIN_REGISTRO_CODIGO:?Defina ADMIN_REGISTRO_CODIGO en .env (mínimo 12 caracteres)}"
+      AIFA_FACIAL_API_KEY: "${AIFA_FACIAL_API_KEY:?Defina AIFA_FACIAL_API_KEY en .env (mínimo 32 caracteres)}"
+      AIFA_FACIAL_URL: http://facial:8000
+      TRUST_PROXY: "${TRUST_PROXY:-1}"
+      CORS_ORIGINS: "${CORS_ORIGINS:-}"
+      UPLOADS_DIR: /var/lib/aifa/uploads
+      ASISTENCIA_INTERVALO_MIN_SEG: "${ASISTENCIA_INTERVALO_MIN_SEG:-60}"
+      MARCAJE_MAX_POR_MINUTO: "${MARCAJE_MAX_POR_MINUTO:-30}"
+      # Solo los usa el seed (docker compose exec backend node dist-server/prisma/seed.mjs)
+      ADMIN_USUARIO: "${ADMIN_USUARIO:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+    volumes:
+      - uploads_data:/var/lib/aifa/uploads
+    networks:
+      - edge
+      - servicios
+    depends_on:
+      facial:
+        condition: service_started
+      db:
+        condition: service_healthy
+        required: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    logging: *logging
+
+  # ---------------------------------------------------------------- FastAPI + DeepFace (interno)
+  facial:
+    build:
+      context: ./servicio-reconocimiento-facial
+    image: registro-asistencia-aifa/facial:latest
+    restart: unless-stopped
+    expose:
+      - "8000"
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?Defina DATABASE_URL en .env}"
+      AIFA_FACIAL_API_KEY: "${AIFA_FACIAL_API_KEY:?Defina AIFA_FACIAL_API_KEY en .env (mínimo 32 caracteres)}"
+      AIFA_FACIAL_DATA_DIR: /var/lib/aifa/biometria
+      DEEPFACE_HOME: /opt/deepface
+      TZ: America/Mexico_City
+      HOME: /tmp
+    volumes:
+      - biometria_data:/var/lib/aifa/biometria
+    networks:
+      - servicios
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8).status == 200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+    logging: *logging
+
+  # ---------------------------------------------------------------- PostgreSQL opcional (sin RDS)
+  db:
+    image: postgres:16-alpine
+    profiles: ["local-db"]
+    restart: unless-stopped
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-asistencia_aifa}"
+      POSTGRES_USER: "${POSTGRES_USER:-aifa}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-}"
+      TZ: America/Mexico_City
+      PGTZ: America/Mexico_City
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - servicios
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    logging: *logging
+
+  # ---------------------------------------------------------------- Certbot (bajo demanda)
+  # Tarea puntual (no es un servicio permanente): se ejecuta con `run --rm`.
+  certbot:
+    image: certbot/certbot:v3.0.1
+    profiles: ["certbot"]
+    restart: "no"
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot_webroot:/var/www/certbot
+      - nginx_certs:/certs-nginx
+      - ./deploy/certbot/copiar-certificados.sh:/opt/aifa/copiar-certificados.sh:ro
+    logging: *logging
+
+networks:
+  # Nginx ↔ Express
+  edge:
+  # Express ↔ FastAPI ↔ PostgreSQL (Nginx no está aquí: no puede llegar a FastAPI)
+  servicios:
+
+volumes:
+  uploads_data:      # evidencias fotográficas de asistencia (privadas)
+  biometria_data:    # fotos biométricas de referencia (data/biometria/fotos)
+  db_data:           # solo con --profile local-db
+  nginx_certs:       # certificado TLS legible por Nginx (copiado por el hook de Certbot)
+  letsencrypt:       # estado de Certbot (/etc/letsencrypt)
+  certbot_webroot:   # reto HTTP-01 de Let's Encrypt

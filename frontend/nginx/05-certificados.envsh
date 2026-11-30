@@ -1,0 +1,30 @@
+#!/bin/sh
+# Se ejecuta (sourced) por el entrypoint de Nginx ANTES de procesar las plantillas.
+# Elige el certificado TLS y exporta AIFA_SSL_CERT / AIFA_SSL_KEY:
+#   1) /etc/nginx/certs/{fullchain,privkey}.pem  (Let's Encrypt, copiado por el hook de Certbot)
+#   2) Autofirmado temporal (solo para arrancar y poder completar el reto ACME por HTTP)
+
+AIFA_CERTS_DIR=/etc/nginx/certs
+AIFA_AUTOFIRMADO_DIR=/etc/nginx/autofirmado
+
+if [ -s "$AIFA_CERTS_DIR/fullchain.pem" ] && [ -s "$AIFA_CERTS_DIR/privkey.pem" ]; then
+  export AIFA_SSL_CERT="$AIFA_CERTS_DIR/fullchain.pem"
+  export AIFA_SSL_KEY="$AIFA_CERTS_DIR/privkey.pem"
+  echo "05-certificados: usando el certificado de $AIFA_CERTS_DIR"
+else
+  if [ ! -s "$AIFA_AUTOFIRMADO_DIR/cert.pem" ] || [ ! -s "$AIFA_AUTOFIRMADO_DIR/key.pem" ]; then
+    openssl req -x509 -nodes -newkey rsa:2048 -days 7 \
+      -subj "/CN=${AIFA_KIOSK_HOST:-localhost}" \
+      -addext "subjectAltName=DNS:${AIFA_KIOSK_HOST:-localhost},DNS:${AIFA_ADMIN_HOST:-localhost}" \
+      -keyout "$AIFA_AUTOFIRMADO_DIR/key.pem" -out "$AIFA_AUTOFIRMADO_DIR/cert.pem" >/dev/null 2>&1
+    chmod 0600 "$AIFA_AUTOFIRMADO_DIR/key.pem"
+  fi
+  export AIFA_SSL_CERT="$AIFA_AUTOFIRMADO_DIR/cert.pem"
+  export AIFA_SSL_KEY="$AIFA_AUTOFIRMADO_DIR/key.pem"
+  echo "05-certificados: AVISO — sin certificado de Let's Encrypt; HTTPS usa un autofirmado temporal." >&2
+fi
+
+case "${AIFA_HTTPS_REDIRECT:-off}" in
+  on|off) ;;
+  *) echo "05-certificados: AIFA_HTTPS_REDIRECT debe ser 'on' u 'off'." >&2; exit 1 ;;
+esac

@@ -1,0 +1,128 @@
+# ============================================================
+# Nginx — único punto de entrada (plantilla procesada con envsubst al iniciar).
+# Variables (solo AIFA_*): AIFA_KIOSK_HOST, AIFA_ADMIN_HOST, AIFA_HTTPS_REDIRECT,
+# AIFA_SSL_CERT, AIFA_SSL_KEY (las dos últimas las exporta 05-certificados.envsh).
+#
+#   https://${AIFA_KIOSK_HOST}  → Kiosco público (marcaje de asistencia) + /api
+#   https://${AIFA_ADMIN_HOST}  → Panel Admin (requiere JWT en Express)     + /api
+#   El servicio facial (FastAPI) NO tiene ruta aquí: solo Express lo alcanza
+#   por la red interna de Docker.
+# ============================================================
+
+server_tokens off;
+charset utf-8;
+client_max_body_size 5m;          # Express acepta 4 MB (foto JPEG ≤ 2 MB en base64)
+client_body_buffer_size 512k;
+keepalive_timeout 30s;
+send_timeout 30s;
+
+gzip on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_vary on;
+gzip_proxied any;
+gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:AIFA_SSL:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+
+upstream aifa_backend {
+    server backend:3001;
+    keepalive 16;
+}
+
+# Las peticiones del reto ACME nunca se redirigen a HTTPS
+map $uri $aifa_es_acme {
+    ~^/\.well-known/acme-challenge/  1;
+    default                          0;
+}
+
+# ---------- Servidor por defecto: Host desconocido o acceso por IP ----------
+server {
+    listen 8080 default_server;
+    listen 8443 ssl default_server;
+    ssl_certificate     ${AIFA_SSL_CERT};
+    ssl_certificate_key ${AIFA_SSL_KEY};
+    ssl_reject_handshake on;
+    server_name _;
+
+    # Healthcheck del contenedor (docker-compose / Dockerfile)
+    location = /nginx-salud {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 444;
+    }
+}
+
+# ============================== KIOSCO ==============================
+server {
+    listen 8080;
+    server_name ${AIFA_KIOSK_HOST};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+    }
+
+    set $aifa_redir "${AIFA_HTTPS_REDIRECT}$aifa_es_acme";
+    if ($aifa_redir = "on0") {
+        return 301 https://$host$request_uri;
+    }
+
+    root /usr/share/nginx/html/kiosco;
+    include /etc/nginx/snippets/cabeceras-kiosco.conf;
+    include /etc/nginx/snippets/app.conf;
+}
+
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name ${AIFA_KIOSK_HOST};
+    ssl_certificate     ${AIFA_SSL_CERT};
+    ssl_certificate_key ${AIFA_SSL_KEY};
+
+    root /usr/share/nginx/html/kiosco;
+    include /etc/nginx/snippets/cabeceras-kiosco.conf;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    include /etc/nginx/snippets/app.conf;
+}
+
+# ============================== ADMIN ===============================
+server {
+    listen 8080;
+    server_name ${AIFA_ADMIN_HOST};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+    }
+
+    set $aifa_redir "${AIFA_HTTPS_REDIRECT}$aifa_es_acme";
+    if ($aifa_redir = "on0") {
+        return 301 https://$host$request_uri;
+    }
+
+    root /usr/share/nginx/html/admin;
+    include /etc/nginx/snippets/cabeceras-admin.conf;
+    include /etc/nginx/snippets/app.conf;
+}
+
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name ${AIFA_ADMIN_HOST};
+    ssl_certificate     ${AIFA_SSL_CERT};
+    ssl_certificate_key ${AIFA_SSL_KEY};
+
+    root /usr/share/nginx/html/admin;
+    include /etc/nginx/snippets/cabeceras-admin.conf;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    include /etc/nginx/snippets/app.conf;
+}

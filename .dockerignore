@@ -1,0 +1,45 @@
+# Exclusiones generales para cualquier build con contexto en la raíz.
+# (backend/ y frontend/ usan además su propio <Dockerfile>.dockerignore en lista blanca.)
+.git/
+.gitignore
+.gitattributes
+.vscode/
+.idea/
+.tsupgrader/
+
+# Secretos y configuración local
+.env
+.env.*
+**/*.pem
+**/*.key
+**/*.crt
+frontend/certs/
+
+# Dependencias y entornos locales
+node_modules/
+**/node_modules/
+.venv/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+
+# Datos privados (evidencias y biometría) y builds
+uploads/
+data/
+**/data/
+dist/
+dist-*/
+**/*.tsbuildinfo
+
+# Documentación, pruebas y utilidades locales
+docs/
+documentacion/
+tests/
+backend/scripts/
+backend/prisma/migrations_backup_v1/
+CONTEXTO_PROYECTO.md
+*.bat
+*.log
+*.tmp
+**/.DS_Store
+**/Thumbs.db

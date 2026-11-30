@@ -1,0 +1,4 @@
+# Contexto de build del servicio facial. Lista blanca: solo código y dependencias.
+*
+!app.py
+!requirements.txt

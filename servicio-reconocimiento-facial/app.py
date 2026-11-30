@@ -115,12 +115,12 @@ DATA_DIR = Path(
     os.getenv("AIFA_FACIAL_DATA_DIR", str(PROJECT_ROOT / "data" / "biometria"))
 ).resolve()
 PHOTOS_DIR = DATA_DIR / "fotos"
-# DeepFace descarga sus pesos a ~/.deepface por defecto. Si se define
-# DEEPFACE_HOME antes de iniciar el proceso, la caché queda dentro del módulo.
-DEEPFACE_HOME = Path(
-    os.getenv("DEEPFACE_HOME", str(Path.home() / ".deepface"))
-).resolve()
-DEEPFACE_WEIGHTS = DEEPFACE_HOME / "weights" / "vgg_face_weights.onnx"
+# DeepFace guarda sus pesos en <DEEPFACE_HOME>/.deepface/weights, con
+# DEEPFACE_HOME = carpeta personal por defecto (misma regla que
+# deepface.commons.folder_utils). En Docker DEEPFACE_HOME=/opt/deepface y los
+# pesos se descargan al construir la imagen.
+DEEPFACE_HOME = Path(os.getenv("DEEPFACE_HOME") or str(Path.home())).resolve()
+DEEPFACE_WEIGHTS = DEEPFACE_HOME / ".deepface" / "weights" / "vgg_face_weights.onnx"
 
 
 class RegistroFotografico(BaseModel):

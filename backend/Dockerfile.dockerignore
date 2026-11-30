@@ -1,0 +1,13 @@
+# Contexto de build del backend (raíz del repo). Lista blanca: solo entra lo necesario.
+*
+!package.json
+!package-lock.json
+!prisma.config.ts
+!backend/server/
+!backend/prisma/schema.prisma
+!backend/prisma/migrations/
+!backend/prisma/seed.ts
+!backend/docker-entrypoint.sh
+
+# Pruebas fuera de la imagen
+backend/server/**/*.spec.ts

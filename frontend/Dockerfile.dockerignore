@@ -1,0 +1,11 @@
+# Contexto de build del frontend (raíz del repo). Lista blanca: solo entra lo necesario.
+*
+!package.json
+!package-lock.json
+!frontend/
+
+# Nunca: dependencias locales, certificados de desarrollo ni builds previos
+frontend/node_modules/
+frontend/certs/
+frontend/**/*.local
+frontend/**/.vite/

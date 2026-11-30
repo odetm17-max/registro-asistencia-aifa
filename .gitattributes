@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Scripts de shell de los contenedores: siempre LF (CRLF rompe /bin/sh en Linux)
+*.sh text eol=lf
+*.envsh text eol=lf
+Dockerfile text eol=lf
+*.template text eol=lf
