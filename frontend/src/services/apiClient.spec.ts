@@ -8,6 +8,7 @@ import {
   apiListAdmins,
   apiLogin,
   apiResetAdminPassword,
+  apiUpdateAdminEmail,
   apiCorrectAttendance,
   apiCreateEmployee,
   apiDeleteAttendance,
@@ -636,5 +637,29 @@ describe('admin API authentication', () => {
 
       await expect(apiListAdmins()).rejects.toMatchObject({ status: 403 });
     });
+  });
+  it('updates an admin email through PATCH /api/admin/usuarios/:id/email', async () => {
+    setStoredToken('jwt-token');
+    vi.mocked(fetch).mockResolvedValueOnce(
+      jsonResponse({ id: 'b2', username: 'Jonathan', email: 'jonathan@carga-aerea.com', rol: 'ADMIN' }),
+    );
+
+    await expect(apiUpdateAdminEmail('b2', 'jonathan@carga-aerea.com')).resolves.toMatchObject({
+      email: 'jonathan@carga-aerea.com',
+    });
+    expect(lastRequest()).toEqual({
+      url: '/api/admin/usuarios/b2/email',
+      method: 'PATCH',
+      body: { email: 'jonathan@carga-aerea.com' },
+    });
+  });
+
+  it('surfaces the domain rule enforced by Express', async () => {
+    setStoredToken('jwt-token');
+    vi.mocked(fetch).mockResolvedValueOnce(
+      jsonResponse({ mensaje: 'El correo del administrador debe pertenecer al dominio @carga-aerea.com.' }, 400),
+    );
+
+    await expect(apiUpdateAdminEmail('b2', 'jonathan@gmail.com')).rejects.toThrow('@carga-aerea.com');
   });
 });

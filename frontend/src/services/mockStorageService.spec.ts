@@ -37,6 +37,7 @@ import {
   deleteEmployee,
   fetchDailyLogsFromBackend,
   getAdminUser,
+  registerAdminUser,
   updateAdminPassword,
   saveEmployee,
   syncEmployeeByNumberFromBackend,
@@ -688,5 +689,22 @@ describe('kiosk attendance cache', () => {
       expect(apiUpdateAdminPassword).toHaveBeenCalledWith('Temporal#2026', 'Nueva#Clave2026');
       expect(getAdminUser().mustChangePassword).toBe(false);
     });
+  });
+  it('rejects a non-corporate email before contacting the server', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
+    await expect(
+      registerAdminUser({
+        username: 'operador2',
+        email: 'operador2@gmail.com',
+        password: 'Operador#2026',
+        authorizationCode: 'CARGA-AEREA-2026',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      error: 'El correo del administrador debe pertenecer al dominio @carga-aerea.com.',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

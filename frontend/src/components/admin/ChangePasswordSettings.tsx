@@ -21,6 +21,7 @@ import { PasswordChecklist } from './PasswordChecklist';
 import { formatDateEs } from '../../utils/exportUtils';
 import { toServerClock } from '../../hooks/useServerClock';
 import { AdminAccountsPanel } from './AdminAccountsPanel';
+import { PasswordToggleButton } from './PasswordToggleButton';
 
 /** Instante ISO como fecha y hora de México. */
 function mexicoDateTime(iso: string | null | undefined): string {
@@ -40,6 +41,10 @@ export function ChangePasswordSettings() {
   const [version, setVersion] = useState(0);
 
   const [saving, setSaving] = useState(false);
+  // Las contraseñas siempre inician ocultas
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const adminUser = useMemo(
     () => getAdminUser(),
@@ -176,7 +181,7 @@ export function ChangePasswordSettings() {
                   <Lock size={18} className="field-icon" />
                   <input
                     id="settings-current-password"
-                    type="password"
+                    type={showCurrentPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     value={currentPassword}
                     onChange={(e) => {
@@ -185,8 +190,12 @@ export function ChangePasswordSettings() {
                       setSuccess(false);
                     }}
                     placeholder="••••••••"
-                    className={inputClass}
+                    className={`${inputClass} has-toggle`}
                   />
+                <PasswordToggleButton
+                  visible={showCurrentPassword}
+                  onToggle={() => setShowCurrentPassword((v) => !v)}
+                />
                 </div>
               </div>
 
@@ -198,7 +207,7 @@ export function ChangePasswordSettings() {
                   <KeyRound size={18} className="field-icon" />
                   <input
                     id="settings-new-password"
-                    type="password"
+                    type={showNewPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => {
@@ -207,8 +216,12 @@ export function ChangePasswordSettings() {
                       setSuccess(false);
                     }}
                     placeholder="••••••••"
-                    className={inputClass}
+                    className={`${inputClass} has-toggle`}
                   />
+                <PasswordToggleButton
+                  visible={showNewPassword}
+                  onToggle={() => setShowNewPassword((v) => !v)}
+                />
                 </div>
               </div>
 
@@ -220,7 +233,7 @@ export function ChangePasswordSettings() {
                   <KeyRound size={18} className="field-icon" />
                   <input
                     id="settings-confirm-password"
-                    type="password"
+                    type={showConfirmPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => {
@@ -229,8 +242,12 @@ export function ChangePasswordSettings() {
                       setSuccess(false);
                     }}
                     placeholder="••••••••"
-                    className={inputClass}
+                    className={`${inputClass} has-toggle`}
                   />
+                <PasswordToggleButton
+                  visible={showConfirmPassword}
+                  onToggle={() => setShowConfirmPassword((v) => !v)}
+                />
                 </div>
               </div>
 

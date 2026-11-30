@@ -14,10 +14,11 @@ import { swaggerDocument } from './swagger.js'
 import { calcularPuntualidad } from './puntualidad.js'
 import {
   PASSWORD_REGLA,
+  clasificarIdentificadorLogin,
   generarPasswordTemporal,
   passwordSegura,
   transicionEstado,
-  validarEmail,
+  validarEmailAdmin,
   validarMotivo,
   validarNombreCompleto,
   validarNumeroEmpleado,
@@ -1463,11 +1464,14 @@ app.delete('/api/asistencias/:id', autenticarAdmin, async (req, res) => {
 // 5. ADMINISTRADORES / AUTH
 // ============================================================
 
+// Hash bcrypt (10 rondas) de un valor aleatorio, para igualar tiempos en el login
+const HASH_FICTICIO = bcrypt.hashSync(generarPasswordTemporal(24), 10)
+
 // POST /api/admin/login
 app.post('/api/admin/login', async (req, res) => {
   const { usuario, password } = req.body as { usuario?: string; password?: string }
   if (!usuario?.trim() || !password?.trim())
-    return res.status(400).json({ mensaje: 'Ingrese usuario y contraseña.' })
+    return res.status(400).json({ mensaje: 'Ingrese usuario o correo y contraseña.' })
 
   const claveIntentos = `${req.ip}|${usuario.trim().toLowerCase()}`
   const bloqueoMs = loginBloqueado(claveIntentos)
@@ -1478,16 +1482,25 @@ app.post('/api/admin/login', async (req, res) => {
   }
 
   try {
-    const admin = await prisma.administrador.findUnique({ where: { username: usuario.trim() } })
+    // "usuario" acepta el nombre de usuario o el correo corporativo (@carga-aerea.com)
+    const identificador = clasificarIdentificadorLogin(usuario)
+    const admin = !identificador
+      ? null
+      : identificador.tipo === 'email'
+        ? await prisma.administrador.findUnique({ where: { email: identificador.valor } })
+        : await prisma.administrador.findUnique({ where: { username: identificador.valor } })
     if (!admin) {
+      // Se compara contra un hash ficticio para que el tiempo de respuesta no
+      // revele si la cuenta existe; el mensaje es el mismo que con contraseña errónea.
+      await bcrypt.compare(password, HASH_FICTICIO)
       registrarFalloLogin(claveIntentos)
-      return res.status(401).json({ mensaje: 'Usuario o contraseña incorrectos.' })
+      return res.status(401).json({ mensaje: 'Usuario/correo o contraseña incorrectos.' })
     }
 
     const ok = await bcrypt.compare(password, admin.passwordHash)
     if (!ok) {
       registrarFalloLogin(claveIntentos)
-      return res.status(401).json({ mensaje: 'Usuario o contraseña incorrectos.' })
+      return res.status(401).json({ mensaje: 'Usuario/correo o contraseña incorrectos.' })
     }
     // Se revisa después de la contraseña para no revelar qué cuentas existen
     if (!admin.activo) return res.status(403).json({ mensaje: 'La cuenta está desactivada.' })
@@ -1553,7 +1566,7 @@ app.post('/api/admin/registro', async (req, res) => {
   if (!passwordSegura(p)) return res.status(400).json({ mensaje: PASSWORD_REGLA })
   let emailNormalizado: string | null = null
   if (email !== undefined && email !== null && String(email).trim() !== '') {
-    const emailValido = validarEmail(email)
+    const emailValido = validarEmailAdmin(email)
     if (!emailValido.ok) return res.status(400).json({ mensaje: emailValido.mensaje })
     emailNormalizado = emailValido.valor
   }
@@ -1638,6 +1651,42 @@ app.get('/api/admin/usuarios', autenticarAdmin, requerirRol('SUPERADMIN'), async
   } catch (error) {
     console.error('[GET /api/admin/usuarios] error:', error)
     return res.status(500).json({ mensaje: 'Error interno al listar administradores.' })
+  }
+})
+
+// PATCH /api/admin/usuarios/:id/email — asigna o corrige el correo corporativo (solo SUPERADMIN)
+app.patch('/api/admin/usuarios/:id/email', autenticarAdmin, requerirRol('SUPERADMIN'), async (req, res) => {
+  const id = String(req.params.id || '').trim()
+  if (!esUuid(id)) return res.status(404).json({ mensaje: 'Administrador no encontrado.' })
+  const emailValido = validarEmailAdmin((req.body as { email?: unknown } | undefined)?.email)
+  if (!emailValido.ok) return res.status(400).json({ mensaje: emailValido.mensaje })
+  try {
+    const actual = await prisma.administrador.findUnique({ where: { id }, select: { id: true, email: true } })
+    if (!actual) return res.status(404).json({ mensaje: 'Administrador no encontrado.' })
+    if (actual.email === emailValido.valor) {
+      return res.json(await prisma.administrador.findUnique({ where: { id }, select: SELECT_PERFIL_ADMIN }))
+    }
+    const enUso = await prisma.administrador.findUnique({ where: { email: emailValido.valor }, select: { id: true } })
+    if (enUso && enUso.id !== id) return res.status(409).json({ mensaje: 'El correo ya está registrado en otra cuenta.' })
+
+    const actualizado = await prisma.administrador.update({
+      where: { id },
+      data: { email: emailValido.valor },
+      select: SELECT_PERFIL_ADMIN,
+    })
+    await registrarAuditoria({
+      administradorId: (req as any).admin.id,
+      accion: 'CAMBIAR_EMAIL_ADMIN',
+      entidadAfectada: 'administradores',
+      referenciaId: id,
+      detalle: { de: actual.email, a: emailValido.valor },
+      ipOrigen: req.ip,
+    })
+    return res.json(actualizado)
+  } catch (error: any) {
+    if (error?.code === 'P2002') return res.status(409).json({ mensaje: 'El correo ya está registrado en otra cuenta.' })
+    console.error('[PATCH /api/admin/usuarios/:id/email] error:', error)
+    return res.status(500).json({ mensaje: 'Error interno al actualizar el correo.' })
   }
 })
 

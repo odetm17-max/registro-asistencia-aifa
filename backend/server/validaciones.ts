@@ -121,6 +121,41 @@ export function validarEmail(valor: unknown): Validacion {
   return { ok: true, valor: limpio }
 }
 
+/** Único dominio permitido para correos de administrador. */
+export const ADMIN_EMAIL_DOMAIN = 'carga-aerea.com'
+export const MENSAJE_EMAIL_ADMIN = `El correo del administrador debe pertenecer al dominio @${ADMIN_EMAIL_DOMAIN}.`
+
+/**
+ * Correo de administrador: válido, en minúsculas, sin espacios y EXACTAMENTE
+ * del dominio corporativo (no se aceptan subdominios ni dominios parecidos).
+ */
+export function validarEmailAdmin(valor: unknown): Validacion {
+  const base = validarEmail(valor)
+  if (!base.ok) return base
+  const dominio = base.valor.slice(base.valor.lastIndexOf('@') + 1)
+  if (dominio !== ADMIN_EMAIL_DOMAIN) return { ok: false, mensaje: MENSAJE_EMAIL_ADMIN }
+  return base
+}
+
+export type IdentificadorLogin =
+  | { tipo: 'username'; valor: string }
+  | { tipo: 'email'; valor: string }
+
+/**
+ * Lo que el administrador escribe en "Usuario o correo". Con `@` se trata como
+ * correo (normalizado en minúsculas); sin `@`, como nombre de usuario exacto.
+ * Devuelve null si el correo no es corporativo: el login responde igual que
+ * con credenciales incorrectas, sin revelar si la cuenta existe.
+ */
+export function clasificarIdentificadorLogin(valor: unknown): IdentificadorLogin | null {
+  if (typeof valor !== 'string') return null
+  const limpio = valor.trim()
+  if (!limpio) return null
+  if (!limpio.includes('@')) return { tipo: 'username', valor: limpio }
+  const email = validarEmailAdmin(limpio)
+  return email.ok ? { tipo: 'email', valor: email.valor } : null
+}
+
 // Sin caracteres ambiguos (0/O, 1/l/I) para dictarla o copiarla sin errores.
 const MAYUSCULAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
 const MINUSCULAS = 'abcdefghijkmnpqrstuvwxyz'

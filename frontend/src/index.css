@@ -2622,6 +2622,40 @@ html[data-theme] .logo-wrap.logo-plate {
   transition: color 0.18s ease;
 }
 
+/* Botón mostrar/ocultar contraseña dentro de un campo .field */
+.field-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease;
+}
+
+.field-toggle:hover {
+  color: var(--primary);
+  background: var(--primary-ring);
+}
+
+.field-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  color: var(--primary);
+}
+
+.field-input.has-toggle {
+  padding-right: 48px;
+}
+
 .field:focus-within .field-icon {
   color: var(--primary);
 }

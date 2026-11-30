@@ -350,6 +350,16 @@ export async function apiListAdmins(): Promise<AdminUser[]> {
   throw new ApiError(res.error || 'No se pudo listar a los administradores.', res.status);
 }
 
+/** Asigna o corrige el correo corporativo (@carga-aerea.com) de un administrador (solo SUPERADMIN). */
+export async function apiUpdateAdminEmail(adminId: string, email: string): Promise<AdminUser> {
+  const res = await apiRequest(`/api/admin/usuarios/${encodeURIComponent(adminId)}/email`, {
+    method: 'PATCH',
+    body: JSON.stringify({ email }),
+  });
+  if (res.ok && res.data) return mapAdminProfile(res.data);
+  throw new ApiError(res.error || 'No se pudo actualizar el correo.', res.status);
+}
+
 /** Genera una contraseña temporal para otro administrador (solo SUPERADMIN). Se muestra una sola vez. */
 export async function apiResetAdminPassword(
   adminId: string,

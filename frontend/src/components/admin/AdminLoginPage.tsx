@@ -19,6 +19,8 @@ import { ForcePasswordChangeModal } from './ForcePasswordChangeModal';
 import { PasswordChecklist } from './PasswordChecklist';
 import { ThemeToggle } from './ThemeToggle';
 import { validatePasswordSecurity } from '../../utils/passwordSecurity';
+import { validateAdminEmail, validateLoginIdentifier } from '../../utils/adminValidation';
+import { PasswordToggleButton } from './PasswordToggleButton';
 
 interface AdminLoginPageProps {
   onSuccess: (remember: boolean) => void;
@@ -58,16 +60,29 @@ export function AdminLoginPage({
   );
   const [registrationError, setRegistrationError] = useState('');
   const [registrationSuccess, setRegistrationSuccess] = useState('');
+  // Las contraseñas siempre inician ocultas
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
   const passwordValidation = validatePasswordSecurity(registration.password);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
+    // Usuario o correo corporativo (@carga-aerea.com); misma regla que Express
+    const identifierError = validateLoginIdentifier(identifier);
+    if (identifierError) {
+      setError(identifierError);
+      return;
+    }
+    if (!password) {
+      setError('Ingrese su contraseña.');
+      return;
+    }
     try {
       const user = await authenticateAdmin(identifier, password, remember);
       if (!user) {
-        setError('Credenciales incorrectas. Verifique usuario y contraseña.');
+        setError('Credenciales incorrectas. Verifique su usuario o correo y la contraseña.');
         return;
       }
       if (user.mustChangePassword) {
@@ -88,6 +103,11 @@ export function AdminLoginPage({
     event.preventDefault();
     setRegistrationError('');
     setRegistrationSuccess('');
+    const emailError = validateAdminEmail(registration.email);
+    if (emailError) {
+      setRegistrationError(emailError);
+      return;
+    }
     if (!passwordValidation.isValid) {
       setRegistrationError('La contraseña no cumple con las reglas de seguridad.');
       return;
@@ -97,11 +117,13 @@ export function AdminLoginPage({
       setRegistrationError(result.error);
       return;
     }
-    setIdentifier(result.user.email);
+    // El login acepta usuario o correo; se propone el usuario recién creado
+    setIdentifier(result.user.username);
     setPassword('');
+    setShowRegisterPassword(false);
     setRegistration(EMPTY_REGISTRATION);
     setRegistrationSuccess(
-      'Administrador registrado correctamente. Inicie sesión con sus nuevas credenciales.',
+      'Administrador registrado correctamente. Inicie sesión con su usuario o su correo @carga-aerea.com.',
     );
     setMode('login');
   };
@@ -185,7 +207,7 @@ export function AdminLoginPage({
                     setIdentifier(e.target.value);
                     setError('');
                   }}
-                  placeholder="Tu usuario o correo"
+                  placeholder="usuario o nombre@carga-aerea.com"
                   className={inputClass}
                 />
               </div>
@@ -199,7 +221,7 @@ export function AdminLoginPage({
                 <Lock size={17} className="field-icon" />
                 <input
                   id="login-password"
-                  type="password"
+                  type={showLoginPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => {
@@ -207,7 +229,11 @@ export function AdminLoginPage({
                     setError('');
                   }}
                   placeholder="••••••••"
-                  className={inputClass}
+                  className={`${inputClass} has-toggle`}
+                />
+                <PasswordToggleButton
+                  visible={showLoginPassword}
+                  onToggle={() => setShowLoginPassword((v) => !v)}
                 />
               </div>
             </div>
@@ -281,8 +307,12 @@ export function AdminLoginPage({
                   }}
                   placeholder="nombre@carga-aerea.com"
                   className={inputClass}
+                  aria-describedby="register-email-hint"
                 />
               </div>
+              <p id="register-email-hint" className="mt-1.5 text-xs font-semibold text-slate-500">
+                Solo correos corporativos @carga-aerea.com.
+              </p>
             </div>
 
             <div>
@@ -293,7 +323,7 @@ export function AdminLoginPage({
                 <Lock size={17} className="field-icon" />
                 <input
                   id="register-password"
-                  type="password"
+                  type={showRegisterPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   value={registration.password}
                   onChange={(e) => {
@@ -301,7 +331,11 @@ export function AdminLoginPage({
                     setRegistrationError('');
                   }}
                   placeholder="••••••••"
-                  className={inputClass}
+                  className={`${inputClass} has-toggle`}
+                />
+                <PasswordToggleButton
+                  visible={showRegisterPassword}
+                  onToggle={() => setShowRegisterPassword((v) => !v)}
                 />
               </div>
               <div className="pw-panel" style={{ marginTop: 12 }}>

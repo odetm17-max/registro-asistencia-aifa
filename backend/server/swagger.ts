@@ -32,7 +32,7 @@ export const swaggerDocument = {
         type: 'object',
         required: ['usuario', 'password'],
         properties: {
-          usuario: { type: 'string', example: 'admin' },
+          usuario: { type: 'string', example: 'admin', description: 'Nombre de usuario o correo corporativo (@carga-aerea.com)' },
           password: { type: 'string', example: '561813' },
         },
       },
@@ -129,7 +129,7 @@ export const swaggerDocument = {
         tags: ['Autenticación'],
         summary: 'Iniciar sesión como administrador',
         description:
-          'Autentica credenciales y genera un Bearer JWT válido por 8 horas. Registra ultimo_acceso y devuelve el acceso anterior. Si debeCambiarPassword = true, el resto de endpoints protegidos responde 403 (codigo DEBE_CAMBIAR_PASSWORD) hasta usar PUT /api/admin/password.',
+          'Acepta nombre de usuario o correo @carga-aerea.com (sin distinguir mayúsculas en el correo). Responde el mismo 401 si la cuenta no existe o la contraseña es incorrecta. Autentica credenciales y genera un Bearer JWT válido por 8 horas. Registra ultimo_acceso y devuelve el acceso anterior. Si debeCambiarPassword = true, el resto de endpoints protegidos responde 403 (codigo DEBE_CAMBIAR_PASSWORD) hasta usar PUT /api/admin/password.',
         requestBody: {
           required: true,
           content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } } },
@@ -229,6 +229,34 @@ export const swaggerDocument = {
         },
       },
     },
+    '/api/admin/usuarios/{id}/email': {
+      patch: {
+        tags: ['Autenticación'],
+        summary: 'Asignar o corregir el correo corporativo de un administrador (solo SUPERADMIN)',
+        description: 'Solo dominio @carga-aerea.com; único. El cambio queda en auditoria_logs (anterior y nuevo).',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email'],
+                properties: { email: { type: 'string', format: 'email', example: 'jonathan@carga-aerea.com' } },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Perfil actualizado del administrador' },
+          400: { description: 'Correo inválido o fuera de @carga-aerea.com' },
+          403: { description: 'Requiere rol SUPERADMIN' },
+          404: { description: 'Administrador no encontrado' },
+          409: { description: 'El correo ya pertenece a otra cuenta' },
+        },
+      },
+    },
     '/api/admin/usuarios/{id}/restablecer-password': {
       post: {
         tags: ['Autenticación'],
@@ -274,7 +302,7 @@ export const swaggerDocument = {
                   usuario: { type: 'string', example: 'operador1' },
                   password: { type: 'string', example: 'Operador2026*' },
                   authorizationCode: { type: 'string', example: 'CARGA-AEREA-2026' },
-                  email: { type: 'string', format: 'email', nullable: true, description: 'Opcional; único y guardado en minúsculas' },
+                  email: { type: 'string', format: 'email', nullable: true, pattern: '@carga-aerea\\.com$', description: 'Opcional; solo dominio @carga-aerea.com, único y guardado en minúsculas' },
                 },
               },
             },

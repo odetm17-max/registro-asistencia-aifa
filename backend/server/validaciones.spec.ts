@@ -3,8 +3,11 @@ import assert from 'node:assert/strict'
 import {
   MENSAJE_MOTIVO,
   MENSAJE_NOMBRE,
+  MENSAJE_EMAIL_ADMIN,
   MENSAJE_NUMERO_EMPLEADO,
+  clasificarIdentificadorLogin,
   generarPasswordTemporal,
+  validarEmailAdmin,
   passwordSegura,
   transicionEstado,
   validarEmail,
@@ -119,5 +122,40 @@ describe('cuentas de administrador', () => {
     }
     assert.equal(generadas.size, 500)
     assert.equal(generarPasswordTemporal(4).length, 8)
+  })
+})
+
+describe('correo corporativo de administrador', () => {
+  it('acepta solo @carga-aerea.com, sin distinguir mayúsculas y quitando espacios externos', () => {
+    assert.deepEqual(validarEmailAdmin('  Jonathan.Rodriguez@Carga-Aerea.COM '), {
+      ok: true,
+      valor: 'jonathan.rodriguez@carga-aerea.com',
+    })
+  })
+
+  it('rechaza otros dominios, subdominios y dominios parecidos', () => {
+    for (const email of [
+      'jonathan@gmail.com',
+      'admin@mail.carga-aerea.com',
+      'admin@carga-aerea.com.mx',
+      'admin@cargaaerea.com',
+      'admin@evil-carga-aerea.com',
+      'admin@carga-aerea.com@gmail.com',
+    ]) {
+      assert.equal(validarEmailAdmin(email).ok, false, `debería rechazar "${email}"`)
+    }
+    assert.deepEqual(validarEmailAdmin('admin@gmail.com'), { ok: false, mensaje: MENSAJE_EMAIL_ADMIN })
+    assert.equal(validarEmailAdmin('ad min@carga-aerea.com').ok, false)
+  })
+
+  it('clasifica el identificador de login como usuario o correo corporativo', () => {
+    assert.deepEqual(clasificarIdentificadorLogin(' admin '), { tipo: 'username', valor: 'admin' })
+    assert.deepEqual(clasificarIdentificadorLogin('Admin@Carga-Aerea.com'), {
+      tipo: 'email',
+      valor: 'admin@carga-aerea.com',
+    })
+    assert.equal(clasificarIdentificadorLogin('jonathan@gmail.com'), null)
+    assert.equal(clasificarIdentificadorLogin('   '), null)
+    assert.equal(clasificarIdentificadorLogin(undefined), null)
   })
 })

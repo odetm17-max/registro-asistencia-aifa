@@ -4,6 +4,7 @@ import { KeyRound, Lock, LogOut, ShieldAlert } from 'lucide-react';
 import { updateAdminPassword } from '../../services/mockStorageService';
 import { validatePasswordSecurity } from '../../utils/passwordSecurity';
 import { PasswordChecklist } from './PasswordChecklist';
+import { PasswordToggleButton } from './PasswordToggleButton';
 
 interface ForcePasswordChangeModalProps {
   username: string;
@@ -24,6 +25,10 @@ export function ForcePasswordChangeModal({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Las contraseñas siempre inician ocultas
+  const [showTemporaryPassword, setShowTemporaryPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const currentPassword = knownCurrentPassword ?? temporaryPassword;
   const validation = validatePasswordSecurity(newPassword);
@@ -91,12 +96,18 @@ export function ForcePasswordChangeModal({
                   className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                 />
                 <input
-                  type="password"
+                  type={showTemporaryPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={temporaryPassword}
                   onChange={(e) => setTemporaryPassword(e.target.value)}
                   placeholder="La que le entregó el SUPERADMIN"
-                  className={inputClass}
+                  className={`${inputClass} !pr-14`}
+                />
+                <PasswordToggleButton
+                  visible={showTemporaryPassword}
+                  onToggle={() => setShowTemporaryPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-[#1D2659] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D2659]"
+                  size={20}
                 />
               </div>
             </div>
@@ -111,13 +122,19 @@ export function ForcePasswordChangeModal({
                 className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
               />
               <input
-                type="password"
+                type={showNewPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="••••••••"
-                className={inputClass}
+                className={`${inputClass} !pr-14`}
               />
+                <PasswordToggleButton
+                  visible={showNewPassword}
+                  onToggle={() => setShowNewPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-[#1D2659] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D2659]"
+                  size={20}
+                />
             </div>
           </div>
 
@@ -131,13 +148,19 @@ export function ForcePasswordChangeModal({
                 className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
               />
               <input
-                type="password"
+                type={showConfirmPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className={inputClass}
+                className={`${inputClass} !pr-14`}
               />
+                <PasswordToggleButton
+                  visible={showConfirmPassword}
+                  onToggle={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-[#1D2659] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1D2659]"
+                  size={20}
+                />
             </div>
           </div>
 

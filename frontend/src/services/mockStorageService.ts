@@ -5,6 +5,7 @@ import {
   type Employee,
   type EventType,
 } from '../types';
+import { normalizeAdminEmail, validateAdminEmail } from '../utils/adminValidation';
 import {
   ApiError,
   type EmployeeDeletionResult,
@@ -164,10 +165,12 @@ export async function registerAdminUser(
   }
 
   const username = input.username.trim();
-  const email = input.email.trim().toLowerCase();
+  const email = normalizeAdminEmail(input.email);
   if (!username || !email || !input.password) {
     return { ok: false, error: 'Completa todos los campos obligatorios.' };
   }
+  const emailError = validateAdminEmail(email);
+  if (emailError) return { ok: false, error: emailError };
 
   // 1. Intentar registrar en el backend Express + Postgres
   try {
