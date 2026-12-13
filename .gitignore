@@ -62,3 +62,8 @@ uploads/
 
 # Bundle del backend (npm run build:server / Docker)
 dist-server/
+
+# Python bytecode / caché de intérprete (generado, no versionar)
+__pycache__/
+*.pyc
+*.pyo
