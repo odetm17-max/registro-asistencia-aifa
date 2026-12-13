@@ -37,7 +37,7 @@ RUN npm run build:server
 # necesita descargar nada ni escribir en node_modules al arrancar.
 RUN npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
  && npm rebuild @prisma/engines --no-audit --no-fund \
- && npx --no-install prisma generate \
+ && DATABASE_URL="postgresql://build:build@127.0.0.1:5432/asistencia_aifa" npx --no-install prisma generate \
  && npm cache clean --force
 
 # ---------- Etapa 2: runtime mínimo, usuario no-root ----------

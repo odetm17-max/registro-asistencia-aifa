@@ -58,6 +58,11 @@ RUN apt-get update \
 COPY --from=build /opt/venv /opt/venv
 COPY --from=build /opt/deepface /opt/deepface
 
+# Permitir que el usuario no-root lea los modelos de DeepFace.
+RUN chmod 0644 \
+    /opt/deepface/.deepface/weights/facenet512_weights.onnx \
+    /opt/deepface/.deepface/weights/face_detection_yunet_2023mar.onnx
+
 WORKDIR /app
 COPY app.py reindexar_embeddings.py ./
 
