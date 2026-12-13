@@ -55,18 +55,8 @@ async function main() {
   // 2. Catálogo de Sedes (cat_sedes)
   const sedesData = [
     {
-      nombre: 'Terminal de Pasajeros',
-      descripcion: 'Edificio principal de la Terminal de Pasajeros AIFA',
-      activa: true,
-    },
-    {
-      nombre: 'Torre de Control',
-      descripcion: 'Torre de Control y Servicios de Navegación Aérea',
-      activa: true,
-    },
-    {
-      nombre: 'Zona de Carga',
-      descripcion: 'Terminal de Carga Aérea y Logística Aduanal',
+      nombre: 'Aeropuerto Internacional Felipe Ángeles (AIFA)',
+      descripcion: 'Sede principal del Aeropuerto Internacional Felipe Ángeles (AIFA)',
       activa: true,
     },
   ]
@@ -86,18 +76,38 @@ async function main() {
   // 3. Catálogo de Áreas (cat_areas)
   const areasData = [
     {
+      nombre: 'Tráfico aéreo',
+      descripcion: 'Control y coordinación del tráfico aéreo',
+      activa: true,
+    },
+    {
+      nombre: 'Alta de clientes',
+      descripcion: 'Registro y alta de clientes',
+      activa: true,
+    },
+    {
+      nombre: 'Jurídico',
+      descripcion: 'Asesoría y asuntos jurídicos',
+      activa: true,
+    },
+    {
+      nombre: 'Recursos Humanos',
+      descripcion: 'Gestión del personal',
+      activa: true,
+    },
+    {
       nombre: 'Sistemas',
       descripcion: 'Tecnologías de la Información y Comunicaciones',
       activa: true,
     },
     {
-      nombre: 'Operaciones',
-      descripcion: 'Coordinación y Gestión de Operaciones Aeroportuarias',
+      nombre: 'Contabilidad',
+      descripcion: 'Registro y control contable',
       activa: true,
     },
     {
-      nombre: 'Seguridad',
-      descripcion: 'Seguridad Aeroportuaria y Control de Accesos',
+      nombre: 'Calidad',
+      descripcion: 'Control y gestión de la calidad',
       activa: true,
     },
   ]
@@ -117,23 +127,16 @@ async function main() {
   // 4. Catálogo de Turnos (cat_turnos)
   const turnosData = [
     {
-      nombre: 'Matutino 08:00-16:00',
-      horaEntrada: new Date('1970-01-01T08:00:00.000Z'),
-      horaSalida: new Date('1970-01-01T16:00:00.000Z'),
-      toleranciaMinutos: 10,
-      activo: true,
-    },
-    {
-      nombre: 'Administrativo 09:00-17:00',
-      horaEntrada: new Date('1970-01-01T09:00:00.000Z'),
-      horaSalida: new Date('1970-01-01T17:00:00.000Z'),
-      toleranciaMinutos: 10,
-      activo: true,
-    },
-    {
-      nombre: 'Practicantes 09:00-14:00',
-      horaEntrada: new Date('1970-01-01T09:00:00.000Z'),
+      nombre: 'Matutino 06:00–14:00',
+      horaEntrada: new Date('1970-01-01T06:00:00.000Z'),
       horaSalida: new Date('1970-01-01T14:00:00.000Z'),
+      toleranciaMinutos: 10,
+      activo: true,
+    },
+    {
+      nombre: 'Vespertino 14:00–22:00',
+      horaEntrada: new Date('1970-01-01T14:00:00.000Z'),
+      horaSalida: new Date('1970-01-01T22:00:00.000Z'),
       toleranciaMinutos: 10,
       activo: true,
     },
