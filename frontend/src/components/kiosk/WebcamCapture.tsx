@@ -221,7 +221,7 @@ export function WebcamCapture({
             </>
           )}
           <span className="webcam-stamp">
-            SERVIDOR · {clock.dateStr} {clock.timeStr}
+            SERVIDOR · {clock.full} {clock.timeStr}
           </span>
         </div>
 

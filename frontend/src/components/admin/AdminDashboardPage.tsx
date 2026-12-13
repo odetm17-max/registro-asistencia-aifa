@@ -95,7 +95,7 @@ export function AdminDashboardPage({
               title="Fecha y hora del servidor"
             >
               <span className="sync-dot" />
-              {clock.dateStr} {clock.timeStr}
+              {clock.full} {clock.timeStr}
             </span>
             <div className="avatar" aria-hidden="true">
               {initials}
