@@ -46,9 +46,9 @@ services:
     read_only: true
     # Raíz de solo lectura; Nginx escribe la config generada, el autofirmado y temporales en tmpfs
     tmpfs:
-      - /tmp
-      - /etc/nginx/conf.d
-      - /etc/nginx/autofirmado
+      - /tmp:mode=1777
+      - /etc/nginx/conf.d:mode=0755,uid=101,gid=101
+      - /etc/nginx/autofirmado:mode=0700,uid=101,gid=101
     security_opt:
       - no-new-privileges:true
     cap_drop:
