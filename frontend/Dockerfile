@@ -37,6 +37,7 @@ USER root
 # openssl: certificado autofirmado temporal mientras no exista el de Let's Encrypt
 RUN apk add --no-cache openssl \
  && rm -f /etc/nginx/conf.d/default.conf \
+ && sed -i 's/^[[:space:]]*keepalive_timeout[[:space:]].*;/    keepalive_timeout 30s;/' /etc/nginx/nginx.conf \
  && mkdir -p /etc/nginx/autofirmado /etc/nginx/certs /var/www/certbot /etc/nginx/snippets \
  && chown -R 101:101 /etc/nginx/autofirmado /etc/nginx/conf.d \
  && chmod 0700 /etc/nginx/autofirmado
