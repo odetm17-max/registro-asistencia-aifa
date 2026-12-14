@@ -19,8 +19,8 @@ La aplicación usa `America/Mexico_City` para las fechas y horas de asistencia.
 | Estado | Alcance actual |
 | --- | --- |
 | **Implementado en el código** | Inicio de sesión administrativo; gestión de empleados; consulta de catálogos para asignar sede, área y turno; panel de resumen; reportes, filtros, paginación y exportación de asistencias a Excel; evidencia fotográfica; corrección y eliminación auditada de marcajes; reconocimiento facial y enrolamiento iniciado por un administrador; secuencia de asistencia. |
-| **Parcial / residual** | Existe `POST /api/empleados/importar` en Express y el modelo `CargaMasiva`, pero no hay una opción de importación en el panel administrativo. Su presencia en el backend no significa que sea una función disponible en la interfaz. |
-| **Pendiente o no disponible como función actual** | Importación de empleados desde la interfaz; deshacer importaciones; solicitudes de activación de empleados; registro público de empleados; cálculo de excedentes por una comida mayor a 60 minutos. |
+| **Retirado** | La importación masiva de empleados desde Excel ya no forma parte del sistema: no hay pantalla en el panel ni endpoint operativo. Los scripts y migraciones archivadas que aún aluden a importación/deshacer son históricos. |
+| **Pendiente o no disponible como función actual** | Solicitudes de activación de empleados; registro público de empleados; cálculo de excedentes por una comida mayor a 60 minutos. |
 | **Obsoleto o fuera del alcance vigente** | Migraciones de respaldo y scripts antiguos relacionados con solicitudes de activación, importación/deshacer o supuestos de registro sin fotografía. Los modelos `SolicitudActivacion`, `Importacion` e `ImportacionDetalle` que aparecen en artefactos generados antiguos no pertenecen al esquema Prisma vigente. |
 
 La existencia de código no demuestra que un entorno concreto esté configurado ni que el flujo integral haya sido validado en producción. Esta documentación no afirma que el reconocimiento facial, las pruebas o el despliegue AWS estén verificados en operación.
@@ -35,7 +35,7 @@ La existencia de código no demuestra que un entorno concreto esté configurado 
 | Reconocimiento facial | Python `3.12` en Docker; FastAPI y Uvicorn sin versión fijada en `requirements.txt`; DeepFace `0.0.105`; psycopg `>=3.2,<4`; YuNet y Facenet512 configurados por la aplicación. |
 | Base de datos | PostgreSQL 14+ según el SQL/esquema del proyecto; Docker Compose usa `postgres:16-alpine`; la guía AWS describe RDS PostgreSQL 16. Prisma CLI y cliente `^6.19.3`. |
 | Autenticación y seguridad | `jsonwebtoken ^9.0.3`, `bcryptjs ^3.0.3`, roles administrativos, tokens temporales de enrolamiento y una clave compartida para llamadas internas a FastAPI. |
-| Archivos y reportes | `xlsx ^0.18.5` para exportación a Excel; `multer ^2.4.0` permanece en la ruta residual de importación. |
+| Archivos y reportes | `xlsx ^0.18.5` para generar la exportación de asistencias a Excel. |
 | Interfaz y estilos | Vite, TypeScript, CSS y dependencias Tailwind declaradas en el paquete raíz. |
 | Despliegue | Docker Compose, Nginx no privilegiado y Certbot (configuración versionada en el repositorio). |
 
@@ -191,7 +191,7 @@ npm run prisma:migrate
 
 ### Modelos vigentes
 
-El esquema Prisma contiene diez modelos:
+El esquema Prisma vigente contiene nueve modelos:
 
 | Modelo | Responsabilidad y relación principal |
 | --- | --- |
@@ -199,14 +199,15 @@ El esquema Prisma contiene diez modelos:
 | `CatArea` | Catálogo de áreas; un área puede relacionarse con muchos empleados. |
 | `CatTurno` | Horas de entrada/salida, tolerancia y estado del turno; se relaciona con empleados y asistencias. |
 | `Empleado` | Número y nombre, estado, datos de baja y referencias opcionales a sede, área y turno; tiene biometría y asistencias. |
-| `Administrador` | Usuario, hash de contraseña, correo, rol, estado y obligación de cambio de contraseña; puede autorizar biometría, registrar cargas y generar auditoría. |
+| `Administrador` | Usuario, hash de contraseña, correo, rol, estado y obligación de cambio de contraseña; mantiene relaciones con biometrías registradas y auditoría. |
 | `BiometriaEmpleado` | Descriptor facial y metadatos JSON de fotos de referencia; pertenece a un empleado y puede identificar al administrador que la registró. |
 | `Asistencia` | Evento, turno asociado, timestamp, fecha/hora y estatus/minutos de puntualidad; pertenece a empleado y puede tener fotografías. |
 | `Fotografia` | Ruta y fecha de captura de la evidencia de una asistencia. El archivo se conserva fuera de PostgreSQL. |
-| `CargaMasiva` | Metadatos y resultado de una carga masiva residual; tiene relación con el administrador que la ejecutó. |
 | `AuditoriaLog` | Acción, entidad afectada, referencia, detalles, IP y timestamp; puede asociarse a un administrador. |
 
-Los enums incluyen estado del empleado (`ACTIVO`, `INACTIVO`), tipos de asistencia, estatus de puntualidad, rol (`SUPERADMIN`, `ADMIN`) y estado de carga. No existen en el esquema actual los modelos antiguos `SolicitudActivacion`, `Importacion` e `ImportacionDetalle`.
+Los enums del esquema vigente incluyen estado del empleado (`ACTIVO`, `INACTIVO`), tipos de asistencia, estatus de puntualidad y rol (`SUPERADMIN`, `ADMIN`). No existen en el esquema actual los modelos antiguos `SolicitudActivacion`, `Importacion`, `ImportacionDetalle` ni `CargaMasiva`.
+
+La tabla `cargas_masivas` y el enum `estado_carga` se conservan en `backend/prisma/database.sql` y en la migración histórica existente. No forman parte del esquema Prisma vigente. Esta limpieza no ejecuta operaciones para eliminarlos de PostgreSQL ni modifica esos archivos SQL.
 
 ### Acceso a datos
 
@@ -397,17 +398,9 @@ El reportador está integrado al panel y se conecta a rutas Express protegidas c
 
 Los eventos de comida se muestran con puntualidad «No aplica». El reportador no calcula exceso de duración de comida.
 
-## 13. Importación y exportación
+## 13. Exportación de asistencias
 
-### Importación de empleados
-
-No hay interfaz de importación en el panel actual. Express conserva `POST /api/empleados/importar`, requiere JWT administrativo y acepta un archivo Excel `.xlsx`/`.xls` en campo `file`, con límite de 5 MiB. La ruta procesa filas y registra resultados en `CargaMasiva` cuando puede. Debe tratarse como endpoint residual del backend, no como funcionalidad disponible para los usuarios del panel.
-
-No se encontró una ruta actual de deshacer importación. La migración que alude a esa función está bajo `backend/prisma/migrations_backup_v1/`, fuera de las migraciones vigentes.
-
-### Exportación de asistencias
-
-La interfaz de reportes ofrece exportación Excel mediante `GET /api/asistencias/exportar`, con los filtros del reporte. Admite fecha, mes o rango de hasta 31 días, junto con búsqueda, sede, área y tipo. Esta exportación corresponde a asistencias; no es una importación de personal.
+La interfaz de reportes ofrece exportación Excel mediante `GET /api/asistencias/exportar`, con los filtros del reporte. Admite fecha, mes o rango de hasta 31 días, junto con búsqueda, sede, área y tipo.
 
 ## 14. Acceso al sistema y rutas
 
@@ -437,7 +430,7 @@ Cada interfaz tiene su propia entrada; el login administrativo forma parte del p
 | `GET /api/catalogos/sedes`, `GET /api/catalogos/areas`, `GET /api/catalogos/turnos` | JWT | Consulta catálogos; no ofrece CRUD de catálogos. |
 | `GET /api/empleados`, `GET /api/empleados/:numero`, `GET /api/empleados-activos` | JWT | Consulta padrón. |
 | `POST /api/empleados`, `PUT /api/empleados/:numero`, `PATCH /api/empleados/:numero/estado`, `DELETE /api/empleados/:numero` | JWT | Alta, edición, cambio de estado y eliminación/baja según historial. |
-| `POST /api/empleados/importar` | JWT; residual | Importación Excel en backend sin opción en el panel. |
+
 | `GET /api/asistencias/hoy/:numero` | JWT | Consulta asistencias de hoy en contexto administrativo. |
 | `POST /api/asistencias` | Público para kiosco; sin JWT administrativo | Envía foto para reconocimiento y marcaje. |
 | `GET /api/asistencias`, `GET /api/asistencias/exportar`, `GET /api/dashboard/resumen` | JWT | Reportes, exportación y resumen. |
@@ -518,13 +511,13 @@ Además existen archivos de salida, datos locales y artefactos generados. El ár
 | `frontend/src/**/*.spec.ts` | Pruebas Vitest de cliente API, utilidades, validaciones y procesamiento de imágenes; requieren dependencias instaladas desde `frontend/`. |
 | `tests/punctuality-aifa.isolated.test.ts` | Prueba aislada heredada; no aparece asociada a un script de test raíz. |
 | `servicio-reconocimiento-facial/test_biometric_duplicates.py` | Archivo de prueba facial; los manifiestos no declaran un script Python de test. |
-| `backend/scripts/test_*.ts` | Scripts de integración/manuales. Algunos reflejan solicitudes o importación antigua y pueden modificar la base; revísalos y usa únicamente una base de pruebas. |
+| `backend/scripts/test_*.ts` | Scripts de integración/manuales. Algunos reflejan solicitudes antiguas y pueden modificar la base; revísalos y usa únicamente una base de pruebas. |
 
 Hay pruebas Node en `backend/server/*.spec.ts` y el manifiesto raíz define `npm run test:backend`. El frontend incluye archivos `*.spec.ts` y `frontend/package.json` define `npm test` con Vitest. También existen `tests/punctuality-aifa.isolated.test.ts`, `servicio-reconocimiento-facial/test_biometric_duplicates.py` y scripts bajo `backend/scripts/`.
 
-Los scripts backend incluyen escenarios de asistencia, integración, fecha/hora, fotografía, solicitudes e importación. Algunos reflejan funciones retiradas o supuestos antiguos; revísalos antes de usarlos como evidencia de comportamiento vigente. Las pruebas de integración pueden iniciar sesión con datos concretos y escribir en la base; deben ejecutarse solo contra una base de pruebas. No hay un script único de paquete raíz declarado para ejecutar todos los tests Python y TypeScript.
+Los scripts backend incluyen escenarios de asistencia, integración, fecha/hora, fotografía y solicitudes antiguas. Algunos reflejan funciones retiradas o supuestos antiguos; revísalos antes de usarlos como evidencia de comportamiento vigente. Las pruebas de integración pueden iniciar sesión con datos concretos y escribir en la base; deben ejecutarse solo contra una base de pruebas. No hay un script único de paquete raíz declarado para ejecutar todos los tests Python y TypeScript.
 
-**No se ejecutaron pruebas, builds, instalaciones, servicios, seeds ni migraciones al actualizar este documento.** La existencia de archivos de prueba no significa que pasen. El flujo facial integral y los procesos Docker/AWS tampoco se verificaron aquí.
+En la retirada de la importación se ejecutaron `npm run test:backend` (32 pruebas), `npm test --prefix frontend` (99 pruebas), `npm run typecheck`, `npm run build` y `npm run build:server`; todos terminaron correctamente. No se ejecutaron migraciones, seeds ni pruebas que accedan a la base de datos. El flujo facial integral y la operación de Docker/AWS no se verificaron aquí.
 
 ## 17. Comandos disponibles
 

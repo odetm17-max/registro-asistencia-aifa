@@ -3975,7 +3975,7 @@ html[data-theme] .form-select:focus {
 /* ============================================================
    Capa de compatibilidad de tema para utilidades Tailwind
    usadas en los modales existentes (formulario de empleado,
-   importación Excel, recuperación de contraseña, visor de
+   recuperación de contraseña, visor de
    fotografía). Re-mapea colores fijos a los tokens del tema
    sin tocar el marcado ni la lógica de esos componentes.
    ============================================================ */

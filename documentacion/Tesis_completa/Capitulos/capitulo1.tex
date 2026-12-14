@@ -1,0 +1,180 @@
+```latex
+\chapter{Introducción}
+
+En la actualidad, el control y la administración de la asistencia del personal representan actividades importantes para el funcionamiento de las organizaciones, debido a que permiten conocer el cumplimiento de los horarios laborales y mantener un registro de las actividades realizadas por los empleados. Sin embargo, cuando estos procesos se llevan a cabo mediante métodos manuales o herramientas que no se encuentran integradas, pueden presentarse problemas relacionados con la organización de la información, la consulta de registros y la generación de reportes.
+
+En la empresa Carga Aérea Consolidada, S. A. de C. V., el control de asistencia del personal requiere contar con información organizada y confiable que facilite el seguimiento de los movimientos laborales. Entre las situaciones que pueden afectar este proceso se encuentran los registros realizados por personas distintas al empleado correspondiente, las modificaciones en la hora configurada en los dispositivos y el tiempo que requiere la concentración manual de la información para su revisión.
+
+Ante esta situación, se propone el desarrollo de un sistema web para el control de asistencia del personal del Aeropuerto Internacional Felipe Ángeles (AIFA), que permita centralizar la información y facilitar el registro de los movimientos de los empleados. La solución contempla dos interfaces principales: un módulo administrativo, destinado a la gestión y consulta de información, y un módulo Kiosco, utilizado por los empleados para registrar sus movimientos mediante reconocimiento facial.
+
+El sistema contempla cuatro movimientos de asistencia: entrada, salida a comer, regreso de comida y salida. Para realizar el registro, el módulo Kiosco captura una imagen del empleado y utiliza un servicio de reconocimiento facial para apoyar su identificación. Una vez realizada la validación correspondiente, el backend procesa la solicitud y registra el movimiento junto con su evidencia fotográfica en una base de datos relacional.
+
+Para el desarrollo se utilizan tecnologías como React y TypeScript en las interfaces de usuario, Node.js y Express para la lógica del backend, FastAPI para el servicio independiente de reconocimiento facial y PostgreSQL como sistema gestor de base de datos. Asimismo, se utiliza Prisma como herramienta de comunicación entre el backend y la base de datos.
+
+El módulo administrativo permite gestionar la información de los empleados, consultar los registros de asistencia y generar reportes para facilitar el seguimiento de los movimientos laborales. También contempla la exportación de información a archivos de Excel, con el propósito de facilitar su revisión y utilización en actividades administrativas.
+
+De esta manera, el proyecto busca proporcionar una herramienta que contribuya a mejorar la organización, consulta y seguimiento de la asistencia del personal, mediante la integración de tecnologías web, almacenamiento centralizado y reconocimiento facial.
+
+\section{Objetivos}
+
+\subsection{Objetivo General}
+
+Desarrollar un sistema web para el control de asistencia del personal del Aeropuerto Internacional Felipe Ángeles (AIFA), mediante la integración de un módulo administrativo, un módulo Kiosco con reconocimiento facial y una base de datos relacional, con la finalidad de centralizar los registros de asistencia y facilitar su administración y consulta.
+
+\subsection{Objetivos Específicos}
+
+\begin{itemize}
+    \item Analizar el proceso de registro y control de asistencia del personal, identificando las necesidades y los requerimientos funcionales del sistema.
+
+    \item Diseñar la arquitectura del sistema web, estableciendo la comunicación entre el módulo administrativo, el módulo Kiosco, el backend, el servicio de reconocimiento facial y la base de datos.
+
+    \item Diseñar e implementar una base de datos relacional en PostgreSQL para almacenar la información de los empleados, sus datos biométricos, los registros de asistencia, las fotografías y los movimientos de auditoría.
+
+    \item Desarrollar un módulo administrativo que permita gestionar la información de los empleados y consultar sus registros de asistencia.
+
+    \item Desarrollar un módulo Kiosco que permita registrar los movimientos de entrada, salida a comer, regreso de comida y salida mediante el apoyo del reconocimiento facial.
+
+    \item Integrar el servicio de reconocimiento facial desarrollado con FastAPI con el backend del sistema, para apoyar la identificación de los empleados durante el proceso de registro.
+
+    \item Implementar funciones de consulta y generación de reportes de asistencia, incluyendo la exportación de información a archivos de Excel.
+
+    \item Realizar pruebas funcionales y de integración para verificar el comportamiento de los módulos y la comunicación entre los componentes del sistema.
+\end{itemize}
+
+\section{Justificación}
+
+El desarrollo de un sistema web para el control de asistencia del personal del Aeropuerto Internacional Felipe Ángeles surge de la necesidad de contar con una herramienta que permita organizar y administrar los movimientos de los empleados de manera centralizada. El uso de procesos manuales o herramientas independientes puede dificultar la consulta de información, incrementar el tiempo destinado a la elaboración de reportes y propiciar inconsistencias en los registros.
+
+La implementación de un módulo Kiosco con reconocimiento facial busca apoyar la identificación del empleado que realiza el registro, reduciendo la posibilidad de que una persona registre asistencia en nombre de otra. Además, la captura de evidencia fotográfica permite asociar una imagen con el movimiento registrado y disponer de un elemento adicional para su revisión.
+
+Por otra parte, el módulo administrativo facilita la gestión de los empleados y la consulta de sus movimientos de asistencia. La centralización de la información en una base de datos relacional permite mantener organizados los registros y disponer de información para la elaboración de reportes y su exportación a Excel.
+
+Desde el punto de vista tecnológico, el proyecto integra diferentes herramientas de desarrollo web y servicios independientes, lo que permite separar las responsabilidades de las interfaces, la lógica de negocio, el reconocimiento facial y el almacenamiento de información. Esta organización facilita el mantenimiento y la evolución del sistema.
+
+Finalmente, el proyecto permite aplicar los conocimientos adquiridos durante la formación académica en el área de Tecnologías de la Información e Innovación Digital, mediante el análisis de requerimientos, diseño de bases de datos, desarrollo de aplicaciones web, integración de servicios y validación de software.
+
+\section{Alcances y Limitaciones}
+
+\subsection{Alcances}
+
+El proyecto contempla el desarrollo de un sistema web para el control de asistencia del personal del Aeropuerto Internacional Felipe Ángeles, integrado por un módulo administrativo y un módulo Kiosco.
+
+Entre las funcionalidades consideradas se encuentran:
+
+\begin{itemize}
+    \item Gestión de la información de los empleados mediante el módulo administrativo.
+    
+    \item Registro de los movimientos de asistencia mediante el módulo Kiosco.
+    
+    \item Implementación de cuatro movimientos: entrada, salida a comer, regreso de comida y salida.
+    
+    \item Integración de un servicio de reconocimiento facial para apoyar la identificación de los empleados.
+    
+    \item Captura y almacenamiento de evidencia fotográfica asociada a los registros de asistencia.
+    
+    \item Almacenamiento centralizado de la información mediante una base de datos relacional en PostgreSQL.
+    
+    \item Consulta de los registros de asistencia desde el módulo administrativo.
+    
+    \item Generación de reportes y exportación de información de asistencia a archivos de Excel.
+    
+    \item Registro de operaciones administrativas mediante mecanismos de auditoría.
+    
+    \item Organización de la información del personal mediante catálogos del sistema.
+\end{itemize}
+
+\subsection{Limitaciones}
+
+El funcionamiento del sistema depende de la disponibilidad de los servicios que lo integran, como el backend, la base de datos y el servicio de reconocimiento facial. Por lo tanto, las interrupciones en alguno de estos componentes pueden afectar el registro o la consulta de la información.
+
+El reconocimiento facial puede verse influido por factores externos, como las condiciones de iluminación, la posición del rostro, la calidad de la cámara y las características de las imágenes utilizadas durante el proceso de registro biométrico.
+
+Asimismo, la identificación depende de que la información de los empleados y sus datos biométricos se encuentren registrados correctamente. La calidad de estos datos influye en el resultado del proceso de reconocimiento.
+
+El sistema se desarrolla considerando los requerimientos y el alcance establecidos durante el proyecto. Por ello, las políticas internas relacionadas con horarios, tolerancias, tiempos de comida y administración del personal deberán ser definidas o autorizadas por la empresa correspondiente.
+
+Finalmente, la validación del sistema se encuentra limitada a las funcionalidades, condiciones de operación y pruebas que puedan realizarse durante el periodo de desarrollo del proyecto.
+
+\section{Estado del Arte}
+
+El control de asistencia ha evolucionado mediante la incorporación de herramientas tecnológicas que permiten automatizar el registro de los empleados y facilitar la administración de la información. Entre las soluciones desarrolladas se encuentran los sistemas web, los mecanismos de identificación mediante códigos QR y las aplicaciones que utilizan reconocimiento facial.
+
+Estos trabajos constituyen antecedentes importantes para el desarrollo de sistemas de asistencia, ya que presentan diferentes alternativas para mejorar la identificación de los usuarios, organizar los registros y facilitar la consulta de información.
+
+\subsection{Sistema web para el control de asistencia en Secure Digital Technologies S.A.C.}
+
+Carhuapoma Romero (2023) desarrolló un trabajo enfocado en la implementación de un sistema web para mejorar el control de asistencia de los colaboradores de la empresa Secure Digital Technologies S.A.C. La investigación aborda la utilización de una herramienta tecnológica para organizar el proceso de registro y facilitar la administración de la información relacionada con la asistencia del personal.
+
+Este antecedente permite identificar la importancia de incorporar sistemas web en los procesos administrativos, debido a que la centralización de la información puede contribuir a mejorar el seguimiento de los registros y reducir las dificultades asociadas con los procedimientos tradicionales.
+
+\subsection{Sistema web para la gestión y control de asistencia}
+
+Bohórquez Tinizaray (2024) desarrolló un sistema web orientado a la gestión del control de asistencia en la Pontificia Universidad Católica del Ecuador. La propuesta contempla herramientas para administrar información relacionada con los usuarios y sus registros, mediante una estructura organizada por módulos.
+
+Entre las tecnologías señaladas en este trabajo se encuentran PHP y MySQL, además del uso de XAMPP como entorno de desarrollo y el patrón Modelo-Vista-Controlador (MVC). Este antecedente destaca la importancia de separar las funciones del sistema y proporcionar herramientas administrativas para facilitar la gestión de la información.
+
+\subsection{Sistema de control de asistencia mediante códigos QR}
+
+Saldaña Ochavano (2024) presenta una propuesta de control de asistencia mediante códigos QR, orientada a pequeñas y medianas empresas. Este enfoque utiliza códigos como mecanismo de identificación para registrar la asistencia de los usuarios sin requerir un contacto directo con dispositivos de marcación tradicionales.
+
+La utilización de códigos QR representa una alternativa para agilizar el registro de asistencia; sin embargo, requiere mecanismos que permitan relacionar correctamente el código utilizado con el usuario correspondiente y validar la autenticidad del registro.
+
+\subsection{Sistema de asistencia en línea mediante reconocimiento facial}
+
+Mohd Kamil et al. (2023) presentan un sistema de asistencia en línea que incorpora reconocimiento facial y detección de cubrebocas. La propuesta utiliza herramientas de procesamiento de imágenes y técnicas de aprendizaje automático para identificar a los usuarios durante el registro de asistencia.
+
+Este antecedente resulta relevante debido a que incorpora el reconocimiento facial como mecanismo de identificación, mostrando una alternativa frente a los métodos tradicionales de registro. Asimismo, permite considerar la aplicación de técnicas de visión por computadora en sistemas destinados al control de asistencia.
+
+\subsection{Comparación de los antecedentes}
+
+Los trabajos revisados presentan diferentes mecanismos para automatizar el control de asistencia. Mientras algunos se enfocan en la administración de información mediante sistemas web, otros incorporan mecanismos de identificación como códigos QR o reconocimiento facial.
+
+En la Tabla \ref{tab:antecedentes_asistencia} se presenta una comparación general de los antecedentes revisados.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparación de antecedentes relacionados con los sistemas de control de asistencia.}
+\label{tab:antecedentes_asistencia}
+\begin{tabular}{|p{3cm}|p{3cm}|p{3cm}|p{4cm}|}
+\hline
+\textbf{Autor y año} & \textbf{Enfoque} & \textbf{Tecnología o mecanismo} & \textbf{Aportación al proyecto} \\
+\hline
+Carhuapoma Romero (2023) & Control de asistencia empresarial & Sistema web & Referente para la centralización y administración de registros de asistencia. \\
+\hline
+Bohórquez Tinizaray (2024) & Gestión de asistencia institucional & PHP, MySQL y MVC & Referente para la organización modular y las funciones administrativas. \\
+\hline
+Saldaña Ochavano (2024) & Registro de asistencia para pequeñas y medianas empresas & Códigos QR & Referente para la automatización de la identificación durante el registro. \\
+\hline
+Mohd Kamil et al. (2023) & Registro de asistencia en línea & Reconocimiento facial y detección de cubrebocas & Referente para la incorporación de técnicas de reconocimiento facial. \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Resumen del Estado del Arte}
+
+A partir de los trabajos revisados, se identifica que los sistemas web pueden contribuir a mejorar el registro y control de asistencia mediante la centralización de la información, la administración de los empleados y la consulta de sus movimientos. Las propuestas analizadas presentan diferentes enfoques: Carhuapoma Romero (2023) aborda la mejora del proceso mediante un sistema web; Bohórquez Tinizaray (2024) desarrolla herramientas administrativas para gestionar información relacionada con la asistencia; Saldaña Ochavano (2024) incorpora códigos QR como mecanismo de identificación; y Mohd Kamil et al. (2023) utiliza reconocimiento facial para apoyar el registro de los usuarios.
+
+Aunque estos trabajos comparten el propósito de optimizar el control de asistencia, presentan diferencias en sus mecanismos de identificación, tecnologías y funcionalidades. En conjunto, constituyen referentes para el desarrollo de soluciones que faciliten la administración, el almacenamiento y la consulta de información del personal.
+
+El proyecto denominado Desarrollo de un sistema web para el control de asistencia del personal de AIFA incorpora el reconocimiento facial en el módulo Kiosco mediante un servicio independiente desarrollado con FastAPI. Este servicio participa en la identificación del empleado a partir de la imagen capturada, mientras que el backend principal procesa la validación y el registro del movimiento de asistencia. La solución contempla cuatro movimientos: entrada, salida a comer, regreso de comida y salida. Cada registro puede asociarse con evidencia fotográfica para contar con un elemento adicional de consulta.
+
+Además, el sistema integra un módulo administrativo para la gestión de empleados, la consulta de asistencias, la generación de reportes y la exportación de información a Excel. También utiliza una base de datos relacional para centralizar la información del personal y sus registros, así como mecanismos de auditoría para conservar información sobre determinadas operaciones administrativas.
+
+A diferencia de los antecedentes que utilizan códigos QR o sistemas web tradicionales, el proyecto AIFA combina una interfaz de registro mediante Kiosco, un servicio independiente de reconocimiento facial y un módulo administrativo. Esta integración busca responder a las necesidades de control de asistencia de la empresa Carga Aérea Consolidada, S. A. de C. V.
+
+De esta manera, el proyecto retoma los enfoques identificados en los trabajos revisados y los adapta a un entorno empresarial que requiere organizar los movimientos de asistencia, facilitar su consulta y mantener centralizada la información del personal.
+
+\section{Planteamiento del Problema}
+
+El control de asistencia del personal es una actividad necesaria para conocer los movimientos laborales de los empleados y mantener un seguimiento de sus horarios. Cuando este proceso depende de registros manuales o herramientas que no se encuentran integradas, pueden presentarse dificultades para organizar la información, verificar los movimientos realizados y consultar los registros correspondientes a cada empleado.
+
+En el contexto de la empresa Carga Aérea Consolidada, S. A. de C. V., se identifica la necesidad de contar con un sistema que permita administrar de manera organizada la asistencia del personal del Aeropuerto Internacional Felipe Ángeles. La falta de centralización de los registros puede dificultar su consulta y revisión, además de incrementar el tiempo requerido para concentrar la información y elaborar reportes.
+
+Otro aspecto importante es la identificación de los empleados durante el registro de asistencia. Los mecanismos que no cuentan con una validación suficiente pueden permitir que una persona realice registros correspondientes a otro empleado, lo que afecta la confiabilidad de la información. Asimismo, las diferencias en la configuración horaria de los dispositivos pueden ocasionar inconsistencias en los registros obtenidos.
+
+También se requiere contemplar los diferentes movimientos que forman parte de la jornada laboral, debido a que el registro no se limita únicamente a la entrada y salida del personal. Es necesario identificar los movimientos de salida a comer y regreso de comida, con el propósito de mantener un seguimiento más completo de la asistencia.
+
+Ante estas necesidades, se plantea el desarrollo de un sistema web que integre un módulo administrativo y un módulo Kiosco con reconocimiento facial. La solución permitirá registrar los movimientos de asistencia, asociar evidencia fotográfica, almacenar la información en una base de datos centralizada y facilitar su consulta mediante herramientas administrativas.
+
+Por lo tanto, el problema que aborda este proyecto consiste en la necesidad de mejorar la organización, identificación, almacenamiento y consulta de los registros de asistencia del personal, mediante una solución tecnológica que integre los procesos de registro y administración de información.
+```

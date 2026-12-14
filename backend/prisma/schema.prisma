@@ -1,6 +1,7 @@
 // ============================================================
 // Sistema de Asistencia - Prisma Schema v1.1
-// Alineado con database.sql (PostgreSQL 14+)
+// Modelos vigentes de la aplicación. cargas_masivas se conserva en los
+// artefactos SQL históricos, pero ya no forma parte del modelo Prisma activo.
 // ============================================================
 
 generator client {
@@ -45,15 +46,6 @@ enum RolAdmin {
   ADMIN
 
   @@map("rol_admin")
-}
-
-enum EstadoCarga {
-  PENDIENTE
-  PROCESANDO
-  COMPLETADA
-  FALLIDA
-
-  @@map("estado_carga")
 }
 
 // ============================================================
@@ -151,7 +143,6 @@ model Administrador {
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   biometriasRegistradas BiometriaEmpleado[]
-  cargas                CargaMasiva[]
   auditoria             AuditoriaLog[]
 
   @@map("administradores")
@@ -222,28 +213,6 @@ model Fotografia {
 
   @@index([asistenciaId], map: "idx_fotografias_asistencia")
   @@map("fotografias")
-}
-
-// ============================================================
-// CARGAS MASIVAS
-// ============================================================
-
-model CargaMasiva {
-  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  administradorId String      @map("administrador_id") @db.Uuid
-  nombreArchivo   String      @map("nombre_archivo") @db.VarChar(255)
-  estado          EstadoCarga @default(PENDIENTE)
-  totalFilas      Int         @default(0) @map("total_filas")
-  insertados      Int         @default(0)
-  actualizados    Int         @default(0)
-  fallidos        Int         @default(0)
-  detalleErrores  Json?       @map("detalle_errores")
-  fechaCarga      DateTime    @default(now()) @map("fecha_carga") @db.Timestamptz
-
-  administrador Administrador @relation(fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_carga_admin")
-
-  @@index([administradorId], map: "idx_cargas_admin")
-  @@map("cargas_masivas")
 }
 
 // ============================================================

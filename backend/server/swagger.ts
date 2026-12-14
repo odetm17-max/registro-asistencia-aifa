@@ -757,28 +757,5 @@ export const swaggerDocument = {
         },
       },
     },
-    '/api/empleados/importar': {
-      post: {
-        tags: ['Empleados'],
-        summary: 'Carga masiva desde archivo Excel .xlsx (Protegido)',
-        security: [{ bearerAuth: [] }],
-        requestBody: {
-          required: true,
-          content: {
-            'multipart/form-data': {
-              schema: {
-                type: 'object',
-                properties: {
-                  file: { type: 'string', format: 'binary', description: 'Archivo Excel (.xlsx o .xls)' },
-                },
-              },
-            },
-          },
-        },
-        responses: {
-          200: { description: 'Resumen de inserciones, actualizaciones y registro en cargas_masivas' },
-        },
-      },
-    },
   },
 };
