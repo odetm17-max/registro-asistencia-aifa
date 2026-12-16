@@ -59,17 +59,9 @@
 \renewcommand{\algorithmicensure}{\textbf{Output:}}
 \renewcommand{\lstlistlistingname}{Índice de Códigos}
 
-\newenvironment{dedicatoria}[1]
-    {\newpage \thispagestyle{plain} \vspace*{\stretch{1}}
-    \begin{flushright}
-    \begin{minipage}{0.9 \textwidth} % Ajusta el ancho aquí
-    \em \textbf{Dedicatoria.}
-    \vspace{1cm} % Espacio vertical adicional
-    #1
-    \end{minipage}
-    \end{flushright}
-    \vspace*{\stretch{2}}
-    \newpage}
+\newenvironment{dedicatoria}
+  {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries\itshape\fontsize{16pt}{16pt}\selectfont Dedicatoria.\end{center}}
+  {\vspace*{\stretch{2}}}
     
 % \newenvironment{agradecimientos}
 %   {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Agradecimientos\end{center}}
@@ -102,7 +94,7 @@
 \begin{titlepage}
 \begin{minipage}[l]{3.5cm}
 
-\includegraphics[width=5cm, height=22.0cm]{imagenes/Imagen_front_UPTex.jpg}
+\includegraphics[width=4cm, height=20cm]{Imagenes/logo_nuevo_uptex.jpeg}
 \end{minipage}
 \vspace*{-3.0cm}
 \begin{minipage}[r]{13.0cm}
@@ -111,17 +103,18 @@
 \vspace*{0.5cm}
 \textbf{\LARGE{DE TEXCOCO}} \\
 \vspace*{2.0cm}
-\large{\textbf{Sistema de Digitalizción y Clasificación documental}\\
+\textbf{\large{SISTEMA WEB DE REGISTRO Y CONTROL DE ASISTENCIA AIFA}}\\
 
 \vspace*{0.5cm}
-\large{\textbf{M E M O R I A}} \\
+\textbf{\large{M E M O R I A}} \\
 \vspace*{0.5cm}
-\textbf{Requisito parcial para obtener el  t\'{i}tulo de:}\\
+\textbf{Requisito parcial para obtener el título de:}\\
 \textbf{TÉCNICO SUPERIOR UNIVERSITARIO}\\
 \vspace*{1.0cm}
+\vspace*{0.5cm}
 \textbf{P R E S E N T A:} \\
 \vspace*{0.5cm}
-\textbf{Reyes Casimiro Brenda Fernanda} \\
+\textbf{LOPEZ MARTINEZ EVELIN ODET} \\
 \vspace*{1.0cm}
 \textbf{DIRECTOR DE MEMORIA} \\
 \vspace*{0.5cm}
@@ -140,15 +133,15 @@ TEXCOCO, EDO. MÉX. \hspace{3cm} MAYO 2025 \\
 \justifying
 \spacing{1.5}   
 \pagenumbering{Roman} \setcounter{page}{2}
-\input{capitulos/_autorizacion}
+\input{Capitulos/_autorizacion}
 \newpage
-\input{capitulos/_agradecimientos}
+\input{Capitulos/_agradecimientos}
 \newpage
-%\input{capitulos/_dedicatoria}
+\input{Capitulos/_dedicatoria}
 \newpage
-\input{capitulos/_resumen}\addcontentsline{toc}{chapter}{Resumen}
+\input{Capitulos/_resumen}\addcontentsline{toc}{chapter}{Resumen}
 \newpage
-\input{capitulos/_resumen2}\addcontentsline{toc}{chapter}{Abstract}
+\input{Capitulos/_resumen2}\addcontentsline{toc}{chapter}{Abstract}
 
 
 \newpage 
@@ -169,11 +162,11 @@ TEXCOCO, EDO. MÉX. \hspace{3cm} MAYO 2025 \\
 \pagenumbering{arabic} \setcounter{page}{1} % Números arábigos para el contenido principal
 
 
-\include{capitulos/capitulo1}
-\include{capitulos/capitulo2}
-\include{capitulos/capitulo3}
-\include{capitulos/capitulo4}
-\include{capitulos/capitulo5}
+\include{Capitulos/capitulo1}
+\include{Capitulos/capitulo2}
+\include{Capitulos/capitulo3}
+\include{Capitulos/capitulo4}
+\include{Capitulos/capitulo5}
 
 %\bibliographystyle{IEEEtran}
 %\addcontentsline{toc}{chapter}{Referencias}

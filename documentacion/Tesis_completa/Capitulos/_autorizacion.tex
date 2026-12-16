@@ -1,20 +1,15 @@
+'use strict';
 
-\begin{center}
+var inspect = require('../');
+var test = require('tape');
+var mockProperty = require('mock-property');
 
+test('when Object#hasOwnProperty is deleted', function (t) {
+    t.plan(1);
+    var arr = [1, , 3]; // eslint-disable-line no-sparse-arrays
 
-    {\Huge  AUTORIZACIÓN DE IMPRESIÓN}
-\end{center}
-\vspace{3cm}
-Memoria realizada por LOPEZ MARTINEZ EVELIN ODET, bajo la dirección del Comité Asesor indicado, aprobada por el mismo y aceptada como requisito parcial para obtener el título de:
-\vspace{2cm}
+    t.teardown(mockProperty(Array.prototype, 1, { value: 2 })); // this is needed to account for "in" vs "hasOwnProperty"
+    t.teardown(mockProperty(Object.prototype, 'hasOwnProperty', { 'delete': true }));
 
-\begin{center}
-    {\textbf{ \large{TÉCNICO SUPERIOR UNIVERSITARIO }}}
-\end{center}
-
-
-\vspace{4cm}
-
-\textit{DIRECTOR: Mtro(a).}
-
-\textit{ASESOR EMPRESARIAL: Mtro(a). }
+    t.equal(inspect(arr), '[ 1, , 3 ]');
+});

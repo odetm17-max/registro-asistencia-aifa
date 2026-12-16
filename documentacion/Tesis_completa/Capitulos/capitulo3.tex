@@ -3,7 +3,7 @@
 
 \section{3.1Descripción general del sistema.}
 
-El Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA) es una solución informática desarrollada para facilitar el control de asistencia de los trabajadores de la empresa Carga Aérea Consolidada, S. A. de C. V.
+El Sistema Web de Registro y Control de Asistencia AIFA es una solución informática desarrollada para facilitar el control de asistencia de los trabajadores de la empresa Carga Aérea Consolidada, S. A. de C. V.
 
 Su propósito es optimizar el proceso de registro de asistencia mediante el uso de tecnologías web y reconocimiento facial, proporcionando una herramienta que permita registrar los horarios laborales y mantener organizada la información de los empleados. De esta manera, se busca reducir la intervención manual y facilitar la consulta de los registros generados durante la jornada laboral.
 
@@ -29,7 +29,7 @@ A continuación, se presentan las principales interfaces que permiten la interac
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth,height=8cm,keepaspectratio]{imagenes/panel_administrativo.png}
+    \includegraphics[width=\textwidth,height=8cm,keepaspectratio]{Imagenes/panel_administrativo.png.png}
     \caption{Panel administrativo del sistema.}
     \label{fig:panel_administrativo}
 \end{figure}
@@ -38,7 +38,7 @@ En la figura 3.1 se muestra el panel administrativo, desde el cual el personal a
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.65\textwidth,height=8cm,keepaspectratio]{imagenes/kiosco_asistencia.png}
+    \includegraphics[width=0.65\textwidth,height=8cm,keepaspectratio]{Imagenes/kiosco_asistencia.png.png}
     \caption{Interfaz del kiosco de asistencia.}
     \label{fig:kiosco_asistencia}
 \end{figure}
@@ -48,7 +48,7 @@ En la figura 3.2 se presenta la interfaz del kiosco de asistencia, diseñada par
 
 \section{Metodología de desarrollo por fases.}
 
-Para el desarrollo del Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA), se utilizó una metodología organizada por fases, con el propósito de mantener una secuencia ordenada de actividades desde la identificación de las necesidades hasta la preparación del entorno de ejecución de la solución.
+Para el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA, se utilizó una metodología organizada por fases, con el propósito de mantener una secuencia ordenada de actividades desde la identificación de las necesidades hasta la preparación del entorno de ejecución de la solución.
 
 Este enfoque permitió dividir el trabajo en distintas etapas, facilitando la organización de los requerimientos, el diseño de las interfaces, el desarrollo de las funcionalidades, la revisión de los componentes y la preparación de los servicios necesarios para su funcionamiento.
 
@@ -144,7 +144,7 @@ Este enfoque permitió dividir el trabajo en distintas etapas, facilitando la or
 
 \section{3.3 Diagrama de bloques del sistema.}
 
-El diagrama de bloques permite representar de manera general los componentes que integran el Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA), así como la relación que existe entre ellos. Su finalidad es mostrar cómo interactúan las interfaces de usuario, los servicios encargados de procesar la información y los medios utilizados para almacenar los registros de asistencia.
+El diagrama de bloques permite representar de manera general los componentes que integran el Sistema Web de Registro y Control de Asistencia AIFA, así como la relación que existe entre ellos. Su finalidad es mostrar cómo interactúan las interfaces de usuario, los servicios encargados de procesar la información y los medios utilizados para almacenar los registros de asistencia.
 
 La estructura del sistema se encuentra organizada en diferentes bloques que trabajan de manera coordinada para llevar a cabo el proceso de identificación y registro de los trabajadores. Cada componente cumple una función específica dentro de la solución, desde la interacción del usuario hasta el almacenamiento de la información generada.
 
@@ -184,21 +184,21 @@ Por otra parte, las fotografías capturadas durante los registros se manejan com
 
 La infraestructura comprende los servicios y recursos necesarios para ejecutar los diferentes componentes del sistema y permitir su comunicación. El backend coordina las solicitudes entre las interfaces, el servicio de reconocimiento facial y la base de datos.
 
-Asimismo, se contempla el uso de mecanismos de comunicación segura mediante HTTPS/TLS, así como la configuración de la zona horaria America/Mexico_City para mantener la consistencia de los horarios asociados a los registros de asistencia. Estos elementos forman parte de la preparación del entorno de ejecución y despliegue del sistema.
+Asimismo, se contempla el uso de mecanismos de comunicación segura mediante HTTPS/TLS, así como la configuración de la zona horaria America/Mexico\_City para mantener la consistencia de los horarios asociados a los registros de asistencia. Estos elementos forman parte de la preparación del entorno de ejecución y despliegue del sistema.
 
 En la figura 3.4 se muestra el diagrama de bloques del sistema, en el cual se representan los componentes principales y la comunicación que existe entre ellos. Esta representación permite comprender de manera general cómo se relacionan las interfaces de usuario, el backend, el servicio de reconocimiento facial, la base de datos y la infraestructura necesaria para el funcionamiento de la solución.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,height=8cm,keepaspectratio]{imagenes/05-bloques-arquitectura.png}
-    \caption{Diagrama de bloques del Sistema Web de Registro de Asistencia.}
+    \caption{Diagrama de bloques del Sistema Web de Registro y Control de Asistencia AIFA.}
     \label{fig:diagrama_bloques}
 \end{figure}
 
 
 \section{3.4 Arquitectura del sistema.}
 
-La arquitectura del Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA) describe la organización de los componentes tecnológicos que permiten el funcionamiento de la plataforma. Su estructura se basa en la separación de las interfaces de usuario, el procesamiento de las solicitudes, el reconocimiento facial y el almacenamiento de la información.
+La arquitectura del Sistema Web de Registro y Control de Asistencia AIFA describe la organización de los componentes tecnológicos que permiten el funcionamiento de la plataforma. Su estructura se basa en la separación de las interfaces de usuario, el procesamiento de las solicitudes, el reconocimiento facial y el almacenamiento de la información.
 
 Esta organización permite distribuir las responsabilidades entre los diferentes módulos, facilitando la comunicación entre ellos y manteniendo una estructura ordenada para el desarrollo y mantenimiento de la solución.
 
@@ -238,13 +238,13 @@ Los componentes mantienen comunicación mediante solicitudes entre las interface
 
 Posteriormente, el backend realiza las operaciones necesarias con PostgreSQL para consultar o almacenar la información. De esta manera, los diferentes módulos trabajan de forma coordinada para llevar a cabo el proceso de registro de asistencia y las funciones administrativas.
 
-Asimismo, para la configuración del entorno de ejecución se contempla el uso de comunicación segura mediante HTTPS/TLS y la zona horaria America/Mexico_City, con la finalidad de proteger la comunicación y mantener la consistencia de los horarios registrados.
+Asimismo, para la configuración del entorno de ejecución se contempla el uso de comunicación segura mediante HTTPS/TLS y la zona horaria America/Mexico\_City, con la finalidad de proteger la comunicación y mantener la consistencia de los horarios registrados.
 
 
 
 \section{3.5 Diseño de la base de datos.}
 
-Para el desarrollo del Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA), se utiliza una base de datos relacional mediante PostgreSQL, con la finalidad de almacenar, organizar y mantener la información necesaria para el funcionamiento de la plataforma.
+Para el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA, se utiliza una base de datos relacional mediante PostgreSQL, con la finalidad de almacenar, organizar y mantener la información necesaria para el funcionamiento de la plataforma.
 
 La estructura de la base de datos permite relacionar la información de los empleados con sus registros de asistencia, datos biométricos y fotografías de evidencia. Asimismo, contempla entidades destinadas a la administración de usuarios, la organización de catálogos y el registro de operaciones realizadas dentro del sistema.
 
@@ -304,7 +304,7 @@ De esta manera, la estructura relacional permite organizar la información y fac
 
 \section{3.6 Diseño de interfaces.}
 
-El diseño de las interfaces del Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA) se realizó con la finalidad de facilitar la interacción de los usuarios con las diferentes funciones de la plataforma. Para ello, se desarrollaron dos interfaces principales: el panel administrativo y el kiosco de asistencia.
+El diseño de las interfaces del Sistema Web de Registro y Control de Asistencia AIFA se realizó con la finalidad de facilitar la interacción de los usuarios con las diferentes funciones de la plataforma. Para ello, se desarrollaron dos interfaces principales: el panel administrativo y el kiosco de asistencia.
 
 Cada interfaz cuenta con elementos y funciones específicas de acuerdo con el tipo de usuario al que está dirigida. El panel administrativo permite gestionar y consultar información, mientras que el kiosco está destinado al registro de asistencia mediante reconocimiento facial.
 
@@ -318,7 +318,7 @@ En la figura 3.6 se muestra la interfaz de inicio de sesión del panel administr
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth,height=8cm,keepaspectratio]{imagenes/login_admin.png}
+    % Captura pendiente de agregar al proyecto.
     \caption{Interfaz de inicio de sesión del panel administrativo.}
     \label{fig:login_admin}
 \end{figure}
@@ -333,7 +333,7 @@ En la figura 3.7 se muestra el directorio de empleados del panel administrativo.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth,height=8cm,keepaspectratio]{imagenes/directorio_empleados.png}
+    % Captura pendiente de agregar al proyecto.
     \caption{Directorio de empleados del panel administrativo.}
     \label{fig:directorio_empleados}
 \end{figure}
@@ -346,7 +346,7 @@ En la figura 3.8 se presenta el formulario utilizado para registrar un nuevo emp
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\textwidth,height=8cm,keepaspectratio]{imagenes/alta_empleado_modal.png}
+    % Captura pendiente de agregar al proyecto.
     \caption{Formulario de registro de un nuevo empleado.}
     \label{fig:alta_empleado}
 \end{figure}
@@ -355,7 +355,7 @@ Una vez completado el proceso, la plataforma muestra una confirmación de la ope
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth,height=8cm,keepaspectratio]{imagenes/alta_empleado_confirmacion.png}
+    % Captura pendiente de agregar al proyecto.
     \caption{Confirmación del registro de un empleado.}
     \label{fig:confirmacion_empleado}
 \end{figure}
@@ -370,7 +370,7 @@ En la figura 3.10 se muestra la interfaz del kiosco en su estado inicial, antes 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.65\textwidth,height=8cm,keepaspectratio]{imagenes/kiosco_neutro.png}
+    % Captura pendiente de agregar al proyecto.
     \caption{Interfaz inicial del kiosco de asistencia.}
     \label{fig:kiosco_neutro}
 \end{figure}
@@ -381,7 +381,7 @@ En la figura 3.11 se muestra el kiosco después de realizar un registro de asist
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.65\textwidth,height=8cm,keepaspectratio]{imagenes/kiosco_marcaje_exitoso.png}
+    % Captura pendiente de agregar al proyecto.
     \caption{Confirmación de un registro de asistencia en el kiosco.}
     \label{fig:kiosco_marcaje}
 \end{figure}
@@ -396,7 +396,7 @@ En la figura 3.12 se presenta un ejemplo del mensaje mostrado cuando se detecta 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\textwidth,height=8cm,keepaspectratio]{imagenes/duplicado_biometrico_409.png}
+    % Captura pendiente de agregar al proyecto.
     \caption{Mensaje de validación por registro biométrico duplicado.}
     \label{fig:duplicado_biometrico}
 \end{figure}
@@ -405,7 +405,7 @@ En la figura 3.12 se presenta un ejemplo del mensaje mostrado cuando se detecta 
 
 \section{Diagramas de funcionamiento.}
 
-Los diagramas de funcionamiento permiten representar las actividades que realizan los usuarios y los procesos que intervienen en el Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA). Mediante estas representaciones se facilita la comprensión de las funciones principales de la plataforma, así como la secuencia de operaciones y las validaciones que se realizan durante el registro de asistencia y la administración de la información.
+Los diagramas de funcionamiento permiten representar las actividades que realizan los usuarios y los procesos que intervienen en el Sistema Web de Registro y Control de Asistencia AIFA. Mediante estas representaciones se facilita la comprensión de las funciones principales de la plataforma, así como la secuencia de operaciones y las validaciones que se realizan durante el registro de asistencia y la administración de la información.
 
 Para describir el funcionamiento de la solución se utilizan diagramas de casos de uso y diagramas de flujo. Estos permiten identificar la interacción del personal con el kiosco de asistencia y las operaciones que realiza el administrador desde el panel administrativo.
 
@@ -489,7 +489,7 @@ En la figura 3.15 se presenta el diagrama de flujo del panel administrativo, don
 
 \section{3.8Desarrollo e implementación.}
 
-El desarrollo del Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA) se realizó mediante la integración de diferentes componentes tecnológicos, cada uno con responsabilidades específicas dentro de la plataforma. La solución se encuentra organizada en dos interfaces principales, un backend encargado del procesamiento de las operaciones, un servicio independiente de reconocimiento facial y una base de datos relacional.
+El desarrollo del Sistema Web de Registro y Control de Asistencia AIFA se realizó mediante la integración de diferentes componentes tecnológicos, cada uno con responsabilidades específicas dentro de la plataforma. La solución se encuentra organizada en dos interfaces principales, un backend encargado del procesamiento de las operaciones, un servicio independiente de reconocimiento facial y una base de datos relacional.
 
 Para su construcción se utilizaron tecnologías como React, TypeScript, Node.js, Express, Python, FastAPI y PostgreSQL. La integración de estos componentes permite gestionar la información de los empleados, procesar los registros de asistencia y realizar las operaciones relacionadas con la identificación facial.
 
@@ -542,7 +542,7 @@ Esta integración permite mantener organizada la información utilizada por los 
 
 \section{3.9 Seguridad y despliegue.}
 
-La seguridad del Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA) se consideró durante el desarrollo de sus diferentes componentes, debido a que la plataforma administra información de los empleados, registros de asistencia y evidencias fotográficas.
+La seguridad del Sistema Web de Registro y Control de Asistencia AIFA se consideró durante el desarrollo de sus diferentes componentes, debido a que la plataforma administra información de los empleados, registros de asistencia y evidencias fotográficas.
 
 Para ello, se incorporaron mecanismos de autenticación, validación de información, control de acceso y protección en la comunicación entre los servicios. Asimismo, se preparó una estructura de despliegue que permite organizar los componentes necesarios para ejecutar la plataforma en un entorno de red.
 
@@ -593,7 +593,7 @@ La preparación de estos elementos constituye una etapa para facilitar la futura
 
 \section{3.10 Pruebas del sistema.}
 
-Las pruebas del Sistema Web de Registro de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA) tienen como finalidad verificar el comportamiento de sus componentes, identificar posibles errores y comprobar que las operaciones implementadas respondan a los requerimientos establecidos.
+Las pruebas del Sistema Web de Registro y Control de Asistencia AIFA tienen como finalidad verificar el comportamiento de sus componentes, identificar posibles errores y comprobar que las operaciones implementadas respondan a los requerimientos establecidos.
 
 Debido a que la plataforma está integrada por diferentes componentes, las pruebas consideran tanto las interfaces de usuario como el backend, el servicio de reconocimiento facial y las operaciones relacionadas con la base de datos.
 
