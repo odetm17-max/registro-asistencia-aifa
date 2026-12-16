@@ -1,654 +1,678 @@
 \chapter{Desarrollo}
-\section{ Diagrama de Bloques.}
-E n la imagen 3.1 se observa el diagrama de bloques, representa el sistema de digitalización y clasificación de documentos. Se divide en componentes de hardware (en verde) y software (en azul), mostrando el flujo de procesamiento de documentos desde su captura hasta su almacenamiento. 
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/Diagrma de bloques.png}
-    \caption{Diagrama de bloques.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
+\section*{3.1 Análisis del proceso de registro y control de asistencia}\addcontentsline{toc}{section}{3.1 Análisis del proceso de registro y control de asistencia}
 
-\paragraph{Descripción de los Bloques} 
+Para iniciar el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA, se analizó el proceso utilizado por Carga Aérea Consolidada, S. A. de C. V. para controlar la asistencia de su personal. Este análisis permitió conocer el mecanismo de registro existente, identificar las necesidades administrativas y establecer las funciones que debía incorporar la solución propuesta.
+
+\subsection*{3.1.1 Análisis del proceso actual}\addcontentsline{toc}{subsection}{3.1.1 Análisis del proceso actual}
+
+Actualmente, el registro de asistencia del personal se realiza mediante un reloj checador que utiliza la huella digital como mecanismo de identificación. Los empleados deben colocar su dedo en el dispositivo para registrar los movimientos correspondientes a su jornada laboral. Este procedimiento permite realizar las marcaciones mediante un mecanismo biométrico; sin embargo, la organización, consulta y seguimiento de la información también requieren herramientas que faciliten las actividades administrativas.
+
+Durante el análisis se identificó la necesidad de contar con una herramienta que permitiera centralizar la información de los empleados y sus registros de asistencia, facilitar la consulta de los movimientos realizados y reducir el tiempo destinado a la revisión y organización de los datos. Asimismo, se consideró importante disponer de evidencia fotográfica asociada a cada movimiento y contar con funciones administrativas que facilitaran la generación de reportes.
+
+Estas necesidades permitieron establecer una propuesta basada en un sistema web que incorporara el reconocimiento facial como mecanismo de identificación, mantuviera evidencia fotográfica de los registros y proporcionara herramientas para administrar y consultar la información de asistencia.
+
+\subsection*{3.1.2 Identificación de necesidades}\addcontentsline{toc}{subsection}{3.1.2 Identificación de necesidades}
+
+A partir del análisis del procedimiento actual, se establecieron las siguientes necesidades para el desarrollo del sistema:
 
 \begin{itemize}
-    \item Escáner / Cámara (Hardware - Verde)
-
-
- Captura imágenes o documentos físicos y los envía a la PC para su procesamiento. 
-
-\item PC (Hardware - Verde) 
-
-Actúa como el centro de procesamiento, conectando los módulos de digitalización, clasificación, almacenamiento y sincronización. 
-
-\item OCR (Reconocimiento Óptico de Caracteres) (Software - Azul) 
-
-Convierte los documentos escaneados en texto digital para facilitar su análisis y clasificación. 
-
-\item Clasificador de Documentos (Software - Azul) 
-
-Analiza el texto extraído y lo clasifica en categorías como INE, CURP, Actas de Nacimiento, Documentos Académicos, etc. 
-
-\item Interfaz Gráfica (GUI) (Software - Azul) 
-
-Permite a los usuarios visualizar, buscar y gestionar los documentos digitalizados. 
-
-\item Almacenamiento (Hardware - Verde) 
-
-Guarda los documentos organizados por generación (2019-2024) y categoría. 
-
-\item Sincronización Almacenamiento (Software - Azul) 
-
-Opción para respaldar los documentos, asegurando su disponibilidad y seguridad. 
+    \item Incorporar un mecanismo de identificación de empleados mediante reconocimiento facial.
+    \item Registrar los cuatro movimientos de la jornada laboral: entrada, salida a comer, regreso de comida y salida.
+    \item Capturar evidencia fotográfica durante cada movimiento de asistencia.
+    \item Almacenar de manera centralizada la información de los empleados y sus registros.
+    \item Proporcionar un módulo administrativo para gestionar la información del personal.
+    \item Facilitar la búsqueda, consulta y revisión de los registros de asistencia.
+    \item Generar reportes y permitir la exportación de información a archivos de Excel.
+    \item Registrar información de auditoría sobre determinadas operaciones administrativas realizadas en el sistema.
+    \item Permitir el acceso al sistema desde diferentes dispositivos mediante una interfaz web.
 \end{itemize}
 
-\section{Metodología SCRUM.}
-En la siguiente imagen que corresponde a la figura 3.2 se muestra la metodología Scrum representada de forma circular, destacando sus elementos clave. En el centro se encuentra la palabra “SCRUM”, rodeada por un anillo que ilustra el ciclo de trabajo iterativo. Este ciclo incluye etapas como el Sprint, el Scrum Diario (Daily Scrum), la Revisión del Sprint (Sprint Review) y la Retrospectiva del Sprint (Sprint Retrospective). También se menciona la Planificación del Sprint (Sprint Planning) como parte del proceso.
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=7cm]{imagenes/SCRUM.png}
-    \caption{Metodologia Scrum.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
+\subsection*{3.1.3 Requerimientos funcionales}\addcontentsline{toc}{subsection}{3.1.3 Requerimientos funcionales}
 
-\paragraph{Fases de Scrum} 
+Con base en las necesidades identificadas, se definieron los requerimientos funcionales que orientaron el desarrollo de los módulos y servicios del sistema. Cada requerimiento cuenta con un identificador para facilitar su clasificación, seguimiento y verificación durante las pruebas.
 
-\paragraph{Planificación del Sprint (Sprint Planning) }
-
-\begin{itemize}
-    \item Descripción:
-
-Al inicio de cada sprint, el equipo se reúne para planificar el trabajo que se realizará. Se seleccionan elementos del backlog del producto (por ejemplo, funcionalidades de digitalización, clasificación, interfaz y seguridad) y se definen las tareas necesarias para completarlos. 
-
-\item Actividades: 
-
-Selección de elementos del backlog del producto relacionados con la digitalización y clasificación. 
-
-Definición del objetivo del sprint (por ejemplo, implementar el módulo OCR o mejorar la interfaz). 
-
-\item Creación del backlog del sprint: elaboración de una lista detallada de tareas a realizar durante el sprint. 
-\end{itemize}
-\paragraph{Sprint} 
-\begin{itemize}
-\item Descripción: 
-Un sprint es un período de tiempo fijo (generalmente de 2 a 4 semanas) en el que se desarrolla un incremento funcional del sistema. Durante este tiempo, el equipo se centra en completar las tareas planificadas. 
-
-\item Actividades: 
-
-Desarrollo de nuevas funcionalidades (p.ej., integración de OCR, clasificación automatizada, conversión de documentos). 
-
-Realización de pruebas unitarias, de integración y funcionales para garantizar la calidad del software. 
-
-Documentación y revisión de código para asegurar que el incremento cumpla con la definición de terminado. 
-\end{itemize}
-\paragraph{Scrum Diario (Daily Scrum)} 
-\begin{itemize}
-\item  Descripción: 
-Una reunión breve de 15 minutos que se realiza cada día durante el sprint, en la que el equipo revisa el progreso, planifica el siguiente día y discute cualquier impedimento. 
-
-\item Actividades: 
-
-Cada miembro responde a: 
-
-¿Qué hice ayer? 
-
-¿Qué haré hoy? 
-
-¿Existe algún impedimento que esté afectando mi trabajo? 
-
-Ajuste rápido de las tareas y coordinación entre los miembros del equipo. 
-\end{itemize}
-\paragraph{Revisión del Sprint (Sprint Review)} 
-\begin{itemize}
-\item Descripción: 
-Al final de cada sprint, el equipo se reúne con los stakeholders para revisar el trabajo completado y demostrar el incremento del producto. Se recoge feedback y se ajusta el backlog del producto según las nuevas prioridades. 
-
-\item Actividades: 
-
-Demostración de las nuevas funcionalidades implementadas (por ejemplo, mostrar el proceso de digitalización y clasificación de documentos). 
-
-Recopilación de feedback de los usuarios y stakeholders. 
-
-Actualización del backlog del producto, incluyendo nuevas historias de usuario o cambios en las prioridades. 
-\end{itemize}
-\paragraph{Retrospectiva del Sprint (Sprint Retrospective)} 
-\begin{itemize}
-\item Descripción: 
-Después de la revisión del sprint, el equipo se reúne para analizar lo que funcionó bien y lo que se puede mejorar. Se desarrollan planes de acción para optimizar el proceso en el próximo sprint. 
-
-\item Actividades: 
-
-Identificación de aspectos positivos y negativos del sprint. 
-
-Discusión sobre problemas, desafíos y obstáculos encontrados. 
-
-Desarrollo de un plan de mejora continua para el próximo sprint. 
-\end{itemize}
-\paragraph{Roles en Scrum }
-
-\paragraph{Product Owner (Propietario del Producto) }
-\begin{itemize}
-\item Responsabilidades: 
-
-Definir y gestionar el backlog del producto. 
-
-Priorizar los elementos del backlog basándose en el valor para la organización. 
-
-Asegurar que el equipo entienda los requisitos y objetivos del sistema de digitalización y clasificación. 
-\end{itemize}
-\paragraph{Scrum Master} 
-\begin{itemize}
-\item Responsabilidades: 
-
-Facilitar las reuniones de Scrum (planificación, Daily Scrum, revisión y retrospectiva). 
-
-Eliminar impedimentos que afecten al equipo. 
-
-Guiar y ayudar al equipo a seguir las prácticas ágiles y mejorar continuamente. 
-
-Equipo de Desarrollo 
-
-\item Responsabilidades: 
-
-Desarrollar y entregar incrementos funcionales del sistema. 
-
-Autogestionarse y organizarse para cumplir con los objetivos del sprint. 
-
-Colaborar efectivamente y comunicarse constantemente para garantizar la calidad del producto. 
-\end{itemize}
-\paragraph{Artefactos en Scrum } 
-
-\paragraph{Backlog del Producto (Product Backlog) }
-\begin{itemize}
-\item Descripción: 
-Una lista priorizada de todas las funcionalidades, mejoras y correcciones necesarias para el sistema. 
-
-\item Características: 
-
-Evoluciona continuamente a medida que se agregan nuevos requerimientos. 
-
-Contiene historias de usuario, tareas, y cambios basados en el feedback. 
-\end{itemize}
-\paragraph{Backlog del Sprint (Sprint Backlog) }
-
-\begin{itemize}
-\item Descripción: 
-La lista de tareas que el equipo se compromete a completar durante el sprint, seleccionadas del Product Backlog. 
-
-\item Características: 
-
-Detallado y ajustable a diario durante el Daily Scrum. 
-
-Permite visualizar el progreso y el trabajo pendiente. 
-\end{itemize}
-\paragraph{Incremento }
-\begin{itemize}
-\item Descripción: 
-La suma de todos los elementos del Product Backlog completados durante el sprint y los sprints anteriores, que deben estar en un estado utilizable y cumplir con la definición de terminado (Definition of Done). 
-
-\item Características: 
-
-Funcional y listo para ser presentado a los stakeholders. 
-
-Representa un avance tangible hacia la visión final del producto. 
-
-\end{itemize}
-\section{Metodologia XP.}
-La Figura 3.3 representa la metodología XP aplicada al desarrollo de un Sistema de Digitalización y Clasificación Documental. El proceso se estructura en fases de planificación, diseño, codificación, programación en pares, integración continua y revisión, permitiendo una mejora constante mediante retroalimentación y optimización. Además, se destacan actividades específicas como el desarrollo de módulos de escaneo, OCR y clasificación de documentos, así como la implementación de la interfaz gráfica y el almacenamiento de datos.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/Metodologia xp.png}
-    \caption{Metodologia XP.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
-
-\textbf{Fases de la Metodología XP }
-
- 
-
-\paragraph{1. Planeación (Planning Game) }
-
-\begin{itemize}
-\item Descripción: En esta fase se definen los requerimientos del sistema en conjunto con los stakeholders. Se priorizan las funcionalidades según su importancia y complejidad. 
-
-\item Actividades: 
-
-Identificación de requerimientos del usuario. 
-
-Creación de historias de usuario para definir funcionalidades. 
-
-Estimación del tiempo y esfuerzo requerido por cada funcionalidad. 
-
-Priorización de tareas para el primer ciclo de desarrollo. 
-
-\end{itemize}
-
-\paragraph{2. Diseño Simplicado (Simple Design) }
-
-\begin{itemize}
-\item Descripción: Se enfoca en diseñar soluciones simples y funcionales que se puedan mejorar conforme avanza el desarrollo. 
-
-\item Actividades: 
-
-Creación de diagramas de arquitectura del sistema. 
-
-Definición de clases y estructuras de datos necesarias. 
-
-Diseño modular para facilitar cambios futuros. 
-
-Implementación de pruebas unitarias para cada módulo. 
-
-\end{itemize}
-
-\paragraph{3. Desarrollo Iterativo con Pruebas (Test-Driven Development - TDD) }
-\begin{itemize}
-\item Descripción: Se utiliza un enfoque de desarrollo guiado por pruebas (TDD), donde primero se escriben las pruebas antes del código funcional. 
-
-\item Actividades: 
-
-Creación de pruebas unitarias antes de implementar funcionalidades. 
-
-Desarrollo de código hasta que las pruebas se pasen exitosamente. 
-
-Refactorización del código para mejorar eficiencia y legibilidad. 
-
-Integración continua del código en el repositorio. 
-\end{itemize}
- 
-
-\paragraph{4. Programación en Pares (Pair Programming) }
-
- 
-\begin{itemize}
-\item Descripción: Dos desarrolladores trabajan juntos en una misma tarea: uno escribe el código mientras el otro revisa y sugiere mejoras. 
-
-\item Actividades: 
-
-Asignación de tareas en parejas para mejorar la calidad del código. 
-
-Revisión constante para detectar errores tempranos. 
-
-Alternancia de roles entre desarrolladores para mejorar la colaboración. 
-
-\end{itemize}
-
-\paragraph{5. Integración Continua (Continuous Integration - CI) }
- 
-\begin{itemize}
-\item Descripción: El código desarrollado se integra con el sistema varias veces al día para evitar errores acumulativos. 
-
-\item Actividades: 
-
-Implementación de un sistema de control de versiones (Git). 
-
-Ejecución automática de pruebas al integrar código nuevo. 
-
-Resolución rápida de conflictos entre desarrolladores. 
-
-\end{itemize} 
-
-\paragraph{6. Revisión y Retroalimentación (Customer Feedback & Iteration)} 
-
-\begin{itemize}
-\item Descripción: Al finalizar cada iteración, los usuarios prueban el sistema y brindan retroalimentación para realizar mejoras. 
-
-\item Actividades: 
-
-Presentación de las nuevas funcionalidades a los usuarios. 
-
-Recopilación de comentarios sobre el uso del sistema. 
-
-Ajustes y mejoras en función de la retroalimentación. 
-
-Planificación de nuevas iteraciones. 
-\end{itemize}
-\section{Wireframes.} 
-En la Figura 3.4, se da a conocer la creación de los wireframes del sistema, los cuales representan el diseño visual y la distribución de los elementos en la interfaz de usuario. 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/wirwframes.png}
-    \caption{Wireframes.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
-
-\paragraph{La imagen se divide en dos secciones principales: }
-
-\begin{itemize}
-    \item Pantalla de Inicio de Sesión y Registro
-
-A la izquierda, se muestra el wireframe de la pantalla de Login, donde el usuario puede ingresar su correo y contraseña, además de contar con un botón para registrarse. 
-
-A la derecha, se encuentra el wireframe de la pantalla de Registro, que permite ingresar un nuevo usuario, una contraseña y un botón para completar el proceso de registro. 
-
-\item Interfaz del Sistema 
-
-En la parte inferior, se muestra la interfaz principal del sistema, que incluye un botón para cargar documentos, una sección para visualizar los archivos y un campo de búsqueda para localizar documentos de manera rápida y eficiente finalmente una tabla que muestra registros. 
-
-El diseño utiliza contornos y formas geométricas para representar los diferentes componentes de la interfaz, proporcionando una guía clara sobre la organización y funcionalidad del sistema. 
-\end{itemize}
-
-\section{Mockups.}
-Los mockups presentados en la figura 3.5 representan el diseño visual del sistema de digitalización y clasificación de documentos. Estos incluyen tres pantallas principales con un estilo visual basado en un fondo azul y elementos gráficos distintivos, como el logo institucional y una mascota representativa.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/Mockups.png}
-    \caption{Mockups.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
-
-
-\paragraph{Pantalla de Inicio de Sesión (Login)} 
-
- 
-
-\begin{itemize}
-    \item Contiene un encabezado con el título: "Bienvenido al sistema de digitalización y clasificación de documentos".
-
-Se muestra el logo de la institución en la parte superior izquierda y una imagen de una mascota en el centro. 
-
-\item Incluye tres botones: "Ingresa tu correo", "Contraseña" y "Registrarse", los cuales permiten al usuario iniciar sesión o dirigirse a la sección de registro. 
-\end{itemize}
-
-\paragraph{Pantalla de Registro de Usuarios} 
-
-\begin{itemize}
-    \item Tiene un fondo azul con textura similar al de la pantalla de inicio de sesión.
-
-
-\item La imagen de la mascota está ubicada en el lado derecho de la pantalla. 
-
-\item Presenta tres campos de interacción: "Nuevo Usuario", "Contraseña" y "Registrar", permitiendo la creación de una nueva cuenta en el sistema. 
-\end{itemize}
-\paragraph{Pantalla Principal del Sistema }
-\begin{itemize}
-    \item Diseñada para la gestión de documentos dentro del sistema. 
-
-\item En la parte superior, se encuentra un botón "Cargar Documento", indicando la funcionalidad principal de subida de archivos. 
-
-\item Debajo, se visualizan áreas dedicadas a la gestión de documentos y un campo de búsqueda para encontrar archivos almacenados y una tabla de los registros. 
-
-\item El diseño mantiene la coherencia visual con los demás mockups, utilizando un fondo azul con textura y botones enmarcados en tonos oscuros. 
-\end{itemize}
-
-\section{ Diagrama UML.}
-El diagrama UML presentado en la figura 3.6 muestra el modelo relacional de una base de datos que gestiona usuarios y documentos dentro del sistema de digitalización y clasificación. 
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/UML.png}
-    \caption{Diagrama UML.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
-
-\paragraph{Descripción del Diagrama UML de la Base de Datos} 
-
-\textbf{Se identifican dos entidades principales:}
-
-
-\paragraph{1. Tabla usuarios} 
-
-Esta tabla almacena la información de los usuarios registrados en el sistema. Contiene los siguientes campos: 
-
-id (int(11)): Identificador único del usuario. 
-
-usuario (varchar(255)): Nombre de usuario o correo electrónico utilizado para iniciar sesión. 
-
-contraseña (blob): Almacena la contraseña en un formato encriptado o seguro. 
-
-\paragraph{2. Tabla documentos }
-
-Esta tabla registra los documentos almacenados en el sistema, permitiendo su categorización y acceso. Contiene los siguientes campos: 
-
-id (int(11)): Identificador único del documento. 
-
-nombre (text): Nombre o título del documento. 
-
-categoria (text): Clasificación del documento (ejemplo: INE, CURP, Acta de Nacimiento, etc.). 
-
-ruta_imagen (text): Ruta donde se almacena la imagen original del documento. 
-
-ruta_pdf (text): Ruta donde se guarda el PDF generado a partir de la imagen. 
-
-texto (text): Texto extraído del documento mediante OCR, lo que permite realizar búsquedas dentro del contenido. 
-
-\section{ Diagrama Relacional.}
-El diagrama Relacional presentado en la figura 3.7 representa la estructura de la base de datos del sistema de digitalización y clasificación de documentos, enfocándose en la relación entre usuarios y documentos. 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/relacional.png}
-    \caption{Diagrama relacional.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
- 
-
-\textbf{Entidad Usuario} 
-
-Contiene los atributos:  
-
-id_usuario (PK) → Identificador único. 
-
-usuario → Nombre o correo del usuario. 
-
-contraseña → Credenciales de acceso. 
-
-Se puede registrar un nuevo usuario ingresando su nombre y contraseña. 
-
-Un usuario puede navegar en el sistema y cargar documentos. 
-
-
-\textbf{Entidad Documentos }
-
-Contiene los atributos:  
-id.documentos → Identificador único del documento. 
-nombre → Nombre del documento. 
-categoría → Clasificación del documento. 
-ruta.imagen → Ubicación del archivo de imagen. 
-ruta.pdf → Ubicación del archivo PDF generado. 
-Está relacionada con la entidad Usuario, lo que indica que un usuario puede cargar documentos en el sistema. 
-
-Este modelo refleja la estructura de la base de datos y las acciones principales dentro del sistema. 
-
-\section{ Diccionario de datos .}
-El diccionario de datos presentado en la tabla 3.1 define la estructura de dos tablas dentro de una base de datos relacional: Usuarios y Documentos. Contiene información clave sobre cada atributo, incluyendo su tipo de dato, restricciones y una breve descripción de su función en el sistema. 
-\renewcommand{\arraystretch}{1.0}
-\begin{table}[H]
+\begin{table}
 \centering
 \small
-\begin{tabular}{|>{\columncolor{gray!20}}m{3cm}|m{2.5cm}|m{4cm}|m{6cm}|}
+\begin{tabular}{|p{2.4cm}|p{10.4cm}|}
 \hline
-\multicolumn{4}{|c|}{\textbf{Diccionario de datos}} \\
+\textbf{Identificador} & \textbf{Descripción} \\
 \hline
-\textbf{Atributo} & \textbf{Tipo} & \textbf{Restricción} & \textbf{Descripción} \\
+RF01 & Permitir el inicio de sesión de los administradores autorizados. \\
 \hline
-\textbf{Id (Usuario)} & \texttt{Int(11)} & PRIMARY KEY, NOT NULL, AUTO\_INCREMENT & Identificador único de usuario \\
+RF02 & Permitir el registro, consulta, actualización y administración de la información de los empleados. \\
 \hline
-\rowcolor{gray!30}
-\textbf{Usuarios} & \texttt{Varchar(255)} & UNIQUE, NOT NULL & Nombre de usuario único para autentificación \\
+RF03 & Identificar a los empleados mediante el servicio de reconocimiento facial. \\
 \hline
-\textbf{contraseña} & Blob & NOT NULL & Almacena la contraseña cifrada del usuario \\
+RF04 & Registrar los movimientos de entrada, salida a comer, regreso de comida y salida. \\
 \hline
-\textbf{Id (Documento)} & \texttt{Int(11)} & PRIMARY KEY, NOT NULL, AUTO\_INCREMENT & Identificador único del documento \\
+RF05 & Capturar y almacenar evidencia fotográfica asociada a cada movimiento de asistencia. \\
 \hline
-\textbf{Nombre} & text & NOT NULL & Nombre del documento \\
+RF06 & Validar la secuencia de los movimientos antes de guardar un nuevo registro. \\
 \hline
-\rowcolor{gray!10}
-\textbf{Categoria} & text & NOT NULL & Categoría a la que pertenece el documento \\
+RF07 & Permitir la consulta de registros de asistencia desde el módulo administrativo. \\
 \hline
-\textbf{Ruta\_Imagen} & text & NOT NULL & Ruta de almacenamiento de la imagen escaneada del documento \\
+RF08 & Proporcionar filtros para localizar información de asistencia. \\
 \hline
-\rowcolor{gray!10}
-\textbf{Ruta\_pdf} & text & NOT NULL & Ruta de almacenamiento del documento en formato PDF \\
+RF09 & Generar reportes y permitir la exportación de información a archivos de Excel. \\
 \hline
-\textbf{texto} & text & NULL & Contenido extraído mediante OCR \\
+RF10 & Registrar información de auditoría sobre las operaciones administrativas contempladas por el sistema. \\
+\hline
+RF11 & Permitir la consulta de los catálogos necesarios para seleccionar información de los empleados. \\
 \hline
 \end{tabular}
-\caption{Diccionario de datos: Usuarios y Documentos}
 \end{table}
 
+La definición de estos requerimientos permitió establecer las funciones que debía cubrir el sistema y sirvió como referencia para las siguientes etapas del proyecto, incluyendo el diseño de la arquitectura, las interfaces de usuario y la base de datos, así como el desarrollo e integración de sus componentes.
 
-\textbf{Tabla: Usuarios} 
-Esta tabla almacena información de los usuarios del sistema, con los siguientes atributos: 
-\textbf{id:} Identificador único del usuario, definido como clave primaria (PRMARY KEY), no nulo (NOT NULL) y con incremento automático (AUTO.INCREMENT). 
+\section*{3.2 Diseño de la arquitectura del sistema web}\addcontentsline{toc}{section}{3.2 Diseño de la arquitectura del sistema web}
 
-\textbf{usuario:} Nombre de usuario utilizado para autenticación, restringido como único (UNIQUE) y no nulo (NOT NULL). 
+Para establecer la estructura del Sistema Web de Registro y Control de Asistencia AIFA, se diseñó una arquitectura basada en componentes independientes que se comunican entre sí para realizar las funciones de administración y registro de asistencia. Esta organización permite separar las interfaces de usuario, la lógica del sistema, el procesamiento del reconocimiento facial y el almacenamiento de la información.
 
-\textbf{contraseña:} Almacena la contraseña del usuario en formato cifrado, no permitiendo valores nulos (NOT NULL). 
+La arquitectura está integrada por cinco componentes funcionales principales: el módulo Administrativo, el módulo Kiosco, el backend, el servicio de reconocimiento facial y la base de datos PostgreSQL. Además, contempla elementos de infraestructura como Nginx y Docker, utilizados para organizar y facilitar el funcionamiento de los servicios durante el despliegue.
 
-\textbf{ Tabla: Documentos} 
+\subsection*{3.2.1 Componentes de la arquitectura}\addcontentsline{toc}{subsection}{3.2.1 Componentes de la arquitectura}
 
-Esta tabla gestiona la información de los documentos digitalizados dentro del sistema. Sus atributos son: 
+El módulo Administrativo constituye la interfaz utilizada por el personal autorizado para acceder a las funciones de gestión del sistema. Desde este módulo es posible administrar la información de los empleados, consultar sus registros de asistencia, aplicar filtros y generar reportes con opción de exportación a archivos de Excel.
 
-id: Identificador único de cada documento, con las mismas restricciones que el ID de la tabla Usuarios (PRIMARY KEY, NOT NULL, AUTO_INCREMENT). 
+El módulo Kiosco está destinado al registro de asistencia de los empleados. Su interfaz permite utilizar la cámara del dispositivo para capturar la imagen del rostro y enviarla al sistema para su procesamiento. Una vez realizada la identificación, se continúa con la validación y el registro del movimiento correspondiente a la jornada laboral, junto con su evidencia fotográfica.
 
-nombre: Nombre del documento, obligatorio (NOT NULL). 
+El backend, desarrollado con Node.js y Express, funciona como el componente encargado de procesar las solicitudes de los módulos web. Contiene la lógica de negocio, administra las operaciones relacionadas con los empleados y la asistencia, valida las solicitudes y controla la comunicación con los demás componentes. También gestiona el acceso de los administradores mediante mecanismos de autenticación y autorización. Para acceder a la información almacenada en PostgreSQL utiliza Prisma ORM.
 
-categoria: Define la categoría a la que pertenece el documento, también obligatorio (NOT NULL). 
+El servicio de reconocimiento facial, desarrollado con FastAPI, se encarga de procesar las imágenes recibidas para apoyar la identificación de los empleados. Para esta tarea utiliza YuNet en la detección de rostros y FaceNet512 en la generación de representaciones faciales que permiten realizar la comparación correspondiente. Este servicio se comunica con el backend mediante solicitudes HTTP y también establece una conexión directa con PostgreSQL mediante psycopg para consultar la información necesaria para el reconocimiento y gestionar los datos biométricos de los empleados.
 
-ruta.imagen: Guarda la ruta de almacenamiento de la imagen escaneada del documento, sin permitir valores nulos (NOT NULL). 
+La base de datos PostgreSQL almacena la información necesaria para el funcionamiento del sistema, incluyendo los datos de los empleados, administradores, información biométrica, registros de asistencia, fotografías y movimientos de auditoría. El acceso a esta información se realiza desde el backend mediante Prisma ORM y desde el servicio de reconocimiento facial mediante psycopg.
 
-ruta.pdf: Contiene la ruta de almacenamiento del documento en formato PDF, también obligatorio (NOT NULL). 
+\subsection*{3.2.2 Comunicación entre los componentes}\addcontentsline{toc}{subsection}{3.2.2 Comunicación entre los componentes}
 
-texto: Almacena el contenido extraído del documento mediante tecnología OCR, permitiendo valores nulos (NULL). 
+La comunicación entre los módulos web y el backend se realiza mediante solicitudes a una API. De esta manera, las interfaces pueden solicitar información y ejecutar operaciones sin acceder directamente a la base de datos.
 
-Consideraciones Generales: 
+Cuando un administrador realiza una operación desde el módulo Administrativo, la solicitud se envía al backend, donde se aplican las validaciones y reglas correspondientes. Si la operación requiere consultar o modificar información, el backend interactúa con PostgreSQL mediante Prisma ORM y posteriormente devuelve una respuesta al módulo solicitante.
 
-Ambas tablas poseen un identificador único (id) como clave primaria. 
+En el módulo Kiosco, el proceso comienza con la captura de una imagen mediante la cámara del dispositivo. La solicitud se envía al backend, que establece la comunicación con el servicio de reconocimiento facial mediante una solicitud HTTP. Este servicio procesa la imagen y consulta directamente en PostgreSQL la información biométrica necesaria para realizar la comparación. Posteriormente, devuelve el resultado de la identificación al backend.
 
-La tabla Usuarios tiene un campo único para el nombre de usuario, evitando duplicados. 
+Con el resultado recibido, el backend realiza las validaciones necesarias para determinar si puede registrarse el movimiento de asistencia correspondiente. Entre estas validaciones se encuentra la secuencia de los movimientos de la jornada laboral. Cuando la operación cumple las condiciones establecidas, el backend almacena el registro de asistencia y la evidencia fotográfica en PostgreSQL. Finalmente, devuelve una respuesta al módulo Kiosco para informar el resultado del proceso.
 
-La tabla Documentos maneja rutas de almacenamiento para imágenes y PDFs, lo que sugiere una integración con un sistema de gestión documental. 
+\subsection*{3.2.3 Organización general de la arquitectura y despliegue}\addcontentsline{toc}{subsection}{3.2.3 Organización general de la arquitectura y despliegue}
 
-Se implementa tecnología OCR para extraer texto de documentos digitalizados. 
+La arquitectura permite mantener separadas las responsabilidades de cada componente y establecer una comunicación organizada entre ellos. Los módulos Administrativo y Kiosco funcionan como puntos de interacción con los usuarios, mientras que el backend concentra el procesamiento de las solicitudes y las reglas de negocio. Por su parte, el servicio desarrollado con FastAPI proporciona las funciones de reconocimiento facial y PostgreSQL conserva la información generada durante el funcionamiento del sistema.
 
-\section{ Diagrama de Flujo.}
-El diagrama de flujo presentado en la figura 3.9 representa el funcionamiento del sistema de digitalización y clasificación de documentos, desde el inicio de sesión hasta la gestión de documentos en la base de datos.
+Para la organización de los servicios durante el despliegue se utiliza Docker y Docker Compose, herramientas que permiten configurar y ejecutar los componentes de la aplicación mediante contenedores. Asimismo, Nginx funciona como servidor web y proxy inverso dentro de la configuración de despliegue. Este componente recibe las solicitudes externas, sirve las interfaces web y redirige las peticiones dirigidas a la API hacia el backend desarrollado con Express. El servicio de reconocimiento facial y la base de datos se mantienen como componentes internos de la arquitectura.
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/flujo.png}
-    \caption{Diagrama flujo.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
- 
+Esta distribución facilita el mantenimiento y la evolución de la aplicación, debido a que los componentes tienen responsabilidades independientes y se comunican mediante mecanismos establecidos. Asimismo, permite utilizar los módulos desde diferentes dispositivos mediante un navegador web, de acuerdo con las funciones y permisos correspondientes.
 
-\textbf{Inicio de Sesión y Registro }
+\textit{Figura 3.1. Arquitectura general del Sistema Web de Registro y Control de Asistencia AIFA.}
 
-Si el usuario tiene cuenta, ingresa su usuario y contraseña. 
+\section*{3.3 Diseño de las interfaces de usuario}\addcontentsline{toc}{section}{3.3 Diseño de las interfaces de usuario}
 
-Si las credenciales son incorrectas, se muestra un error y se solicita nuevamente. 
+El diseño de las interfaces de usuario del Sistema Web de Registro y Control de Asistencia AIFA se realizó considerando las funciones y necesidades de los dos tipos principales de interacción con la aplicación: la administración de la información del personal y el registro de asistencia mediante el reconocimiento facial. Para ello, se desarrollaron dos módulos independientes: el módulo Administrativo y el módulo Kiosco.
 
-Si son correctas, se accede a la pantalla principal. 
+Ambas interfaces fueron desarrolladas utilizando React, TypeScript y Vite. Su organización busca facilitar la interacción con las funciones del sistema, mantener una presentación clara de la información y permitir el acceso desde diferentes dispositivos mediante un navegador web.
 
-Si el usuario no tiene cuenta, se redirige a la ventana de registro para crear una. 
+\subsection*{3.3.1 Diseño de la interfaz del módulo Administrativo}\addcontentsline{toc}{subsection}{3.3.1 Diseño de la interfaz del módulo Administrativo}
 
- 
+El módulo Administrativo está dirigido al personal autorizado para gestionar la información de los empleados y consultar sus registros de asistencia. Su diseño contempla una interfaz organizada mediante un menú lateral por secciones, desde las cuales se accede a las diferentes funciones disponibles en el sistema.
 
-\textbf{Gestión de Documentos} 
+El acceso a este módulo se realiza mediante una pantalla de inicio de sesión, en la que el administrador proporciona sus credenciales para ingresar a las funciones autorizadas. Una vez autenticado, accede al espacio de trabajo con las siguientes secciones principales:
 
-El usuario puede cargar un documento. 
+\begin{itemize}
+    \item Dashboard: presenta el espacio inicial de métricas analíticas del registro de asistencia, indicadores resumidos, gráficas y un feed en tiempo real de los marcajes recientes.
+    \item Empleados: permite registrar, consultar, actualizar y administrar el directorio del personal, incluyendo búsqueda y filtros por sede, área y estado.
+    \item Reportes: facilita la consulta de los marcajes de asistencia, la aplicación de filtros (como fecha, rango, mes, sede, área, tipo de evento o búsqueda por nombre o número) y la generación de reportes con exportación a archivos de Excel.
+    \item Configuración: reúne la configuración de cuenta del administrador, el cambio de contraseña con parámetros de seguridad y la gestión de administradores para restablecer accesos.
+\end{itemize}
 
-Se extrae el texto con OCR y se clasifica automáticamente. 
+Asimismo, las vistas administrativas incluyen un aviso operativo sobre la eliminación periódica de registros cada 15 días y el acceso directo para descargar el reporte en Excel, con el fin de que el personal resguarde oportunamente la información. La distribución de estas secciones organiza las operaciones administrativas y facilita el acceso a los datos necesarios para el control de asistencia.
 
-Se genera un PDF y se guarda en la base de datos. 
+\subsection*{3.3.2 Diseño de la interfaz del módulo Kiosco}\addcontentsline{toc}{subsection}{3.3.2 Diseño de la interfaz del módulo Kiosco}
 
- 
+El módulo Kiosco está diseñado para que los empleados puedan registrar sus movimientos de asistencia mediante el reconocimiento facial. A diferencia del módulo Administrativo, esta interfaz se enfoca en facilitar el proceso de identificación y registro, procurando que la interacción sea directa y sencilla.
 
-\textbf{Búsqueda de Documentos }
+La interfaz muestra la hora del servidor y utiliza la cámara del dispositivo dentro de un encuadre con guía visual para el rostro, junto con la acción para capturar la fotografía. Esta imagen se envía al proceso de reconocimiento facial para realizar la identificación correspondiente. Cuando se obtiene un resultado válido, el sistema presenta la información del empleado identificado y permite continuar con el registro del movimiento de asistencia correspondiente.
 
-Si se busca un documento, se ingresa un ID. 
+El proceso contempla los cuatro movimientos establecidos para la jornada laboral:
 
-Si el documento existe en la base de datos, se muestra. 
+\begin{itemize}
+    \item Entrada.
+    \item Salida a comer.
+    \item Regreso de comida.
+    \item Salida.
+\end{itemize}
 
-Si no existe, se muestra un error. 
- 
+Durante cada registro se captura evidencia fotográfica, la cual se almacena asociada al movimiento de asistencia correspondiente. Asimismo, el sistema considera las validaciones necesarias para evitar que se registren movimientos fuera de la secuencia establecida y contempla el límite de hasta cuatro eventos por día.
 
-\section{ Diagrama de Navegación.} 
-EL Diagrama de Navegación presentado en la figura 3.10 representa el flujo de un sistema de digitalización y clasificación de documentos con autenticación de usuarios. Se compone de tres secciones principales: Inicio de Sesión, Registro de Usuario y Dashboard (panel principal).
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/navegacion.png}
-    \caption{Diagrama de navegación.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
+La interfaz también contempla la presentación de mensajes relacionados con el resultado del proceso, como la identificación del empleado y la confirmación o rechazo del registro, de acuerdo con las condiciones de validación del sistema.
 
+\subsection*{3.3.3 Organización y acceso a las interfaces}\addcontentsline{toc}{subsection}{3.3.3 Organización y acceso a las interfaces}
 
-\textbf{1. Inicio de Sesión }
+Los módulos Administrativo y Kiosco se desarrollaron como interfaces independientes, debido a que atienden procesos diferentes dentro del sistema. El primero concentra las funciones de administración y consulta, mientras que el segundo está destinado al registro de asistencia de los empleados.
 
-Los usuarios ingresan sus credenciales. 
+Esta separación permite utilizar cada módulo de acuerdo con su propósito. Durante las pruebas de funcionamiento del sistema desplegado, se accedió al módulo Kiosco desde una tableta y al módulo Administrativo desde una computadora portátil, utilizando el dominio configurado para la aplicación.
 
-Se validan en la base de datos (BD). 
+La separación de las interfaces facilita la organización de las funciones y permite que los usuarios interactúen con el sistema desde el dispositivo correspondiente a las actividades que realizan.
 
-Si las credenciales son incorrectas, el acceso es denegado y se muestra la opción de registro. 
+En las Figuras 3.X y 3.X se muestran las interfaces principales de los módulos Administrativo y Kiosco, respectivamente.
 
-Si las credenciales son correctas, el acceso es concedido y se redirige al Dashboard. 
+\section*{3.4 Diseño e implementación de la base de datos}\addcontentsline{toc}{section}{3.4 Diseño e implementación de la base de datos}
 
-\textbf{2. Registro de Usuari}o 
+Para el desarrollo del Sistema Web de Registro y Control de Asistencia del Personal del Aeropuerto Internacional Felipe Ángeles (AIFA), se diseñó e implementó una base de datos relacional utilizando PostgreSQL como sistema gestor de bases de datos. Su propósito es almacenar y organizar la información de los empleados, sus datos biométricos, los registros de asistencia, las fotografías de evidencia y los movimientos de auditoría generados por el sistema.
 
-Se permite el ingreso de un nuevo usuario y contraseña. 
+La estructura de la base de datos se definió mediante Prisma ORM, utilizando el archivo schema.prisma para establecer los modelos, atributos, relaciones, restricciones e índices correspondientes. Asimismo, se implementó una conexión directa desde el servicio de reconocimiento facial hacia PostgreSQL para consultar la información biométrica necesaria durante el proceso de identificación.
 
-Se guarda la información en la BD con hash de la contraseña. 
+\textit{[IMAGEN OPCIONAL 1: Definición de los modelos en Prisma ORM]}
 
-Si el usuario ya existe, se muestra un error. 
+\textit{Figura 3.X. Definición de los modelos y relaciones mediante Prisma ORM.}
 
-Si el registro es exitoso, se permite el acceso al sistema. 
+\subsection*{3.4.1 Modelos de la base de datos}\addcontentsline{toc}{subsection}{3.4.1 Modelos de la base de datos}
 
-\textbf{3. Dashboard (Panel Principal) }
+La base de datos está conformada por nueve modelos que representan las principales entidades necesarias para el funcionamiento del sistema:
 
-Permite cargar documentos. 
+\begin{itemize}
+    \item CatSede: almacena el catálogo de sedes disponibles para asociarlas con los empleados.
+    \item CatArea: contiene las áreas de trabajo a las que pueden pertenecer los empleados.
+    \item CatTurno: almacena la información de los turnos laborales utilizados para organizar y consultar los registros de asistencia.
+    \item Empleado: almacena la información general de los trabajadores, incluyendo su número de empleado, nombre, datos laborales, sede, área, turno, estado y datos relacionados con su baja.
+    \item Administrador: almacena la información de las cuentas administrativas que permiten acceder al módulo de gestión del sistema, así como sus roles y datos de autenticación.
+    \item BiometriaEmpleado: contiene la información biométrica asociada a cada empleado, incluyendo los descriptores faciales y las imágenes de referencia utilizadas por el servicio de reconocimiento facial.
+    \item Asistencia: almacena los movimientos de asistencia registrados por los empleados, incluyendo el tipo de movimiento, la fecha, la hora, el momento de registro y la información relacionada con la puntualidad.
+    \item Fotografia: almacena las referencias de las fotografías capturadas durante los registros de asistencia, así como la información que permite relacionarlas con cada movimiento.
+    \item AuditoriaLog: almacena información sobre determinadas operaciones administrativas realizadas en el sistema, permitiendo conservar datos relacionados con las acciones registradas.
+\end{itemize}
 
-Utiliza OCR para extraer texto de los documentos. 
+\subsection*{3.4.2 Llaves primarias y relaciones entre modelos}\addcontentsline{toc}{subsection}{3.4.2 Llaves primarias y relaciones entre modelos}
 
-Clasifica automáticamente los documentos en categorías. 
+Para identificar los registros de las diferentes entidades se utilizaron llaves primarias. En el modelo Empleado, el campo numeroEmpleado funciona como llave primaria y permite identificar a cada trabajador mediante su número de empleado. De igual manera, el modelo BiometriaEmpleado utiliza este mismo campo como llave primaria y llave foránea, estableciendo una relación uno a uno con el empleado correspondiente.
 
-Genera y guarda los documentos en formato PDF. 
+En los demás modelos se utilizan identificadores únicos de tipo UUID para distinguir cada registro. Esta estructura permite establecer relaciones entre los empleados, los catálogos, las asistencias, las fotografías y los administradores.
 
-Permite buscar palabras clave dentro de los documentos. 
+Las principales relaciones establecidas son las siguientes:
 
-Muestra los documentos almacenados por medio de la imagen y permite editar los PDFS de los documentos y guardar los cambios que requiera el usuario. 
+\begin{itemize}
+    \item Un empleado se relaciona con una sede, un área y un turno de trabajo.
+    \item Un empleado puede tener asociado un registro biométrico.
+    \item Un empleado puede generar múltiples registros de asistencia.
+    \item Cada registro de asistencia puede tener asociadas fotografías de evidencia.
+    \item Un registro de asistencia puede relacionarse con un turno de trabajo.
+    \item Un administrador puede estar relacionado con los registros de auditoría correspondientes a sus operaciones.
+\end{itemize}
 
- 
+Estas relaciones permiten mantener organizada la información y facilitan la consulta de los datos utilizados por los diferentes módulos del sistema.
 
-\section{ Diseño.}
+\textit{[IMAGEN 1: Diagrama entidad-relación de la base de datos]}
 
-En el siguiente apartado de Diseño que se presentan en las figuras 3.10, 3.11 y 3.12 representa los mockups de lado izquierdo y de lado derecho la visualización final del sistema. 
+\textit{Figura 3.X. Diagrama entidad-relación de la base de datos del Sistema Web de Registro y Control de Asistencia AIFA.}
 
-\textbf{Login}
+\subsection*{3.4.3 Tipos de datos, enumeraciones y restricciones}\addcontentsline{toc}{subsection}{3.4.3 Tipos de datos, enumeraciones y restricciones}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=6cm]{imagenes/Login.png}
-    \caption{Diseño inicio de sesión.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
+Para definir los atributos de cada modelo se utilizaron distintos tipos de datos de acuerdo con la información que se necesita almacenar. Entre ellos se encuentran cadenas de texto para nombres y descripciones, valores numéricos para cantidades y tiempos, fechas y marcas de tiempo para los registros de asistencia, valores booleanos para condiciones específicas y campos JSON para almacenar información estructurada, como los descriptores faciales y los detalles de auditoría.
 
-\textbf{Registro} 
+También se definieron cuatro enumeraciones para controlar los valores permitidos en determinados campos:
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=5cm]{imagenes/registro.png}
-    \caption{Diseño registro.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
+\begin{itemize}
+    \item EstadoEmpleado: permite identificar el estado de los empleados.
+    \item TipoAsistencia: establece los tipos de movimientos de asistencia, correspondientes a entrada, salida a comer, regreso de comida y salida.
+    \item EstatusPuntualidad: permite clasificar el resultado del registro de asistencia de acuerdo con las condiciones de puntualidad.
+    \item RolAdmin: define los roles asignados a las cuentas administrativas.
+\end{itemize}
 
-\textbf{Dashboard } 
+Adicionalmente, se establecieron restricciones y reglas de integridad para mantener la consistencia de la información. Entre ellas se encuentran las reglas de validación sobre el identificador del empleado, las condiciones relacionadas con la baja de los trabajadores, la prohibición de valores negativos en la tolerancia de los turnos y la validación de los minutos de retardo o salida anticipada.
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=10cm]{imagenes/dashboard.png}
-    \caption{Dashboard.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
+Asimismo, se estableció una restricción de unicidad compuesta para evitar que un mismo empleado registre dos veces el mismo tipo de movimiento en una misma fecha.
+
+\subsection*{3.4.4 Acceso a la base de datos e implementación}\addcontentsline{toc}{subsection}{3.4.4 Acceso a la base de datos e implementación}
+
+Para realizar las operaciones de consulta, inserción y actualización de información, así como los procesos de eliminación lógica cuando corresponde, el backend desarrollado con Node.js y Express utiliza Prisma ORM como herramienta de comunicación con PostgreSQL. Mediante esta integración se gestionan los datos de los empleados, las cuentas administrativas, los registros de asistencia, las fotografías y la información de auditoría.
+
+Por otra parte, el servicio de reconocimiento facial, desarrollado con FastAPI, utiliza la biblioteca psycopg para establecer una conexión directa con PostgreSQL y consultar la información biométrica de los empleados durante el proceso de identificación. Esta conexión permite obtener los datos necesarios para comparar las representaciones faciales generadas mediante FaceNet512.
+
+También se implementó un mecanismo en la base de datos mediante un disparador (trigger) denominado trigger\_calc\_asistencia\_fecha\_hora, cuya función es calcular y establecer la fecha y la hora correspondientes a partir de la marca de tiempo del registro, considerando la zona horaria de Ciudad de México. De esta manera, los datos temporales de las asistencias se mantienen relacionados con el momento en que se realiza cada movimiento.
+
+\textit{[IMAGEN 2: Captura de las tablas de PostgreSQL en pgAdmin]}
+
+\textit{Figura 3.X. Estructura de las tablas de la base de datos en PostgreSQL.}
+
+Finalmente, la implementación de la base de datos permite centralizar la información utilizada por los módulos administrativo y Kiosco, mantener las relaciones entre las entidades y proporcionar el almacenamiento necesario para el funcionamiento del Sistema Web de Registro y Control de Asistencia AIFA.
+
+\section*{3.5 Instalación y configuración de herramientas y tecnologías}\addcontentsline{toc}{section}{3.5 Instalación y configuración de herramientas y tecnologías}
+
+Para desarrollar el Sistema Web de Registro y Control de Asistencia AIFA fue necesario preparar un entorno de trabajo que permitiera implementar, ejecutar y administrar los diferentes componentes de la aplicación. Para ello, se utilizaron herramientas y tecnologías destinadas al desarrollo de las interfaces web, el procesamiento de las solicitudes, el almacenamiento de información y el reconocimiento facial.
+
+La preparación del entorno contempló tecnologías basadas en JavaScript y TypeScript para los módulos web y el backend, Python para el servicio de reconocimiento facial y PostgreSQL como sistema gestor de bases de datos. Asimismo, se utilizaron herramientas de administración y despliegue para organizar los servicios y facilitar el acceso al sistema desde diferentes dispositivos.
+
+\subsection*{3.5.1 Entorno de desarrollo}\addcontentsline{toc}{subsection}{3.5.1 Entorno de desarrollo}
+
+Como entorno de trabajo se utilizó Visual Studio Code, editor de código empleado para organizar, editar y administrar los archivos del proyecto. Dentro de este entorno se trabajó con los directorios correspondientes a los módulos Administrativo y Kiosco, el backend y el servicio de reconocimiento facial.
+
+La organización del proyecto en diferentes directorios permitió mantener separados los componentes de la aplicación y facilitar su desarrollo y mantenimiento. Desde Visual Studio Code se realizaron las actividades relacionadas con la programación, revisión de archivos y configuración de los diferentes servicios.
+
+\textit{[IMAGEN: Estructura del proyecto en Visual Studio Code]}
+
+\textit{Figura 3.X. Organización de los componentes del proyecto en Visual Studio Code.}
+
+\subsection*{3.5.2 Configuración del entorno JavaScript y TypeScript}\addcontentsline{toc}{subsection}{3.5.2 Configuración del entorno JavaScript y TypeScript}
+
+Para el desarrollo de los módulos web y el backend se utilizó Node.js como entorno de ejecución de JavaScript y npm como administrador de paquetes. Estas herramientas permitieron instalar y administrar las dependencias necesarias para ejecutar los componentes desarrollados con React, TypeScript, Vite y Express.
+
+En los módulos Administrativo y Kiosco se utilizaron React y TypeScript para construir las interfaces de usuario, mientras que Vite permitió configurar el entorno de desarrollo y ejecutar las aplicaciones web. Por otra parte, Express se utilizó para implementar el backend, encargado de procesar las solicitudes, aplicar las reglas de negocio y comunicarse con la base de datos y el servicio de reconocimiento facial.
+
+La instalación de las dependencias se realizó mediante npm, utilizando los archivos de configuración del proyecto para mantener organizados los paquetes requeridos por cada componente.
+
+\textit{[IMAGEN: Verificación de las versiones de Node.js y npm]}
+
+\textit{Figura 3.X. Verificación de las versiones de Node.js y npm instaladas en el entorno de desarrollo.}
+
+\subsection*{3.5.3 Instalación y configuración de PostgreSQL y Prisma ORM}\addcontentsline{toc}{subsection}{3.5.3 Instalación y configuración de PostgreSQL y Prisma ORM}
+
+Para el almacenamiento de la información se utilizó PostgreSQL como sistema gestor de bases de datos relacional. Su instalación y configuración permitieron disponer de una instancia para almacenar los datos de los empleados, administradores, información biométrica, registros de asistencia, fotografías y movimientos de auditoría.
+
+Para facilitar la administración de la base de datos se utilizó pgAdmin, herramienta que permite visualizar las bases de datos, consultar las tablas y revisar la información almacenada. Asimismo, se configuró Prisma ORM en el backend para establecer la comunicación entre la aplicación desarrollada con Node.js y Express y PostgreSQL.
+
+La definición de los modelos y sus relaciones se realizó mediante el archivo schema.prisma, mientras que las migraciones permitieron mantener la estructura de la base de datos de acuerdo con los cambios realizados durante el desarrollo.
+
+\textit{[IMAGEN: Instancia de PostgreSQL visualizada desde pgAdmin]}
+
+\textit{Figura 3.X. Administración de la base de datos PostgreSQL mediante pgAdmin.}
+
+\textit{[IMAGEN: Verificación de Prisma ORM o archivo schema.prisma]}
+
+\textit{Figura 3.X. Configuración de Prisma ORM para el acceso a la base de datos.}
+
+\subsection*{3.5.4 Configuración del servicio de reconocimiento facial}\addcontentsline{toc}{subsection}{3.5.4 Configuración del servicio de reconocimiento facial}
+
+Para implementar el servicio de reconocimiento facial se utilizó Python junto con el framework FastAPI, que permitió desarrollar los endpoints encargados de recibir y procesar las solicitudes relacionadas con la identificación de los empleados.
+
+Dentro de este servicio se integraron YuNet para la detección de rostros y FaceNet512 para generar las representaciones faciales utilizadas durante la comparación biométrica. También se utilizó psycopg para establecer la conexión directa con PostgreSQL y consultar la información biométrica necesaria durante el proceso de reconocimiento.
+
+La configuración de este componente permitió disponer de un servicio independiente que recibe las imágenes para su procesamiento y devuelve los resultados de identificación al backend mediante solicitudes HTTP.
+
+\textit{[IMAGEN: Verificación de Python y FastAPI]}
+
+\textit{Figura 3.X. Verificación del entorno de Python y FastAPI utilizado para el servicio de reconocimiento facial.}
+
+\textit{[IMAGEN: Documentación Swagger UI del servicio facial]}
+
+\textit{Figura 3.X. Documentación interactiva de los endpoints del servicio de reconocimiento facial mediante Swagger UI.}
+
+\subsection*{3.5.5 Configuración del entorno de despliegue}\addcontentsline{toc}{subsection}{3.5.5 Configuración del entorno de despliegue}
+
+Para organizar y ejecutar los componentes del sistema durante su despliegue se utilizaron Docker y Docker Compose, herramientas que permiten configurar los servicios de la aplicación mediante contenedores. Esta organización contempla los componentes necesarios para el funcionamiento del sistema, incluyendo las interfaces web, el backend, el servicio de reconocimiento facial y la base de datos.
+
+También se utilizó Nginx como servidor web y proxy inverso para recibir las solicitudes externas, proporcionar acceso a las interfaces y redirigir las peticiones correspondientes hacia los servicios internos de la aplicación.
+
+El sistema fue desplegado en una instancia de Amazon Web Services (AWS) y se configuró un dominio mediante DuckDNS para facilitar su acceso desde diferentes dispositivos. Durante las pruebas de funcionamiento se ingresó al módulo Kiosco desde una tableta y al módulo Administrativo desde una computadora portátil, utilizando el dominio configurado. Asimismo, se comprobó el funcionamiento del reconocimiento facial durante las pruebas del sistema.
+
+\textit{[IMAGEN: Sistema desplegado y accesible mediante el dominio DuckDNS]}
+
+\textit{Figura 3.X. Acceso al Sistema Web de Registro y Control de Asistencia AIFA desplegado en AWS mediante el dominio DuckDNS.}
+
+La instalación y configuración de estas herramientas permitió preparar el entorno tecnológico necesario para desarrollar, integrar y ejecutar los componentes del Sistema Web de Registro y Control de Asistencia AIFA. De esta manera, se contó con las tecnologías requeridas para continuar con la implementación de los módulos, la integración de los servicios y las pruebas de funcionamiento.
+
+\section*{3.6 Desarrollo del módulo Administrativo}\addcontentsline{toc}{section}{3.6 Desarrollo del módulo Administrativo}
+
+El módulo Administrativo se desarrolló como uno de los componentes principales del Sistema Web de Registro y Control de Asistencia AIFA. Su propósito es proporcionar al personal autorizado las herramientas necesarias para administrar la información de los empleados, consultar los registros de asistencia y generar reportes que faciliten el seguimiento de los movimientos realizados durante las jornadas laborales.
+
+Para su implementación se utilizaron React y TypeScript, con Vite como herramienta de desarrollo del frontend. La comunicación con las funciones del servidor se estableció mediante solicitudes HTTP hacia el backend desarrollado con Node.js y Express, el cual procesa las operaciones, aplica las reglas de negocio y utiliza Prisma ORM para interactuar con la base de datos PostgreSQL.
+
+El módulo se organizó en diferentes secciones para separar las operaciones administrativas y facilitar el acceso a las funciones disponibles. Entre ellas se encuentran el panel principal, la gestión de empleados, la consulta de asistencia, los reportes y la configuración de las cuentas administrativas.
+
+\subsection*{3.6.1 Estructura y funcionamiento general del módulo}\addcontentsline{toc}{subsection}{3.6.1 Estructura y funcionamiento general del módulo}
+
+Para desarrollar el módulo Administrativo se organizó la interfaz en componentes y vistas correspondientes a las diferentes funciones del sistema. Esta estructura permite mantener separadas las secciones de trabajo y facilita la actualización de cada una de ellas.
+
+El acceso a las operaciones administrativas se encuentra protegido mediante un mecanismo de autenticación. Cuando un administrador proporciona sus credenciales, el backend valida la información y permite el acceso de acuerdo con las autorizaciones correspondientes. Las solicitudes posteriores utilizan los mecanismos de autenticación establecidos para proteger las operaciones del módulo.
+
+La comunicación entre el frontend y el backend se realiza mediante una API, a través de la cual se envían los datos necesarios para consultar, registrar o actualizar información. El servidor procesa cada solicitud y devuelve una respuesta que permite actualizar la información presentada en la interfaz.
+
+Esta organización permite que el módulo Administrativo funcione como una interfaz de gestión independiente, sin acceder directamente a la base de datos.
+
+\textit{[IMAGEN: Pantalla de inicio de sesión del módulo Administrativo]}
+
+\textit{Figura 3.X. Pantalla de inicio de sesión del módulo Administrativo.}
+
+\subsection*{3.6.2 Desarrollo del panel principal}\addcontentsline{toc}{subsection}{3.6.2 Desarrollo del panel principal}
+
+El panel principal, identificado como Dashboard, se desarrolló para presentar un resumen de la información relacionada con el control de asistencia. Su finalidad es facilitar al administrador una revisión general de la actividad registrada en el sistema sin necesidad de consultar individualmente cada sección.
+
+En esta vista se presentan indicadores relacionados con la información del personal y los movimientos de asistencia, así como representaciones gráficas que permiten observar los datos de manera resumida. También se incorpora un apartado con los registros recientes para facilitar el seguimiento de las marcaciones realizadas desde el módulo Kiosco.
+
+La información presentada se obtiene mediante las consultas realizadas al backend, que procesa las solicitudes y recupera los datos correspondientes desde PostgreSQL. De esta manera, el panel proporciona una vista general de la actividad registrada y permite al administrador identificar rápidamente información relevante para las tareas de supervisión.
+
+\textit{[IMAGEN: Dashboard del módulo Administrativo]}
+
+\textit{Figura 3.X. Panel principal del módulo Administrativo con indicadores y registros recientes de asistencia.}
+
+\subsection*{3.6.3 Desarrollo de la gestión de empleados}\addcontentsline{toc}{subsection}{3.6.3 Desarrollo de la gestión de empleados}
+
+La sección de empleados se desarrolló para administrar el directorio del personal registrado en el sistema. Desde esta vista, el administrador puede consultar la información de los trabajadores, realizar búsquedas y aplicar filtros para localizar registros de acuerdo con los datos disponibles.
+
+El módulo contempla las operaciones de registro, consulta, actualización y administración de la información de los empleados. Durante el registro se capturan los datos necesarios para identificar al trabajador y asociarlo con la información laboral correspondiente, incluyendo su sede, área y turno.
+
+Para facilitar la localización de los registros, se incorporaron herramientas de búsqueda y filtros por sede, área y estado del empleado. Estas funciones permiten reducir el tiempo destinado a localizar información específica dentro del directorio.
+
+Las operaciones de registro y actualización se envían al backend, donde se aplican las validaciones correspondientes antes de almacenar los cambios en PostgreSQL. Asimismo, el sistema contempla la baja lógica de los empleados mediante la actualización de su estado, conservando la información histórica relacionada con sus registros de asistencia.
+
+La consulta de los catálogos de sedes, áreas y turnos permite seleccionar los valores correspondientes durante la administración de los empleados.
+
+\textit{[IMAGEN: Directorio de empleados]}
+
+\textit{Figura 3.X. Directorio de empleados con herramientas de búsqueda y filtros.}
+
+\textit{[IMAGEN: Formulario de registro de empleados]}
+
+\textit{Figura 3.X. Formulario para registrar la información de un empleado.}
+
+\subsection*{3.6.4 Desarrollo de la consulta de registros de asistencia}\addcontentsline{toc}{subsection}{3.6.4 Desarrollo de la consulta de registros de asistencia}
+
+La consulta de asistencia se desarrolló para permitir al administrador revisar los movimientos registrados por los empleados durante sus jornadas laborales. Esta función facilita el seguimiento de las marcaciones realizadas desde el módulo Kiosco y permite localizar información de acuerdo con diferentes criterios.
+
+Para realizar las consultas se incorporaron filtros por fecha o periodo, sede, área, tipo de movimiento y búsqueda mediante el nombre o número de empleado. Los resultados permiten identificar los registros correspondientes a los cuatro movimientos establecidos en el sistema: entrada, salida a comer, regreso de comida y salida.
+
+Cada registro contiene información relacionada con el empleado y el movimiento realizado, además de los datos temporales correspondientes. Asimismo, el sistema conserva la relación con la evidencia fotográfica capturada durante la marcación, lo que permite asociar cada movimiento con su fotografía correspondiente.
+
+Las consultas son procesadas por el backend, que recupera la información almacenada en PostgreSQL y devuelve los resultados al módulo Administrativo para su presentación.
+
+\textit{[IMAGEN: Consulta de registros de asistencia]}
+
+\textit{Figura 3.X. Vista administrativa para consultar y filtrar los registros de asistencia.}
+
+\subsection*{3.6.5 Desarrollo de reportes y exportación a Excel}\addcontentsline{toc}{subsection}{3.6.5 Desarrollo de reportes y exportación a Excel}
+
+La sección de reportes se desarrolló para facilitar la revisión y organización de la información de asistencia. Mediante esta función, el administrador puede establecer criterios de búsqueda para obtener los registros que necesita revisar y generar reportes a partir de los resultados obtenidos.
+
+Los filtros disponibles permiten delimitar la información por fechas o periodos, sede, área, tipo de movimiento y datos de identificación del empleado. Una vez establecidos los criterios, el sistema presenta los registros que cumplen con las condiciones de consulta.
+
+Además, se incorporó la opción de exportar la información a archivos de Excel. Esta función permite obtener los resultados de las consultas en un formato que facilita su revisión, organización y resguardo por parte del personal administrativo.
+
+El proceso de exportación utiliza la información proporcionada por el backend y genera un archivo con los registros correspondientes a los criterios establecidos en la consulta.
+
+\textit{[IMAGEN: Sección de reportes del módulo Administrativo]}
+
+\textit{Figura 3.X. Consulta de asistencia mediante filtros en la sección de reportes.}
+
+\textit{[IMAGEN: Reporte exportado a Excel]}
+
+\textit{Figura 3.X. Archivo de Excel generado a partir de los registros de asistencia.}
+
+\subsection*{3.6.6 Desarrollo de la configuración administrativa}\addcontentsline{toc}{subsection}{3.6.6 Desarrollo de la configuración administrativa}
+
+La sección de configuración se desarrolló para proporcionar al administrador las opciones relacionadas con su cuenta y la administración de los accesos del personal autorizado.
+
+Entre las funciones disponibles se encuentra la consulta y actualización de información de la cuenta, así como el cambio de contraseña mediante los mecanismos de validación establecidos por el sistema. También se incorporaron funciones para la gestión de administradores, incluyendo el restablecimiento de accesos cuando es necesario.
+
+Las operaciones realizadas desde esta sección se envían al backend para validar los datos y aplicar las restricciones correspondientes de acuerdo con los permisos del usuario autenticado. De esta manera, las funciones administrativas se ejecutan de forma controlada y se mantiene la protección de las cuentas utilizadas para acceder al sistema.
+
+\textit{[IMAGEN: Sección de configuración administrativa]}
+
+\textit{Figura 3.X. Opciones de configuración de la cuenta y administración de accesos.}
+
+En conjunto, el desarrollo del módulo Administrativo permitió integrar las funciones necesarias para gestionar la información del personal, consultar los registros de asistencia y generar reportes para su revisión y resguardo. Su comunicación con el backend y la base de datos PostgreSQL permite trabajar con la información almacenada por el sistema y mantener integradas las operaciones administrativas con los registros generados desde el módulo Kiosco.
+
+\section*{3.7 Desarrollo del módulo Kiosco}\addcontentsline{toc}{section}{3.7 Desarrollo del módulo Kiosco}
+
+El módulo Kiosco se desarrolló para permitir que los empleados registren sus movimientos de asistencia mediante el reconocimiento facial. Su implementación integra la captura de imágenes desde la cámara del dispositivo, la identificación del empleado, la determinación automática del siguiente movimiento de asistencia, la validación de las condiciones de registro y el almacenamiento de la evidencia fotográfica.
+
+Este módulo se comunica con el backend desarrollado con Node.js y Express, encargado de procesar las solicitudes y aplicar las reglas de negocio necesarias para registrar los movimientos. Asimismo, utiliza el servicio de reconocimiento facial para identificar al empleado a partir de la imagen capturada y relacionar el resultado con su información almacenada en la base de datos.
+
+\subsection*{3.7.1 Implementación de la captura de imágenes}\addcontentsline{toc}{subsection}{3.7.1 Implementación de la captura de imágenes}
+
+Para iniciar el proceso de registro, el módulo Kiosco utiliza la cámara del dispositivo desde la interfaz web. Se incorporó un área de visualización que permite al empleado posicionar su rostro dentro del encuadre y realizar la captura de la imagen necesaria para el reconocimiento facial.
+
+La fotografía obtenida se prepara para enviarse al backend, que recibe la información y coordina su procesamiento con el servicio de reconocimiento facial. Este procedimiento permite utilizar la imagen capturada como entrada para la identificación del empleado.
+
+La captura también forma parte de la evidencia fotográfica asociada al movimiento de asistencia, por lo que se conserva durante el proceso de registro para relacionarla con la operación correspondiente.
+
+\textit{[IMAGEN: Cámara activa y guía de posicionamiento facial del Kiosco]}
+
+\textit{Figura 3.X. Interfaz de captura de imágenes mediante la cámara del dispositivo en el módulo Kiosco.}
+
+\subsection*{3.7.2 Implementación del proceso de identificación del empleado}\addcontentsline{toc}{subsection}{3.7.2 Implementación del proceso de identificación del empleado}
+
+Una vez capturada la imagen, el módulo Kiosco envía la solicitud al backend para iniciar el proceso de identificación. El servidor se comunica mediante HTTP con el servicio de reconocimiento facial desarrollado con FastAPI, encargado de procesar la imagen recibida.
+
+El servicio utiliza YuNet para detectar el rostro presente en la imagen y FaceNet512 para generar su representación facial. Esta representación se compara con la información biométrica almacenada en PostgreSQL, con el propósito de determinar si existe una coincidencia con alguno de los empleados registrados.
+
+Para realizar esta comparación, el servicio consulta directamente la información biométrica necesaria mediante psycopg. Una vez procesada la imagen, devuelve el resultado de la identificación al backend, que utiliza la respuesta para continuar con el proceso de registro.
+
+Cuando la identificación es válida, el sistema obtiene los datos del empleado correspondiente y los presenta en el módulo Kiosco. De esta manera, se establece la relación entre la imagen capturada y la información del trabajador antes de continuar con la marcación.
+
+\textit{[IMAGEN: Empleado identificado en el módulo Kiosco]}
+
+\textit{Figura 3.X. Presentación de la información del empleado después del proceso de reconocimiento facial.}
+
+\subsection*{3.7.3 Implementación de la determinación y validación de los movimientos de asistencia}\addcontentsline{toc}{subsection}{3.7.3 Implementación de la determinación y validación de los movimientos de asistencia}
+
+Después de identificar al empleado, el sistema determina automáticamente cuál es el siguiente movimiento de asistencia permitido, tomando como referencia los registros realizados durante la jornada laboral. De esta manera, el empleado no necesita seleccionar manualmente el tipo de marcación que desea realizar.
+
+El proceso contempla cuatro movimientos establecidos para la jornada laboral:
+
+\begin{enumerate}
+    \item Entrada.
+    \item Salida a comer.
+    \item Regreso de comida.
+    \item Salida.
+\end{enumerate}
+
+El backend verifica el historial de asistencia del empleado y determina el siguiente movimiento que corresponde de acuerdo con la secuencia establecida. Posteriormente, valida que la operación cumpla con las condiciones necesarias antes de permitir su registro.
+
+Asimismo, el sistema contempla un límite de cuatro movimientos por empleado durante el día y evita registrar eventos que no correspondan con la secuencia permitida. Una vez determinado el movimiento, el módulo Kiosco presenta la información correspondiente para continuar con el proceso de marcación.
+
+Estas validaciones permiten mantener el orden de los registros y reducir la posibilidad de inconsistencias en la información de asistencia.
+
+\textit{[IMAGEN: Empleado identificado y siguiente movimiento mostrado automáticamente]}
+
+\textit{Figura 3.X. Presentación automática del siguiente movimiento de asistencia después de identificar al empleado.}
+
+\subsection*{3.7.4 Implementación del registro de asistencia y evidencia fotográfica}\addcontentsline{toc}{subsection}{3.7.4 Implementación del registro de asistencia y evidencia fotográfica}
+
+Cuando el empleado ha sido identificado y el movimiento cumple con las condiciones establecidas, el backend realiza el registro de asistencia correspondiente. La información se almacena en PostgreSQL mediante Prisma ORM, relacionando el movimiento con el empleado y los datos necesarios para su consulta posterior.
+
+Como parte del proceso, la fotografía capturada se almacena como un archivo JPEG en el directorio privado destinado a las evidencias de asistencia. Posteriormente, su ruta de referencia se registra en PostgreSQL mediante el modelo Fotografia, utilizando el campo rutaReferencia para relacionar el archivo con el movimiento correspondiente.
+
+Cada uno de los cuatro movimientos requiere evidencia fotográfica, por lo que el procedimiento contempla una captura asociada a cada registro realizado correctamente. De esta manera, la información almacenada permite consultar tanto los datos del movimiento como la fotografía que lo respalda.
+
+\textit{[IMAGEN: Registro de asistencia con fotografía de evidencia]}
+
+\textit{Figura 3.X. Evidencia fotográfica asociada a un movimiento de asistencia registrado.}
+
+\subsection*{3.7.5 Implementación de respuestas y mensajes al usuario}\addcontentsline{toc}{subsection}{3.7.5 Implementación de respuestas y mensajes al usuario}
+
+Para facilitar la interacción con los empleados, el módulo Kiosco presenta mensajes relacionados con el resultado del proceso de identificación y registro. Estos mensajes permiten informar si el empleado fue reconocido, si el movimiento se registró correctamente o si ocurrió alguna condición que impidió completar la operación.
+
+Cuando el reconocimiento y las validaciones se realizan satisfactoriamente, la interfaz presenta la confirmación del registro y los datos del empleado identificado. En caso de que la identificación no sea válida o el movimiento no cumpla con la secuencia establecida, se muestra el mensaje correspondiente para informar que la operación no pudo completarse.
+
+También se contemplan respuestas para situaciones en las que no se detecta un rostro válido, la identificación no produce una coincidencia o el servicio de reconocimiento facial no puede procesar la solicitud. De esta manera, el usuario recibe información sobre el resultado del procedimiento.
+
+\textit{[IMAGEN: Mensaje de registro exitoso en el módulo Kiosco]}
+
+\textit{Figura 3.X. Confirmación visual de un movimiento de asistencia registrado correctamente.}
+
+\textit{[IMAGEN: Ejemplo de mensaje de rechazo o identificación no válida]}
+
+\textit{Figura 3.X. Mensaje presentado cuando no se cumplen las condiciones para completar el registro.}
+
+En conjunto, el desarrollo del módulo Kiosco permitió implementar el proceso de registro de asistencia mediante reconocimiento facial, integrando la captura de imágenes, la identificación de los empleados, la determinación automática de los movimientos, la validación de la secuencia y el almacenamiento de la evidencia fotográfica. Su comunicación con el backend y el servicio de reconocimiento facial permite registrar la información en la base de datos y mantenerla disponible para su consulta desde el módulo Administrativo.
+
+\section*{3.8. Integración del servicio de reconocimiento facial}\addcontentsline{toc}{section}{3.8. Integración del servicio de reconocimiento facial}
+
+El Sistema Web de Registro y Control de Asistencia AIFA incorpora un servicio de reconocimiento facial desarrollado en Python mediante el framework FastAPI, cuya función es identificar a los empleados a partir de las fotografías capturadas desde el módulo Kiosco. Este servicio trabaja de manera independiente al backend principal, lo que permite separar el procesamiento biométrico de las operaciones relacionadas con la administración de empleados y el registro de asistencia.
+
+La integración utiliza diferentes tecnologías para realizar la detección, el procesamiento y la comparación de rostros. Para ello, se emplea YuNet como detector facial, DeepFace como herramienta de procesamiento y FaceNet512 como modelo para generar representaciones faciales. Asimismo, el servicio consulta la información biométrica almacenada en PostgreSQL mediante la biblioteca psycopg, mientras que la comunicación con el backend se realiza mediante solicitudes HTTP.
+
+\subsection*{3.8.1. Arquitectura del servicio de reconocimiento facial}\addcontentsline{toc}{subsection}{3.8.1. Arquitectura del servicio de reconocimiento facial}
+
+El servicio de reconocimiento facial funciona como un componente independiente que se comunica con el backend desarrollado en Node.js y Express. Cuando se utiliza el módulo Kiosco, la fotografía capturada se envía al backend, el cual realiza las validaciones correspondientes y posteriormente solicita la identificación al servicio FastAPI.
+
+El backend transmite la imagen mediante una solicitud HTTP con formato multipart/form-data. Esta comunicación utiliza una clave interna de autenticación, con el propósito de restringir el acceso al servicio facial a los componentes autorizados de la aplicación.
+
+Una vez recibida la solicitud, FastAPI procesa la imagen, realiza la detección del rostro y genera su representación facial. Posteriormente, compara el resultado con los registros biométricos almacenados en PostgreSQL y devuelve al backend la información correspondiente a la identificación obtenida.
+
+De esta manera, Express conserva la responsabilidad de aplicar las reglas de negocio del sistema, mientras que FastAPI se encarga del procesamiento y la comparación biométrica.
+
+\textit{[INSERTAR FIGURA 3.X. Diagrama de integración del servicio de reconocimiento facial.]}
+
+\subsection*{3.8.2. Detección y procesamiento de rostros con YuNet}\addcontentsline{toc}{subsection}{3.8.2. Detección y procesamiento de rostros con YuNet}
+
+Para localizar los rostros presentes en las fotografías se utiliza YuNet, un modelo de detección facial que permite identificar la ubicación de las caras dentro de una imagen. Este proceso constituye una etapa previa a la generación de las representaciones biométricas.
+
+La detección se realiza mediante DeepFace, configurado para utilizar YuNet como detector. Durante este procedimiento se aplica una confianza mínima de detección de 0.90 y se descartan los rostros cuyas dimensiones sean inferiores a 40 por 40 píxeles. También se habilita el alineamiento facial para preparar la imagen antes de generar su representación.
+
+Durante el registro de asistencia, cuando la fotografía contiene más de un rostro, el servicio selecciona el candidato principal considerando el tamaño del rostro y su posición respecto al centro de la imagen. Los demás rostros no participan en el proceso de identificación. En cambio, durante el enrolamiento biométrico se requiere detectar exactamente un rostro para permitir el registro de una nueva referencia facial.
+
+\textit{[INSERTAR FIGURA 3.X. Ejemplo de detección facial mediante YuNet.]}
+
+\subsection*{3.8.3. Generación de representaciones faciales con FaceNet512}\addcontentsline{toc}{subsection}{3.8.3. Generación de representaciones faciales con FaceNet512}
+
+Después de detectar y preparar el rostro, el sistema utiliza FaceNet512 para generar una representación numérica de sus características faciales. Este modelo se encuentra integrado mediante DeepFace y permite transformar la información visual del rostro en un vector de características que puede utilizarse para realizar comparaciones biométricas.
+
+La representación generada contiene 512 componentes numéricos. Posteriormente, el vector se convierte a un arreglo numérico y se normaliza mediante la norma L2, con el propósito de mantener una escala uniforme para las operaciones de comparación.
+
+Los descriptores obtenidos se almacenan en formato JSON en el campo face\_descriptor de la tabla BiometriaEmpleado. Esta información se utiliza posteriormente como referencia para identificar a los empleados. El registro también conserva información relacionada con el modelo, el detector, la métrica de comparación y la versión del descriptor, lo que permite reconocer la configuración con la que fue generado.
+
+\textit{[INSERTAR FIGURA 3.X. Descriptor facial generado mediante FaceNet512 y almacenado en PostgreSQL.]}
+
+\subsection*{3.8.4. Comparación biométrica e identificación del empleado}\addcontentsline{toc}{subsection}{3.8.4. Comparación biométrica e identificación del empleado}
+
+La identificación se realiza comparando la representación facial obtenida de la fotografía capturada con los descriptores biométricos almacenados para los empleados. Para esta operación se utiliza la distancia coseno, que permite medir la diferencia entre dos vectores de características faciales.
+
+El servicio compara el vector de la imagen recibida con las representaciones disponibles de cada empleado y obtiene la menor distancia encontrada para cada uno. Posteriormente, ordena los resultados para identificar al candidato con mayor similitud.
+
+La configuración actual utiliza un umbral de distancia de 0.30 como valor predeterminado para aceptar una coincidencia. Además, se establece un margen de ambigüedad de 0.08 entre el primer y el segundo candidato. Cuando la diferencia entre ambos resultados es inferior a dicho margen, el servicio considera que la identificación no es suficientemente clara y rechaza la coincidencia.
+
+Estos parámetros pueden modificarse mediante variables de entorno dentro de los rangos establecidos en el servicio. Por ello, los valores mencionados corresponden a la configuración predeterminada vigente y no representan por sí mismos un porcentaje de precisión del reconocimiento facial.
+
+Cuando se obtiene una coincidencia válida, FastAPI devuelve al backend la información necesaria para continuar con el proceso, incluyendo el número de empleado, su nombre, estado y distancia de comparación.
+
+\subsection*{3.8.5. Consulta de información biométrica en PostgreSQL}\addcontentsline{toc}{subsection}{3.8.5. Consulta de información biométrica en PostgreSQL}
+
+Para recuperar las representaciones faciales de los empleados, el servicio FastAPI establece una conexión directa con PostgreSQL mediante la biblioteca psycopg. A través de consultas SQL obtiene la información de los empleados y sus registros biométricos, incluyendo los descriptores almacenados y las fotografías de referencia.
+
+La información biométrica se encuentra relacionada con la tabla de empleados mediante el campo numeroEmpleado, que funciona como clave primaria en la tabla BiometriaEmpleado y como clave foránea hacia Empleado.
+
+Cuando el servicio necesita utilizar las referencias faciales, consulta los registros almacenados y prepara los vectores para realizar las comparaciones. Si encuentra descriptores que no corresponden con la versión del modelo vigente o que requieren actualización, puede generarlos nuevamente a partir de las fotografías de referencia y actualizar su almacenamiento.
+
+Esta conexión directa permite que el servicio facial consulte los datos biométricos sin depender de las operaciones del ORM Prisma, utilizado por el backend Express para las demás operaciones de persistencia del sistema.
+
+\subsection*{3.8.6. Comunicación e integración con el backend}\addcontentsline{toc}{subsection}{3.8.6. Comunicación e integración con el backend}
+
+La comunicación entre el backend y el servicio facial se implementa mediante un cliente desarrollado en TypeScript, encargado de enviar las fotografías a FastAPI y recibir los resultados del reconocimiento.
+
+El backend utiliza una dirección configurable para localizar el servicio facial y establece un tiempo máximo de espera de 60 segundos para obtener una respuesta. Las solicitudes incluyen la clave interna de autenticación y transmiten la imagen mediante el formato multipart/form-data.
+
+Después de recibir la respuesta, Express interpreta el resultado y continúa con las validaciones correspondientes. Si el servicio identifica al empleado, el backend comprueba que el registro exista y que su estado sea activo antes de permitir el registro de asistencia. Si la identificación no es válida, el empleado no existe o se encuentra inactivo, la operación se rechaza.
+
+De esta forma, el reconocimiento facial se integra con las reglas de negocio del sistema sin trasladar al servicio biométrico las responsabilidades relacionadas con la secuencia de asistencia, la validación del empleado o la persistencia de los movimientos.
+
+\textit{[INSERTAR FIGURA 3.X. Resultado del reconocimiento facial y presentación de los datos del empleado en el módulo Kiosco.]}
+
+\subsection*{3.8.7. Validaciones y manejo de resultados del reconocimiento}\addcontentsline{toc}{subsection}{3.8.7. Validaciones y manejo de resultados del reconocimiento}
+
+El servicio facial incorpora validaciones para evitar que imágenes incorrectas o resultados de identificación poco confiables continúen hacia el proceso de registro de asistencia. Entre ellas se encuentran la comprobación del formato y tamaño de la imagen, la detección de rostros y la evaluación de las distancias obtenidas durante la comparación biométrica.
+
+Cuando no se detecta un rostro, no se encuentra una coincidencia dentro del umbral establecido o se presenta una identificación ambigua, el servicio devuelve un resultado de rechazo. También contempla errores relacionados con la comunicación, la disponibilidad del servicio y el acceso a la información biométrica.
+
+Por su parte, el backend Express realiza validaciones adicionales sobre el empleado identificado y controla los errores que puedan presentarse durante la comunicación con FastAPI. Entre estos casos se encuentran los tiempos de espera agotados, la indisponibilidad del servicio y las respuestas que no cumplen con la estructura esperada.
+
+La integración de estas validaciones permite que el sistema distinga entre los problemas relacionados con la imagen, los resultados del reconocimiento y las condiciones necesarias para registrar la asistencia. Con ello, el servicio facial contribuye a que la identificación del personal se realice antes de aplicar las reglas de registro correspondientes.
+
+\section*{3.9. Implementación de consultas y reportes de asistencia}\addcontentsline{toc}{section}{3.9. Implementación de consultas y reportes de asistencia}
+
+Como parte del módulo Administrativo, se implementó la funcionalidad de consultas y generación de reportes de asistencia, con la finalidad de facilitar la revisión de los movimientos registrados por los empleados y proporcionar información organizada para las actividades de control y seguimiento. Esta funcionalidad permite consultar los registros almacenados en la base de datos, aplicar diferentes criterios de búsqueda, visualizar las evidencias fotográficas y exportar la información en archivos de Excel.
+
+\subsection*{3.9.1. Implementación de las consultas de asistencia}\addcontentsline{toc}{subsection}{3.9.1. Implementación de las consultas de asistencia}
+
+La consulta de los registros se realiza desde el apartado de reportes del módulo Administrativo. Para obtener la información, la interfaz envía una solicitud al backend desarrollado con Express, mediante una ruta protegida que requiere autenticación administrativa. Posteriormente, el servidor procesa los parámetros recibidos y utiliza Prisma ORM para consultar los registros almacenados en PostgreSQL.
+
+La consulta recupera información relacionada con el empleado, su sede, área, tipo de movimiento, fecha, hora y estatus de puntualidad. Asimismo, verifica si el registro cuenta con una fotografía asociada, con el propósito de permitir su consulta desde la interfaz.
+
+Los resultados se ordenan de acuerdo con la fecha y hora del registro, mostrando primero los movimientos más recientes. Para facilitar la navegación, la consulta incorpora paginación y presenta hasta 50 registros por página.
+
+\textit{[INSERTAR FIGURA 3.X. Pantalla de consulta general de registros de asistencia del módulo Administrativo.]}
+
+\subsection*{3.9.2. Aplicación de filtros de búsqueda}\addcontentsline{toc}{subsection}{3.9.2. Aplicación de filtros de búsqueda}
+
+Para facilitar la localización de información, el sistema incorpora filtros que permiten delimitar los registros de acuerdo con diferentes criterios. Entre ellos se encuentran la fecha exacta, un intervalo de fechas, el mes, la sede, el área, el tipo de movimiento y la búsqueda por nombre o número de empleado.
+
+Los criterios seleccionados se envían al backend como parámetros de consulta. Cuando se utilizan varios filtros simultáneamente, el servidor combina las condiciones para recuperar únicamente los registros que cumplen con los criterios establecidos. La búsqueda por nombre o número de empleado permite localizar coincidencias parciales.
+
+Cuando el administrador no establece ningún filtro, la consulta muestra inicialmente los movimientos correspondientes al día actual. Si se agregan otros criterios sin especificar una fecha, es posible recuperar registros de diferentes días que coincidan con las condiciones seleccionadas.
+
+La interfaz también incorpora un breve retraso antes de ejecutar las búsquedas por texto, evitando realizar solicitudes al servidor por cada carácter ingresado. Las fechas se procesan considerando la zona horaria de México.
+
+\textit{[INSERTAR FIGURA 3.X. Aplicación de filtros para la consulta de registros de asistencia.]}
+
+\subsection*{3.9.3. Presentación de los resultados y seguimiento de puntualidad}\addcontentsline{toc}{subsection}{3.9.3. Presentación de los resultados y seguimiento de puntualidad}
+
+Una vez procesada la consulta, los resultados se muestran en una tabla que organiza la información de cada movimiento. Entre los datos presentados se encuentran la fecha, hora, número de empleado, nombre completo, sede, área, tipo de movimiento, estatus de puntualidad, disponibilidad de evidencia fotográfica e identificador de asistencia.
+
+Los movimientos se identifican mediante las siguientes denominaciones:
+
+\begin{itemize}
+    \item Entrada.
+    \item Salida a comer.
+    \item Regreso de comida.
+    \item Salida.
+\end{itemize}
+
+Además, el sistema presenta información relacionada con la puntualidad de acuerdo con el tipo de movimiento y las condiciones del turno asignado. Para las entradas, permite identificar si el empleado registró su asistencia a tiempo o presentó un retardo. En el caso de las salidas, permite identificar si el registro se realizó dentro del horario establecido o de manera anticipada.
+
+Cuando corresponde, se muestran los minutos de retardo o de salida anticipada. Para los movimientos de salida a comer y regreso de comida se utiliza el estatus de puntualidad NO\_APLICA.
+
+La tabla también permite identificar los registros que cuentan con evidencia fotográfica y acceder a las acciones disponibles para administrar los movimientos.
+
+\textit{[INSERTAR FIGURA 3.X. Presentación de resultados de asistencia y estatus de puntualidad.]}
+
+\subsection*{3.9.4. Consulta de evidencias fotográficas}\addcontentsline{toc}{subsection}{3.9.4. Consulta de evidencias fotográficas}
+
+Como complemento de los registros de asistencia, el sistema permite consultar la fotografía asociada a cada movimiento. Esta funcionalidad facilita la revisión de la evidencia capturada durante el registro realizado desde el módulo Kiosco.
+
+Cuando el administrador selecciona la opción de visualizar una fotografía, la interfaz solicita el archivo al backend mediante una ruta protegida que requiere autenticación. Express localiza el registro correspondiente en PostgreSQL, recupera la referencia del archivo y obtiene la imagen desde el directorio privado donde se almacenan las evidencias.
+
+La fotografía se entrega al navegador como un archivo temporal y se presenta en una ventana de visualización. En ella también se muestran datos relacionados con el registro, como el nombre del empleado, la fecha, la hora, el tipo de movimiento y el identificador de asistencia.
+
+El acceso a las fotografías se encuentra restringido mediante el backend, evitando que los archivos se consulten directamente como recursos públicos.
+
+\textit{[INSERTAR FIGURA 3.X. Visualización de la evidencia fotográfica asociada a un registro de asistencia.]}
+
+\subsection*{3.9.5. Generación y exportación de reportes en Excel}\addcontentsline{toc}{subsection}{3.9.5. Generación y exportación de reportes en Excel}
+
+Para facilitar el análisis y la conservación de la información, el módulo Administrativo incorpora una función de exportación de reportes en formato Excel. Esta operación se realiza desde el apartado de reportes mediante la opción de exportación correspondiente.
+
+La generación del archivo se procesa en el backend Express utilizando la biblioteca XLSX. El servidor recibe los criterios seleccionados por el administrador, realiza la consulta de los registros correspondientes y organiza la información en un libro de Excel.
+
+El archivo generado contiene una hoja por cada día incluido en el periodo solicitado. Las hojas se identifican mediante el formato de fecha DD-MM-AAAA y contienen los siguientes datos:
+
+\begin{itemize}
+    \item Número de empleado.
+    \item Nombre completo.
+    \item Sede.
+    \item Área.
+    \item Tipo de asistencia.
+    \item Estatus de puntualidad.
+    \item Minutos de retardo.
+    \item Minutos de salida anticipada.
+    \item Fecha.
+    \item Hora.
+\end{itemize}
+
+La exportación utiliza los filtros seleccionados en el módulo de reportes, por lo que permite generar archivos de acuerdo con criterios como sede, área, tipo de movimiento y búsqueda por empleado. También admite la selección de una fecha exacta, un intervalo de fechas o un mes específico. Para los intervalos de fechas se establece un límite máximo de 31 días.
+
+Cuando no se proporciona un periodo, la exportación utiliza el mes actual como referencia. Este comportamiento es independiente de la consulta inicial en pantalla, que muestra los registros del día actual cuando no se aplican filtros.
+
+Una vez generado el libro, el backend devuelve el archivo al navegador y la interfaz inicia su descarga en formato .xlsx, utilizando el nombre de archivo proporcionado por el servidor.
+
+\textit{[INSERTAR FIGURA 3.X. Opción de exportación del reporte de asistencia desde el módulo Administrativo.]}
+
+\textit{[INSERTAR FIGURA 3.X. Ejemplo del archivo Excel generado con los registros de asistencia.]}
+
+\subsection*{3.9.6. Comunicación entre el módulo Administrativo, el backend y la base de datos}\addcontentsline{toc}{subsection}{3.9.6. Comunicación entre el módulo Administrativo, el backend y la base de datos}
+
+El funcionamiento de las consultas y los reportes requiere la comunicación entre los componentes del sistema. Desde la interfaz desarrollada con React y TypeScript, el administrador establece los criterios de búsqueda y solicita la información mediante el cliente de servicios HTTP.
+
+El cliente API construye los parámetros correspondientes y envía las solicitudes al backend Express, incluyendo el token JWT de autenticación. El servidor valida la solicitud y utiliza Prisma ORM para recuperar la información de PostgreSQL mediante las relaciones existentes entre las entidades de asistencia, empleados, sedes, áreas y fotografías.
+
+Después de procesar los resultados, el backend devuelve la información estructurada para que la interfaz la presente en la tabla de reportes. En el caso de la exportación, el servidor genera el libro de Excel y lo devuelve como un archivo descargable.
+
+Las operaciones de consulta, exportación y recuperación de fotografías requieren autenticación administrativa. Asimismo, el backend incorpora validaciones para los parámetros de fecha, los periodos solicitados, los tipos de movimiento, la paginación y los identificadores de asistencia.
+
+De esta manera, la implementación integra la consulta de información, la visualización de evidencias y la generación de reportes mediante una comunicación controlada entre el frontend, el backend y la base de datos PostgreSQL.

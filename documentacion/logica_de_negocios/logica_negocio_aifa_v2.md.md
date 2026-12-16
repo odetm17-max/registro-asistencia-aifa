@@ -54,7 +54,6 @@ El modelo relacional se estructura en **8 tablas** agrupadas en tres capas arqui
 
 #### Capa 3: Seguridad, Importaciones y Auditoría
 * **`administradores`:** `id` (PK, `UUID`), `username` (UK), `password_hash` (`bcrypt`), `nombre`, `activo` (`BOOLEAN`), `created_at`, `updated_at`.
-* **`cargas_masivas`:** `id` (PK, `UUID`), `administrador_id` (FK $\rightarrow$ `administradores`), `nombre_archivo`, `total_filas`, `insertados`, `actualizados`, `fallidos`, `detalle_errores` (`JSONB`), `fecha_carga` (`TIMESTAMPTZ`).
 * **`auditoria_logs`:** `id` (PK, `UUID`), `administrador_id` (FK $\rightarrow$ `administradores`), `accion` (`VARCHAR(100)`), `entidad_afectada` (`VARCHAR(50)`), `referencia_id` (`VARCHAR(100)`), `detalle` (`JSONB`), `ip_origen` (`VARCHAR(45)`), `timestamp` (`TIMESTAMPTZ`).
 
 ---
@@ -64,11 +63,6 @@ El modelo relacional se estructura en **8 tablas** agrupadas en tres capas arqui
 #### RN-01: Identificación, Catálogos y Gestión de Empleados
 * **RN-01.1 (Unicidad de Clave):** El `numero_empleado` es único, no nulo y no vacío (`CHECK (btrim(numero_empleado) <> '')`). Actúa como clave primaria natural de identificación.
 * **RN-01.2 (Prohibición de Auto-Registro):** El personal no puede darse de alta ni reactivarse desde el kiosco público. Toda alta o modificación pertenece exclusivamente al Administrador autenticado.
-* **RN-01.3 (Importación Masiva en Excel con Resolución de Catálogos y Bitácora):**
-  * Al importar un archivo Excel, el servidor limpia y estandariza (`TRIM` + capitalización) los textos de Sede y Área, resolviendo automáticamente su existencia en `cat_sedes` y `cat_areas` (`INSERT ... ON CONFLICT DO NOTHING`) para obtener sus llaves foráneas sin interrumpir el lote.
-  * Si el `numero_empleado` **ya existe** en PostgreSQL $\rightarrow$ Actualiza `nombre_completo`, `sede_id`, `area_id` y `updated_at`.
-  * Si el `numero_empleado` **no existe** $\rightarrow$ Crea el registro con estado `ACTIVO` y turno predeterminado.
-  * La importación **nunca** elimina registros previos y persiste obligatoriamente un resumen de métricas en `cargas_masivas`. Si una fila carece de número de empleado o nombre, se omite y se documenta en `detalle_errores` sin abortar las filas válidas.
 * **RN-01.4 (Desactivación y Reactivación Lógica):**
   * Al dar de baja a un trabajador se actualiza `estado = 'INACTIVO'`. Se conserva todo su historial y se bloquea cualquier intento de marcaje en el kiosco con el mensaje: *"El empleado se encuentra inactivo y no puede registrar asistencia."*
   * Si un empleado es reactivado (`INACTIVO` $\rightarrow$ `ACTIVO`) durante el mismo día en que ya había registrado eventos previos, el sistema retoma exactamente el siguiente evento pendiente en la secuencia diaria sin reiniciar la jornada.

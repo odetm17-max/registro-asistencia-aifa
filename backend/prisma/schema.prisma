@@ -1,7 +1,6 @@
 // ============================================================
 // Sistema de Asistencia - Prisma Schema v1.1
-// Modelos vigentes de la aplicación. cargas_masivas se conserva en los
-// artefactos SQL históricos, pero ya no forma parte del modelo Prisma activo.
+// Modelos vigentes de la aplicación.
 // ============================================================
 
 generator client {

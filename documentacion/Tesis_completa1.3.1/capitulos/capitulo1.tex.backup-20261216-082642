@@ -1,0 +1,133 @@
+\chapter{Introducción.}
+
+
+En la actualidad, el control y la administración de la asistencia del personal representan actividades importantes para el funcionamiento de las organizaciones, ya que permiten conocer el cumplimiento de los horarios laborales y mantener un registro ordenado de los movimientos de los empleados. Sin embargo, cuando estos procesos se llevan a cabo mediante métodos manuales o herramientas poco integradas, pueden presentarse dificultades en la organización de la información, la consulta de registros y la generación de reportes.
+
+En Carga Aérea Consolidada, S. A. de C. V., el seguimiento de la jornada laboral requiere información organizada y confiable para facilitar la revisión administrativa. Entre las situaciones que pueden afectar este proceso se encuentran los registros realizados por personas distintas al empleado correspondiente, las modificaciones en la hora configurada de los dispositivos y el tiempo que requiere concentrar la información manualmente para revisarla.
+
+Ante esta situación, se plantea el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA con el fin de centralizar la información y facilitar el registro y consulta de los movimientos del personal mediante reconocimiento facial. La propuesta contempla una vista de registro por cámara para los empleados y un panel administrativo para la gestión de personal, la revisión de asistencias, la generación de reportes y la exportación de información a Excel.
+
+El sistema considera los cuatro eventos de la jornada laboral: entrada, salida a comer, regreso de comida y salida, e incorpora evidencia fotográfica en cada registro como respaldo de los movimientos realizados. De este modo, el proyecto busca ofrecer una solución web integrada que ordene el seguimiento de la asistencia y apoye las tareas administrativas, reduciendo la dependencia de procesos manuales dispersos.
+
+
+\section{Descripción de la organización}
+
+Carga Aérea Consolidada, S. A. de C. V. es la organización en la que se desarrolla el proyecto del Sistema Web de Registro y Control de Asistencia AIFA, dentro del entorno operativo del Aeropuerto Internacional Felipe Ángeles (AIFA).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{imagenes/logo_carga_aerea.png}
+    \caption{Logotipo institucional de Carga Aérea Consolidada, S. A. de C. V.}
+    \label{fig:logotipo-carga-aerea}
+\end{figure}
+
+Para el desarrollo del proyecto, el área de Recursos Humanos representa un elemento importante, debido a que es la responsable de realizar las actividades relacionadas con la administración y el seguimiento de la asistencia del personal. Estas actividades requieren disponer de información organizada sobre los movimientos registrados durante la jornada laboral, con el propósito de facilitar su consulta y revisión.
+
+
+\section{Descripción del proceso actual}
+
+Actualmente, el registro de asistencia del personal de Carga Aérea Consolidada, S. A. de C. V., en el Aeropuerto Internacional Felipe Ángeles se realiza mediante un lector de huella digital. A través de este dispositivo, los empleados registran los movimientos correspondientes a su jornada laboral: entrada, salida a comer, regreso de comida y salida.
+
+Durante este proceso pueden presentarse dificultades en la lectura de las huellas digitales, lo que ocasiona lentitud y tiempos de espera para los empleados que necesitan realizar su registro. Asimismo, las modificaciones en la hora configurada del dispositivo pueden afectar la confiabilidad de los horarios registrados.
+
+Una vez realizados los registros en el dispositivo, la información debe extraerse y concentrarse manualmente en hojas de cálculo de Excel para visualizar, organizar y revisar los movimientos. Este procedimiento requiere tiempo adicional por parte de la responsable de Recursos Humanos y dificulta disponer de información centralizada y actualizada para su consulta administrativa.
+
+
+\section{Planteamiento del problema}
+
+En Carga Aérea Consolidada, S. A. de C. V., el control de asistencia del personal en el Aeropuerto Internacional Felipe Ángeles se realiza actualmente mediante un lector de huella digital. En la práctica cotidiana, este mecanismo puede presentar errores o lentitud durante la lectura de la huella, lo que genera demoras para los empleados siguientes, quienes deben esperar a que el dispositivo complete el proceso. Asimismo, las modificaciones en la hora configurada del dispositivo y la necesidad de reunir, concentrar y revisar manualmente los datos representan dificultades adicionales para el seguimiento de la asistencia.
+
+Esta dinámica dificulta mantener un seguimiento continuo y ordenado de la jornada laboral, especialmente cuando se requiere controlar los cuatro movimientos del día (entrada, salida a comer, regreso de comida y salida) y disponer de información centralizada para su consulta y revisión administrativa.
+
+Ante esta situación, surge la necesidad de desarrollar el Sistema Web de Registro y Control de Asistencia AIFA, con el propósito de agilizar el registro del personal mediante reconocimiento facial, incorporar evidencia fotográfica en cada movimiento y centralizar la información para facilitar su consulta y administración.
+
+
+\section{Justificación}
+
+El desarrollo del proyecto surge de la necesidad de contar con una herramienta que permita organizar y administrar los movimientos de asistencia del personal de manera centralizada. El uso de procesos manuales o herramientas independientes puede dificultar la consulta de información, incrementar el tiempo destinado a la elaboración de reportes y propiciar inconsistencias en los registros. Por ello, el desarrollo de un sistema web representa una alternativa para integrar estas actividades y facilitar su administración.
+
+La incorporación de un módulo Kiosco con reconocimiento facial busca apoyar la identificación del empleado durante el registro de asistencia, contribuyendo a reducir la posibilidad de que una persona registre movimientos en nombre de otra. Asimismo, la captura de evidencia fotográfica permite asociar una imagen con cada movimiento registrado, proporcionando un elemento adicional para su consulta y revisión administrativa.
+
+Por otra parte, el módulo administrativo permitirá gestionar la información de los empleados y consultar sus movimientos de asistencia desde un mismo sistema. La centralización de los datos en una base de datos relacional facilita la organización y conservación de los registros, así como la generación de reportes y la exportación de información a archivos de Excel, contribuyendo a agilizar las actividades administrativas.
+
+Desde el punto de vista tecnológico, el proyecto integra herramientas de desarrollo web y servicios independientes para separar las responsabilidades de las interfaces de usuario, la lógica de negocio, el reconocimiento facial y el almacenamiento de la información. Esta organización permite establecer una estructura modular que facilita el mantenimiento del sistema y ofrece posibilidades para su evolución y ampliación futura.
+
+Finalmente, el desarrollo de este proyecto permite aplicar los conocimientos adquiridos durante la formación académica en el área de Tecnologías de la Información e Innovación Digital, mediante actividades relacionadas con el análisis de requerimientos, el diseño de bases de datos, el desarrollo de aplicaciones web, la integración de servicios y la realización de pruebas de software.
+
+
+\section{Objetivos}
+
+\subsection{Objetivo general}
+
+Desarrollar el Sistema Web de Registro y Control de Asistencia AIFA mediante la integración de un módulo administrativo, un módulo Kiosco con reconocimiento facial y una base de datos relacional, con la finalidad de centralizar los registros de asistencia, incorporar evidencia fotográfica de cada movimiento y facilitar su administración y consulta.
+ 
+
+
+\subsection{Objetivos específicos}
+
+\begin{itemize}
+    \item  Analizar el proceso de registro y control de asistencia del personal, identificando las necesidades y los requerimientos funcionales del sistema.
+    \item  Diseñar la arquitectura del sistema web, estableciendo la comunicación entre el módulo administrativo, el módulo Kiosco, el backend, el servicio de reconocimiento facial y la base de datos.
+    \item  Diseñar las interfaces de usuario de los módulos administrativo y Kiosco, considerando las funciones necesarias para la gestión y el registro de asistencia.
+    \item  Diseñar e implementar una base de datos relacional en PostgreSQL para almacenar la información de los empleados, sus datos biométricos, los registros de asistencia, las fotografías y los movimientos de auditoría.
+    \item  Instalar y configurar las herramientas y tecnologías necesarias para el entorno de desarrollo y funcionamiento del sistema.
+    \item  Desarrollar un módulo administrativo que permita gestionar la información de los empleados y consultar sus registros de asistencia.
+    \item  Desarrollar un módulo Kiosco que permita registrar los movimientos de entrada, salida a comer, regreso de comida y salida mediante el reconocimiento facial y la captura de evidencia fotográfica.
+    \item  Integrar el servicio de reconocimiento facial desarrollado con FastAPI con el backend del sistema, para apoyar la identificación de los empleados durante el proceso de registro.
+    \item  Implementar funciones de consulta y generación de reportes de asistencia, incluyendo la exportación de información a archivos de Excel.
+    \item  Realizar pruebas funcionales y de integración para verificar el comportamiento de los módulos, la comunicación entre los componentes y el almacenamiento de la información.
+    \item  Elaborar la documentación técnica del sistema y preparar su entrega para facilitar su instalación, configuración y utilización.
+\end{itemize}
+
+\section{Usuarios beneficiados}
+
+El desarrollo del Sistema Web de Registro y Control de Asistencia AIFA beneficia principalmente a la responsable del área de Recursos Humanos y a los empleados de Carga Aérea Consolidada, S. A. de C. V., quienes interactúan con los módulos del sistema de acuerdo con sus funciones.
+
+La responsable de Recursos Humanos se beneficia mediante el módulo administrativo, desde el cual puede gestionar la información de los empleados, consultar sus registros de asistencia y generar reportes para facilitar las actividades de revisión y seguimiento. Asimismo, la evidencia fotográfica asociada a cada movimiento proporciona un elemento adicional para verificar la información registrada.
+
+Por otra parte, los empleados se benefician al contar con un módulo Kiosco que permite registrar sus movimientos de entrada, salida a comer, regreso de comida y salida mediante el reconocimiento facial, incorporando una fotografía como evidencia de cada registro.
+
+De esta manera, el sistema facilita tanto las actividades de administración y supervisión de la asistencia como el proceso de registro de los movimientos de los empleados.
+
+
+\section{Alcance}
+
+El proyecto contempla el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA, integrado por un módulo administrativo y un módulo Kiosco, con el propósito de facilitar el registro, la administración y la consulta de los movimientos de asistencia del personal. Asimismo, comprende la integración de los servicios necesarios para su funcionamiento y su despliegue en un entorno accesible mediante conexión a internet.
+\subsection{Dentro del alcance}
+
+El desarrollo del sistema comprende las siguientes funcionalidades y actividades:
+\begin{itemize}
+    \item Gestión de la información de los empleados mediante el módulo administrativo.
+    \item Registro de los movimientos de asistencia mediante el módulo Kiosco.
+    \item Control de los cuatro movimientos de la jornada laboral: entrada, salida a comer, regreso de comida y salida.
+    \item Integración de un servicio de reconocimiento facial para apoyar la identificación de los empleados durante el registro.
+    \item Captura y almacenamiento de evidencia fotográfica asociada a cada movimiento de asistencia.
+    \item Almacenamiento de la información mediante una base de datos relacional en PostgreSQL.
+    \item Consulta de los registros de asistencia desde el módulo administrativo.
+    \item Generación de reportes y exportación de información de asistencia a archivos de Excel.
+    \item Registro en base de datos de operaciones administrativas mediante mecanismos de auditoría.
+    \item Consulta y selección de información mediante los catálogos disponibles en el sistema.
+    \item Despliegue del sistema en un entorno de AWS y configuración del acceso mediante un dominio dinámico de DuckDNS.
+    \item Realización de pruebas funcionales y de acceso desde distintos dispositivos para comprobar la operación de los módulos.
+\end{itemize}
+\subsection{Fuera del alcance}
+
+El proyecto no contempla las siguientes funcionalidades o actividades:
+\begin{itemize}
+    \item Administración de nóminas, cálculo de salarios o procesamiento de pagos al personal.
+    \item Aplicación automática de sanciones o descuentos por retardos, faltas o incumplimientos de horarios.
+    \item Importación de información de empleados mediante archivos de Excel.
+    \item Creación, modificación y eliminación de los catálogos de sedes, áreas y turnos desde el módulo administrativo.
+    \item Integración con otros sistemas externos de gestión empresarial o de recursos humanos.
+\end{itemize}
+\section{Limitaciones}
+
+El funcionamiento del sistema depende de la disponibilidad de los servicios que lo integran, como el backend, la base de datos y el servicio de reconocimiento facial. Por lo tanto, las interrupciones en alguno de estos componentes pueden afectar el registro o la consulta de la información.
+
+El reconocimiento facial puede verse influido por factores externos, como las condiciones de iluminación, la posición del rostro, la calidad de la cámara y las características de las imágenes utilizadas durante el registro biométrico. Estas condiciones pueden afectar la precisión del proceso de identificación.
+
+Asimismo, la identificación depende de que la información de los empleados y sus datos biométricos se encuentren registrados correctamente. La calidad de estos datos influye en los resultados del reconocimiento facial.
+
+El sistema se desarrolla considerando los requerimientos establecidos para el proyecto. Por ello, las políticas internas relacionadas con horarios laborales, tolerancias, tiempos de comida y administración del personal dependen de las disposiciones que establezca o autorice la empresa.
+
+Finalmente, la validación del sistema está delimitada por las funcionalidades desarrolladas, las condiciones de operación disponibles y las pruebas que puedan realizarse durante el periodo de desarrollo del proyecto. Por esta razón, los resultados obtenidos corresponden a las condiciones en las que se lleven a cabo dichas pruebas.

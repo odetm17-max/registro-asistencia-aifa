@@ -32,7 +32,7 @@
 
 \usepackage{textcomp}
 
-\usepackage[backend=biber,style=ieee, sorting=none, style=numeric]{biblatex}
+\usepackage[backend=biber,style=numeric,sorting=nyt,defernumbers=true]{biblatex}
 \bibliography{Referencias}
 
     
@@ -104,7 +104,7 @@
 \vspace*{0.5cm}
 \textbf{\LARGE{DE TEXCOCO}} \\
 \vspace*{2.0cm}
-\large{\textbf{SISTEMA WEB DE REGISTRO Y CONTROL DE ASISTENCIA AIFA}\\
+\large{\textbf{SISTEMA WEB DE REGISTRO Y CONTROL DE ASISTENCIA AIFA}}\\
 
 \vspace*{0.5cm}
 \large{\textbf{M E M O R I A}} \\
@@ -162,17 +162,22 @@ TEXCOCO, EDO. MÉX. \hspace{3cm} ENERO 2027 \\
 \pagenumbering{arabic} \setcounter{page}{1} % Números arábigos para el contenido principal
 
 
+\newrefsegment
 \include{capitulos/capitulo1}
+\newrefsegment
+\begin{refcontext}[sorting=nyt]
 \include{capitulos/capitulo2}
+\end{refcontext}
+\newrefsegment
 \include{capitulos/capitulo3}
+\newrefsegment
 \include{capitulos/capitulo4}
+\newrefsegment
 \include{capitulos/capitulo5}
+\printbibliography[heading=bibintoc,title={Referencias}]
 
 %\bibliographystyle{IEEEtran}
 %\addcontentsline{toc}{chapter}{Referencias}
-
-
-\printbibliography[title={Referencias}]
 
 \end{document}
 

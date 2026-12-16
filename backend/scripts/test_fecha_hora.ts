@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import * as XLSX from 'xlsx'
-import { PrismaClient } from '../generated/prisma/client.js'
+import { PrismaClient } from '@prisma/client'
 import { TZ_APP, getTodayDate, horaLocalMexico, fechaString, horaString, parseLocalDate } from '../server/fechas.js'
 
 const BASE = 'http://localhost:3001'
@@ -69,10 +69,10 @@ async function main() {
 
   console.log('\n=== C) Prueba real: registrar asistencia y verificar BD + API ===')
   // Limpieza previa del empleado de prueba
-  await prisma.asistencia.deleteMany({ where: { empleado: { numeroEmpleado: NUM } } })
+  await prisma.asistencia.deleteMany({ where: { numeroEmpleado: NUM } })
   await prisma.empleado.deleteMany({ where: { numeroEmpleado: NUM } })
   const emp = await prisma.empleado.create({
-    data: { numeroEmpleado: NUM, nombre: 'Prueba Fecha Hora', sede: 'Sede Prueba', area: 'Area Prueba' },
+    data: { numeroEmpleado: NUM, nombreCompleto: 'Prueba Fecha Hora' },
   })
 
   const referencia = new Date()
@@ -86,8 +86,8 @@ async function main() {
 
   // 1) Valores realmente guardados en la base de datos
   const filas = await prisma.$queryRawUnsafe<{ fecha: string; hora: string; timestamp: Date }[]>(
-    'SELECT fecha::text AS fecha, hora::text AS hora, timestamp FROM "Asistencia" WHERE "empleadoId" = $1',
-    emp.id,
+    'SELECT fecha::text AS fecha, hora::text AS hora, timestamp FROM asistencias WHERE numero_empleado = $1',
+    emp.numeroEmpleado,
   )
   const fila = filas[0]
   const fechaEsperada = fechaLocalEsperada(referencia)
@@ -152,8 +152,8 @@ async function main() {
   check('Excel: columna Hora = hora de la BD', datos[0]?.[indiceHora] === fila.hora.slice(0, 8), `${datos[0]?.[indiceHora]} != ${fila.hora.slice(0, 8)}`)
 
   // Limpieza
-  await prisma.asistencia.deleteMany({ where: { empleadoId: emp.id } })
-  await prisma.empleado.delete({ where: { id: emp.id } })
+  await prisma.asistencia.deleteMany({ where: { numeroEmpleado: emp.numeroEmpleado } })
+  await prisma.empleado.delete({ where: { numeroEmpleado: emp.numeroEmpleado } })
 
   console.log(`\nRESULTADO: ${pass} PASS / ${fail} FAIL`)
   if (fail > 0) process.exitCode = 1

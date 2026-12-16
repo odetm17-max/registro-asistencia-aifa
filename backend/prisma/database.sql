@@ -20,7 +20,6 @@ CREATE TYPE estado_empleado      AS ENUM ('ACTIVO', 'INACTIVO');
 CREATE TYPE tipo_asistencia      AS ENUM ('ENTRADA', 'SALIDA_A_COMER', 'REGRESO_DE_COMIDA', 'SALIDA');
 CREATE TYPE estatus_puntualidad  AS ENUM ('A_TIEMPO', 'RETARDO', 'SALIDA_ANTICIPADA', 'NO_APLICA');
 CREATE TYPE rol_admin            AS ENUM ('SUPERADMIN', 'ADMIN');
-CREATE TYPE estado_carga         AS ENUM ('PENDIENTE', 'PROCESANDO', 'COMPLETADA', 'FALLIDA');
 
 -- ============================================================
 -- 2. FUNCIONES HELPER
@@ -216,27 +215,7 @@ CREATE TABLE fotografias (
 CREATE INDEX idx_fotografias_asistencia ON fotografias(asistencia_id);
 
 -- ============================================================
--- 9. CARGAS MASIVAS
--- ============================================================
-CREATE TABLE cargas_masivas (
-  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  administrador_id UUID NOT NULL,
-  nombre_archivo   VARCHAR(255) NOT NULL,
-  estado           estado_carga NOT NULL DEFAULT 'PENDIENTE',
-  total_filas      INT NOT NULL DEFAULT 0,
-  insertados       INT NOT NULL DEFAULT 0,
-  actualizados     INT NOT NULL DEFAULT 0,
-  fallidos         INT NOT NULL DEFAULT 0,
-  detalle_errores  JSONB,
-  fecha_carga      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT fk_carga_admin
-    FOREIGN KEY (administrador_id) REFERENCES administradores(id) ON DELETE RESTRICT
-);
-
-CREATE INDEX idx_cargas_admin ON cargas_masivas(administrador_id);
-
--- ============================================================
--- 10. AUDITORÍA
+-- 9. AUDITORÍA
 -- ============================================================
 CREATE TABLE auditoria_logs (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),

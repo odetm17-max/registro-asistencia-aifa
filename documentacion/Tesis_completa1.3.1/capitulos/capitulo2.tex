@@ -1,826 +1,330 @@
-\chapter{Marco Teorico.}
+\chapter{Marco teórico}
 
-\section{Digitalización de Documentos}
-\textbf{2.1.1 Definicón}
+\section{Antecedentes}
 
-La capacidad de despegue y aterrizaje vertical (VTOL) es muy apreciada en los vehículos aéreos no tripulados (UAV) y tripulados (MAV), siempre que se alcance un rendimiento de vuelo comparable.\cite{ticportal2025} La tecnología VTOL no solo resulta muy adecuada para los UAV debido a los requisitos de misión y la necesidad de ocultación, sino que también es de gran importancia para los MAV, tanto en aplicaciones militares como civiles, debido a las ventajas que ofrece, como una menor o incluso nula dependencia de aeropuertos o campos de aviación.
+El control de asistencia ha evolucionado mediante herramientas digitales orientadas a automatizar el registro del personal, organizar los movimientos laborales y facilitar la consulta administrativa, abarcando propuestas basadas en sistemas web, códigos QR y reconocimiento facial. En este ámbito, Carhuapoma Romero \cite{carhuapoma2023} implementó un sistema web para mejorar el control de asistencia de los colaboradores en Secure Digital Technologies S.A.C., aportando una referencia sobre cómo centralizar la información y reducir las dificultades de los procedimientos tradicionales; Bohórquez Tinizaray \cite{bohorquez2024} desarrolló un sistema web para la gestión y el control de asistencia en la Pontificia Universidad Católica del Ecuador, destacando la importancia de organizar las funciones administrativas y facilitar la gestión de los registros; Saldaña Ochavano \cite{saldana2024} propuso un sistema web de control de asistencia mediante códigos QR para pequeñas y medianas empresas como alternativa de registro sin contacto físico, evidenciando la incorporación de distintos mecanismos tecnológicos para identificar a los trabajadores; y Mohd Kamil et al. \cite{mohdkamil2023} presentaron un sistema de asistencia en línea basado en reconocimiento facial y detección de cubrebocas mediante procesamiento de imágenes y aprendizaje automático, mostrando el uso de visión por computadora para identificar al personal durante el registro. Estos trabajos constituyen referencias para el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA, que retoma el enfoque de administración mediante un sistema web e incorpora el reconocimiento facial y la evidencia fotográfica para facilitar el registro y seguimiento de los movimientos del personal.
 
-\textbf{2.1.2 Importancia de la digitalización }
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{|>{\columncolor{gray!20}}m{3cm}|m{3cm}|m{3.5cm}|m{5cm}|}
+\hline
+\textbf{Autor y año} & \textbf{Enfoque} & \textbf{Tecnología o mecanismo} & \textbf{Aportación al proyecto} \\
+\hline
+Carhuapoma Romero (2023) \cite{carhuapoma2023} & Control de asistencia empresarial & Sistema web & Referente para la centralización y administración de registros de asistencia. \\
+\hline
+Bohórquez Tinizaray (2024) \cite{bohorquez2024} & Gestión de asistencia institucional & PHP, MySQL y MVC & Referente para la organización modular y las funciones administrativas. \\
+\hline
+Saldaña Ochavano (2024) \cite{saldana2024} & Registro de asistencia para pequeñas y medianas empresas & Códigos QR & Referente para la automatización de la identificación durante el registro. \\
+\hline
+Mohd Kamil et al. (2023) \cite{mohdkamil2023} & Registro de asistencia en línea & Reconocimiento facial y detección de cubrebocas & Referente para la incorporación de técnicas de reconocimiento facial. \\
+\hline
+\end{tabular}
+\caption{Tabla del estado del arte de sistemas de control de asistencia.}
+\label{tab:estado-arte-asistencia}
+\end{table}
 
-En México, la gestión de documentos enfrenta dificultades considerables debido al uso general de los métodos tradicionales. Según el Instituto Nacional de Estadística y Geografía (INEGI), más del 70 \%
-del uso de archivos físicos muestra un alto costo y baja eficiencia operativa. \cite{aefp2025} Digital se forma como una solución que promueve la modernización y la sostenibilidad de la institución al reducir la intoxicación por papel. 
+\section{Análisis del estado del arte}
 
-\section{Clasificación documental} 
-\textbf{2.2.1 Definición}
+A partir de las investigaciones revisadas, se observa que el control de asistencia puede abordarse mediante diferentes herramientas tecnológicas, dependiendo de las necesidades y características del entorno en el que se implementan. Los sistemas web permiten centralizar la información y facilitar su administración, mientras que mecanismos como los códigos QR y el reconocimiento facial ofrecen distintas alternativas para realizar la identificación durante el registro. Estos trabajos permiten reconocer la importancia de incorporar herramientas que no solo agilicen el registro de asistencia, sino que también faciliten la organización, consulta y seguimiento de los movimientos del personal.
 
-Es el conjunto de acciones técnicas y administrativas que nos permiten agrupar los documentos relacionados de forma jerárquica, con criterios funcionales u orgánicos para encontrar el contenido.\cite{definicion2020} Es decir, en función de algunas características preestablecidas, independientemente del origen, destino, soporte, etc. 
+Tomando como referencia estos aportes, el Sistema Web de Registro y Control de Asistencia AIFA integra el reconocimiento facial como mecanismo de identificación mediante un módulo Kiosco, complementado con un módulo administrativo para gestionar la información de los empleados y consultar sus registros. Asimismo, incorpora una base de datos relacional para mantener centralizada la información y evidencia fotográfica asociada a cada movimiento de asistencia. De esta manera, el proyecto reúne elementos de las soluciones revisadas y los adapta a las necesidades de Carga Aérea Consolidada, S. A. de C. V., mediante una herramienta que integra el registro, la administración y la consulta de la asistencia del personal.
 
-La clasificación es el punto de partida para la gestión eficiente de los documentos de una organización.\cite{innovafiles2025} Es un proceso central en la gestión documental que consiste en la identificación y organización de los documentos generados por una institución en el transcurso de su gestión. 
+\section{Marco teórico}
 
-La clasificación el primer paso del conjunto de procesos destinados a la organización de archivos tendientes a controlar, recuperar y conservar la información contenida en los documentos para su utilización administrativa, jurídica y científica, para clasificar los documentos es necesario identificar su procedencia, estructura y funciones, además de tener en cuenta el formato y el uso del documento. 
+\subsection*{2.3.1 Sistemas de información}\addcontentsline{toc}{subsection}{2.3.1 Sistemas de información}
 
- 
+Un sistema de información es un conjunto organizado de elementos que trabajan de manera conjunta para recopilar, procesar, almacenar y distribuir información, con la finalidad de apoyar las actividades y la toma de decisiones dentro de una organización. Estos sistemas permiten transformar los datos obtenidos de diferentes fuentes en información útil para las personas que realizan actividades administrativas u operativas. Para su funcionamiento intervienen distintos elementos, entre ellos las personas que utilizan el sistema, los datos que se recopilan, los procesos que permiten su tratamiento y los recursos tecnológicos empleados para almacenar y consultar la información \cite{marin2017sistemas,torres2017sistemas}.
 
-\textbf{2.2.2 ¿Cómo realizar una clasificación documental? }
+El funcionamiento de un sistema de información comprende la entrada de datos, su procesamiento, almacenamiento y posterior presentación mediante consultas o reportes. Estas actividades permiten mantener organizada la información y facilitar su disponibilidad cuando los usuarios la necesitan. Asimismo, su implementación en las organizaciones contribuye a reducir la dependencia de procedimientos manuales, evitar la duplicidad de datos y agilizar las tareas administrativas, proporcionando información que puede utilizarse para supervisar procesos y apoyar la toma de decisiones \cite{marin2017sistemas,torres2017sistemas}.
 
- 
+En el ámbito laboral, los sistemas de información pueden utilizarse para administrar los datos de los empleados y mantener un registro de los movimientos relacionados con su jornada de trabajo. Mediante estas herramientas es posible recopilar los registros de entrada y salida, almacenar la información correspondiente a cada empleado y facilitar su consulta por parte del personal administrativo. De esta manera, constituyen una base para desarrollar soluciones tecnológicas orientadas al control y seguimiento de la asistencia dentro de las organizaciones.
+
+\subsection*{2.3.2. Sistemas de información web}\addcontentsline{toc}{subsection}{2.3.2. Sistemas de información web}
+
+Los sistemas de información web son aplicaciones que permiten gestionar, procesar y consultar información mediante un navegador web, utilizando una conexión a una red para comunicarse con los servicios que proporcionan sus funcionalidades. A diferencia de los programas que requieren instalarse individualmente en cada equipo, estas aplicaciones pueden utilizarse desde distintos dispositivos mediante una dirección web, siempre que cuenten con acceso al sistema y se cumplan las condiciones necesarias para su funcionamiento. Su propósito es facilitar el acceso a la información y ofrecer herramientas para realizar actividades específicas desde una interfaz accesible para los usuarios \cite{uamAplicacionesWeb}.
+
+Este tipo de sistemas permite integrar diferentes funciones, entre las cuales destacan:
+
 \begin{itemize}
-    \item Identificación de la oficina productora: Identifique las agrupaciones documentales como son fondo, sección y subsección.
-    \item Estructura orgánica: Para poder identificar las secciones y subsecciones es necesario recopilar actos administrativos donde se legalizan los cambios estructurales de la organización y así establecer la estructura orgánica para identificar los niveles de las dependencias.
-    \item Series documentales y asuntos: Las series documentales se identifican con las funciones y actividades desarrolladas por las áreas o dependencias de cada organización para dar cumplimiento de los objetivos propuestos.
+\item Captura de datos y consulta de registros.
+\item Administración de información y generación de reportes.
+\item Conexión con bases de datos para centralizar y recuperar información para usuarios autorizados.
 \end{itemize}
 
- 
+En las organizaciones, los sistemas de información web representan una alternativa para facilitar la administración de procesos que requieren la participación de distintos usuarios o áreas de trabajo. Su utilización permite consultar información desde diferentes dispositivos, mantener actualizados los registros y concentrar las operaciones en una plataforma común. Estas características resultan útiles en procesos administrativos que necesitan capturar, revisar y organizar información de manera constante.
 
-\textbf{2.2.3 Clasificación de documentos }
+El Sistema Web de Registro y Control de Asistencia AIFA se desarrolla bajo este enfoque, ya que integra un módulo Kiosco para registrar los movimientos de asistencia del personal y un módulo administrativo para gestionar empleados, consultar registros y generar reportes. Ambos módulos pueden utilizarse desde diferentes dispositivos mediante el dominio configurado para el sistema, permitiendo centralizar las operaciones y la información en una plataforma web.
+
+\subsection*{2.3.3. Control y gestión de asistencia}\addcontentsline{toc}{subsection}{2.3.3. Control y gestión de asistencia}
+
+El control de asistencia es el proceso mediante el cual una organización registra y supervisa la presencia de sus empleados durante las jornadas laborales. Su finalidad es mantener información sobre los horarios y movimientos del personal, permitiendo conocer cuándo inicia y termina sus actividades, así como identificar los registros correspondientes a su jornada. Esta actividad forma parte de la administración de recursos humanos, debido a que proporciona información necesaria para dar seguimiento al cumplimiento de los horarios establecidos y organizar las actividades laborales.
+
+La gestión de asistencia comprende las actividades relacionadas con la captura, almacenamiento, consulta y revisión de los registros del personal. Para llevar a cabo este proceso, es necesario contar con información que permita identificar a cada empleado y asociar sus movimientos con la fecha y hora en que fueron realizados. Asimismo, los registros deben mantenerse organizados para facilitar su consulta y la elaboración de reportes. Cuando estas actividades se realizan mediante herramientas manuales o sistemas poco integrados, pueden presentarse dificultades para localizar información, concentrar los registros y verificar los movimientos realizados.
+
+La automatización del control de asistencia mediante sistemas informáticos permite agilizar la captura de los movimientos y mantener la información centralizada. Estos sistemas pueden incorporar mecanismos de identificación, validaciones durante el registro y herramientas administrativas para consultar los datos almacenados, además de generar reportes que faciliten la revisión de la asistencia y proporcionen evidencia para el seguimiento de las actividades del personal.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, este proceso contempla cuatro movimientos:
 
 \begin{itemize}
-    \item Documentos digitales
-Son aquellos que son generados o almacenados en dispositivos electrónicos. 
-    \item Documentos sin validez legal.
-    Estos documentos no tienen mayor uso que el de ser consultados o de servir como base para generar documentos que después serán firmados y almacenados de forma física.
-    
-    \item Documentos oficiales generados digitalmente.
-    Estos se encuentran certificados y validados a través de nuevas tecnologías, como la firma electrónica, de igual manera, es importante realizar un respaldo de estos, incluso después de que los hayas generado.
-    
-    \item Documentos originales que serán utilizados para consulta y como prueba.
-    Fotografías y grabaciones de audio y video, pero también puede incluir los reportes generados por cualquier dispositivo. Debido a que su veracidad puede ser sometida a escrutinio por parte de una autoridad.
-    \item Documentos físicos
-     Los documentos físicos podemos encontrar los que son generados solamente para consulta, los que son de carácter oficial y los de valor probatorio.
-    \item Los documentos oficiales deben guardarse en ubicaciones que garanticen su preservación en el tiempo evitando deterioro, extravío, modificación o eliminación. Recuerda que alterarlos constituye un delito. Si por algún motivo llegasen a sufrir algún daño, tendrás que solicitar su reposición con la autoridad que los emitió.
+\item Entrada.
+\item Salida a comer.
+\item Regreso de comida.
+\item Salida.
 \end{itemize}
 
-\section {Gestión documental} 
+Cada movimiento se registra mediante el módulo Kiosco, que utiliza reconocimiento facial para identificar al empleado y captura una fotografía como evidencia. La información obtenida se almacena en una base de datos relacional y puede consultarse desde el módulo administrativo, donde se facilita la revisión de los registros y la generación de reportes de asistencia.
 
-\textbf{2.3.1 Definición }
+\subsection*{2.3.4. Arquitectura cliente-servidor}\addcontentsline{toc}{subsection}{2.3.4. Arquitectura cliente-servidor}
 
-La gestión documental es el proceso de organizar, almacenar, acceder y controlar documentos y datos dentro de una organización. Este proceso no solo se refiere al manejo físico de documentos en papel, sino que también abarca la gestión de documentos electrónicos y digitales.\cite{cuadro2019} La gestión documental implica una serie de prácticas, herramientas y estrategias diseñadas para optimizar el flujo de información y garantizar que los datos estén fácilmente accesibles cuando se necesiten. 
+La arquitectura cliente-servidor es un modelo de comunicación en el que las funciones de un sistema se distribuyen entre dos componentes principales: el cliente y el servidor. El cliente es el elemento que solicita información o servicios, mientras que el servidor recibe dichas solicitudes, las procesa y devuelve una respuesta. Esta comunicación permite que diferentes dispositivos utilicen los recursos de un sistema sin necesidad de ejecutar directamente todos los procesos en cada equipo. Generalmente, el intercambio de información se realiza mediante una red y protocolos de comunicación que establecen las reglas para enviar y recibir solicitudes \cite{mdnClienteServidor}.
 
-La gestión documental se basa en la creación de un sistema eficiente que permita a las organizaciones almacenar grandes volúmenes de información de manera segura y ordenada. Esto incluye la digitalización de documentos, el uso de bases de datos y sistemas de almacenamiento en la nube, así como la implementación de procesos de captura y recuperación de datos. Además, una buena gestión documental implica asegurar que los documentos cumplen con las normativas y regulaciones correspondientes, lo que resulta crucial para la protección de datos y la privacidad. 
+El cliente suele encargarse de proporcionar la interfaz mediante la cual los usuarios interactúan con la aplicación, capturan datos y consultan resultados. Por su parte, el servidor concentra la lógica necesaria para atender las solicitudes, aplicar validaciones, realizar operaciones y comunicarse con otros servicios o con una base de datos. Esta separación de responsabilidades permite organizar el desarrollo del sistema, mantener los procesos centrales en el servidor y facilitar el acceso desde distintos dispositivos autorizados.
 
- 
-
-\textbf{2.3.2 Elementos clave de la gestión documental} 
+En esta arquitectura, la comunicación sigue un ciclo de solicitud y respuesta:
 
 \begin{itemize}
-    \item Registro de documentos: Consiste en la identificación y clasificación de documentos y archivos desde su creación.
-    \item Almacenamiento seguro: Se refiere a la utilización de sistemas que aseguran la protección física y digital de los documentos.
-    \item Acceso controlado: Es fundamental establecer quién puede acceder a qué documentos y en qué condiciones, garantizando así la privacidad y la seguridad.
-    \item Auditoría y seguimiento: Se deben implementar mecanismos para rastrear el uso de los documentos y asegurar su integridad a lo largo del tiempo.
-    \item Destrucción y reciclaje de documentos: Al final del ciclo de vida de un documento, debe existir un proceso claro para su destrucción segura.
+\item El cliente envía una petición al servidor para realizar una operación o consultar información.
+\item El servidor recibe la petición, verifica los datos necesarios y ejecuta el proceso correspondiente.
+\item El servidor devuelve una respuesta al cliente, que presenta el resultado al usuario.
 \end{itemize}
 
- 
+El Sistema Web de Registro y Control de Asistencia AIFA utiliza este modelo para comunicar sus módulos Kiosco y administrativo con el backend. El Kiosco envía las fotografías capturadas durante el registro para que el servidor coordine el proceso de identificación y almacenamiento de la asistencia. Por su parte, el módulo administrativo realiza solicitudes para gestionar empleados, consultar registros y obtener reportes. El backend procesa estas operaciones y se comunica con la base de datos PostgreSQL y con el servicio de reconocimiento facial, permitiendo que los diferentes componentes trabajen de manera integrada.
 
-\textbf{2.3.3 La importancia de la gestión documental en las organizaciones} 
+\subsection*{2.3.5 Interfaces de programación de aplicaciones (API)}\addcontentsline{toc}{subsection}{2.3.5 Interfaces de programación de aplicaciones (API)}
 
-En un mundo donde la información es uno de los activos más valiosos, la gestión documental se torna crucial para el éxito de las organizaciones. Un sistema de gestión documental eficiente ofrece múltiples beneficios que van más allá de la simple organización de documentos. Por un lado, fomenta la eficiencia operativa al reducir el tiempo que los empleados dedican a buscar información. Por otro lado, optimiza los recursos, evitando duplicidades y errores que pueden resultar costosos. 
+Una interfaz de programación de aplicaciones, conocida como API por sus siglas en inglés (Application Programming Interface), es un conjunto de reglas y mecanismos que permite que diferentes aplicaciones o componentes de software se comuniquen e intercambien información. Mediante una API, un sistema puede solicitar operaciones o datos a otro componente sin necesitar conocer todos los detalles de su implementación interna. Esto facilita la integración de servicios y permite establecer una comunicación organizada entre las distintas partes de una aplicación \cite{awsAPIRest}.
 
-\section{Migración Digital} 
-\textbf{2.4.1 Definición} 
+En las aplicaciones web, las API suelen utilizar el protocolo HTTP para recibir solicitudes y devolver respuestas. Estas solicitudes pueden representar operaciones como consultar información, registrar datos, actualizar elementos o eliminar registros. Para identificar la operación que debe realizarse, se utilizan métodos HTTP como GET, POST, PUT, PATCH y DELETE. Asimismo, las respuestas pueden incluir códigos de estado que indican si una solicitud se procesó correctamente o si ocurrió algún problema. Para el intercambio de información es común utilizar el formato JSON, debido a que permite representar datos estructurados de manera sencilla \cite{bray2017json,mdnHttp}.
 
-La Migración Digital se refiere al proceso de trasladar una organización, sus sistemas y procesos, hacia un entorno digitalizado con el objetivo de aprovechar los beneficios y oportunidades que ofrece la tecnología moderna.\cite{mundoposgrado2025} 
+Las API permiten separar las responsabilidades de los componentes de un sistema y facilitan la comunicación entre aplicaciones desarrolladas con diferentes tecnologías. Por ejemplo, una interfaz de usuario puede enviar una solicitud al backend para registrar información, mientras que este último se encarga de validar los datos, ejecutar la operación y comunicarse con la base de datos. De esta manera, las API contribuyen a mantener una estructura organizada y permiten integrar servicios especializados sin concentrar todas las funciones en un solo componente.
 
-Es un cambio estratégico y planificado que implica la adopción y adaptación de soluciones digitales para mejorar la eficiencia, la productividad y la competitividad de una empresa. 
+En el Sistema Web de Registro y Control de Asistencia AIFA, las API permiten la comunicación entre los módulos Kiosco y administrativo con el backend desarrollado mediante Express. A través de sus endpoints se realizan operaciones relacionadas con la autenticación, la gestión de empleados, la consulta de asistencias y la generación de reportes. Además, el backend se comunica con el servicio de reconocimiento facial desarrollado con FastAPI para procesar las imágenes y obtener la identificación correspondiente. Esta integración permite coordinar las funciones del sistema y mantener centralizado el procesamiento de las operaciones.
 
- 
+\subsection*{2.3.6 Interfaces de usuario (UI) y experiencia de usuario (UX)}\addcontentsline{toc}{subsection}{2.3.6 Interfaces de usuario (UI) y experiencia de usuario (UX)}
 
-\textbf{2.4.2 La Migración Digital puede dividirse en varias etapas.} 
+La interfaz de usuario (UI, por sus siglas en inglés User Interface) comprende los elementos visuales e interactivos mediante los cuales una persona utiliza un sistema informático. Entre estos elementos se encuentran los botones, formularios, menús, campos de entrada, mensajes y componentes gráficos que permiten realizar diferentes operaciones. Su diseño busca organizar la información y presentar las funciones de manera clara, facilitando que los usuarios comprendan cómo interactuar con la aplicación. En los sistemas web, la interfaz constituye el medio principal de comunicación entre el usuario y las funcionalidades disponibles.
+
+Por otra parte, la experiencia de usuario (UX, por sus siglas en inglés User Experience) se refiere a la percepción que tiene una persona al utilizar un producto o sistema, considerando aspectos como la facilidad de aprendizaje, la eficiencia, la accesibilidad y la satisfacción durante la interacción. Una experiencia adecuada busca que las tareas puedan realizarse de manera comprensible y sin dificultades innecesarias. Para ello, es importante considerar las necesidades de los usuarios, el contexto en el que utilizan el sistema y las características de las actividades que deben realizar \cite{iso9241_210_2019,nielsen1994heuristicas}.
+
+El diseño de UI y UX requiere considerar la organización de los elementos, la consistencia visual, la claridad de los mensajes y la facilidad para completar las operaciones. También es importante que las interfaces se adapten a las características de los dispositivos desde los cuales se accede al sistema, especialmente cuando se utilizan equipos con diferentes tamaños de pantalla. Estos aspectos contribuyen a que las funciones estén disponibles de forma clara y que los usuarios puedan realizar sus actividades con mayor facilidad \cite{mdnResponsiveDesign,w3cWCAG22}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, estos principios se consideran en el diseño de los módulos Kiosco y administrativo. El Kiosco presenta una interfaz orientada al registro de asistencia mediante la cámara, mostrando la información necesaria para que el empleado identifique el resultado de la operación. Por su parte, el módulo administrativo organiza las funciones de gestión de empleados, consulta de asistencias y generación de reportes mediante elementos de navegación y formularios. Además, las interfaces consideran el uso desde distintos dispositivos, como tabletas y computadoras, de acuerdo con las actividades que realiza cada tipo de usuario.
+
+\subsection*{2.3.7 Desarrollo frontend}\addcontentsline{toc}{subsection}{2.3.7 Desarrollo frontend}
+
+El desarrollo frontend comprende la creación de la parte visual e interactiva de una aplicación, es decir, los elementos que permiten a los usuarios visualizar información y realizar operaciones mediante una interfaz. En las aplicaciones web, el frontend se ejecuta principalmente en el navegador y se encarga de presentar los contenidos, recibir las acciones del usuario y comunicarse con los servicios del backend para obtener o enviar información. Su desarrollo considera la organización de los componentes visuales, la navegación entre las diferentes vistas y la adaptación de la interfaz a las necesidades de los usuarios.
+
+Para construir interfaces web se utilizan tecnologías y herramientas que facilitan la creación, organización y mantenimiento del código. Entre ellas se encuentra React, una biblioteca de JavaScript orientada a la construcción de interfaces mediante componentes reutilizables. Este enfoque permite dividir una aplicación en elementos independientes que pueden combinarse para formar diferentes vistas y funcionalidades. Por su parte, TypeScript amplía JavaScript mediante un sistema de tipos que permite definir las características de los datos y detectar determinados errores durante el desarrollo, favoreciendo la organización y el mantenimiento del código \cite{reactDocumentacion,typescriptHandbook}.
+
+Otra herramienta utilizada en el desarrollo frontend es Vite, que proporciona un entorno de desarrollo para aplicaciones web y facilita tareas como la ejecución local, la actualización de cambios durante la programación y la preparación de archivos para su publicación. Su utilización permite agilizar el proceso de desarrollo y generar los recursos necesarios para que la aplicación pueda ejecutarse en un entorno de producción \cite{viteGuide}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, React y TypeScript se utilizan para desarrollar los módulos Kiosco y administrativo, mientras que Vite proporciona el entorno de desarrollo y compilación de las aplicaciones. El módulo Kiosco presenta la interfaz para realizar el registro de asistencia mediante la cámara, mientras que el módulo administrativo permite gestionar empleados, consultar registros y generar reportes. De esta manera, el frontend proporciona los elementos visuales y las interacciones necesarias para que cada usuario realice las operaciones correspondientes.
+
+\subsection*{2.3.8 Desarrollo backend}\addcontentsline{toc}{subsection}{2.3.8 Desarrollo backend}
+
+El desarrollo backend comprende la programación de los procesos que se ejecutan del lado del servidor y que permiten atender las operaciones solicitadas desde una aplicación. Esta parte del sistema se encarga de procesar las peticiones recibidas, validar la información, ejecutar las reglas de negocio y comunicarse con los recursos necesarios para completar cada operación. A diferencia del frontend, que se enfoca en la interacción con los usuarios, el backend concentra la lógica que determina cómo se procesan y administran los datos de la aplicación.
+
+Entre las tecnologías utilizadas para desarrollar servicios backend se encuentra Node.js, un entorno de ejecución que permite ejecutar JavaScript fuera del navegador y construir aplicaciones del lado del servidor. Sobre este entorno puede utilizarse Express, un framework que facilita la creación de aplicaciones web y API mediante rutas y middleware, permitiendo organizar la recepción de solicitudes y el procesamiento de respuestas. Estas herramientas permiten desarrollar servicios que atienden las operaciones de una aplicación y establecen la comunicación con otros componentes \cite{nodejsIntroduction,expressMiddleware}.
+
+También existen tecnologías orientadas al desarrollo de servicios mediante Python, como FastAPI, un framework que permite construir API utilizando las características de tipado de Python y proporciona herramientas para definir y validar los datos recibidos. Su utilización resulta conveniente cuando una aplicación requiere integrar servicios especializados que pueden desarrollarse de manera independiente al backend principal \cite{pythonTutorial,fastapiTutorial}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, Node.js y Express se utilizan para desarrollar el backend principal, encargado de gestionar las solicitudes de los módulos Kiosco y administrativo, aplicar las validaciones correspondientes y coordinar las operaciones con la base de datos PostgreSQL. Por otra parte, Python y FastAPI se emplean en el servicio independiente de reconocimiento facial, que procesa las imágenes recibidas y proporciona los resultados necesarios para apoyar la identificación de los empleados. La comunicación entre ambos servicios permite integrar el reconocimiento facial con el proceso de registro de asistencia.
+
+\subsection*{2.3.9. Visión por computadora}\addcontentsline{toc}{subsection}{2.3.9. Visión por computadora}
+
+La visión por computadora es un área de la informática que estudia los métodos y técnicas utilizados para que los sistemas computacionales puedan obtener, procesar y analizar información a partir de imágenes o videos. Su finalidad es identificar características visuales, reconocer objetos y obtener información del entorno mediante algoritmos que interpretan los datos contenidos en las imágenes. Para ello, se utilizan diferentes operaciones de procesamiento que permiten mejorar, transformar y analizar el contenido visual \cite{mery2004VisionComputador}.
+
+El procesamiento de imágenes constituye una parte importante de esta área, ya que permite realizar operaciones sobre la información visual para facilitar su análisis. Entre estas operaciones destacan:
 
 \begin{itemize}
-    \item Evaluación y Planificación: En esta etapa, se evalúa la situación actual de la organización, sus sistemas y procesos. Se identifican las necesidades y los objetivos específicos de la migración, así como los recursos disponibles. Se establece un plan estratégico que define los pasos a seguir y los plazos para la implementación.
-    \item Diseño y Selección de Tecnologías: En esta etapa, se seleccionan las tecnologías y soluciones digitales adecuadas para cumplir con los objetivos establecidos. Esto puede incluir la elección de software, hardware, plataformas en la nube, herramientas de análisis de datos y otras tecnologías relevantes.
-    \item Implementación: En esta etapa, se lleva a cabo la implementación de las soluciones digitales seleccionadas. Esto implica la instalación de hardware, la configuración de software y la integración de sistemas existentes con las nuevas tecnologías. También puede requerir la capacitación del personal para asegurar una transición fluida.
-    \item Pruebas y Ajustes: Después de la implementación, se realizan pruebas exhaustivas para garantizar que todas las soluciones digitales funcionen correctamente y cumplan con los requisitos establecidos. Se llevan a cabo ajustes y correcciones según sea necesario.
-    \item Capacitación y Adaptación: En esta etapa, se brinda capacitación y soporte al personal para asegurar una adaptación exitosa a las nuevas tecnologías. Se fomenta la adopción de nuevas habilidades y se promueve una cultura de cambio y mejora continua.
-    \item Monitoreo y Mejora: Una vez completada la migración, se instaura un proceso de monitoreo continuo para evaluar el desempeño de las soluciones digitales y realizar mejoras. Esto implica la recopilación y el análisis de datos, así como la implementación de ajustes y optimizaciones para maximizar las ventajas obtenidas.
+\item Ajuste de tamaño y conversión de espacios de color.
+\item Reducción de ruido y detección de regiones de interés.
 \end{itemize}
 
-\textbf{2.4.3 La migración digital y su relación con el Technology Management} 
+Estas técnicas ayudan a preparar las imágenes para que posteriormente puedan ser analizadas mediante algoritmos especializados. Herramientas como OpenCV proporcionan funciones para realizar operaciones de procesamiento y análisis de imágenes, facilitando su incorporación en aplicaciones informáticas \cite{opencvImgproc}.
 
-La migración digital y el Technology Management están estrechamente relacionados y se complementan mutuamente en el contexto empresarial. El Technology Management se refiere a la gestión estratégica y eficiente de las tecnologías de la información y comunicación (TIC) en una organización. Su objetivo principal es maximizar el valor y el impacto de las tecnologías en la empresa. 
+Una de las aplicaciones de la visión por computadora es la detección y el reconocimiento de rostros. La detección permite localizar las regiones de una imagen donde se encuentran presentes uno o varios rostros, mientras que el reconocimiento busca identificar a una persona mediante el análisis de características faciales. Aunque ambos procesos están relacionados, cumplen funciones diferentes dentro de una aplicación: el primero determina dónde se encuentra un rostro y el segundo permite compararlo con información previamente registrada.
 
-La migración digital, por otro lado, es un componente clave del Technology Management. Implica el despliegue estratégico de soluciones digitales en una organización para lograr la transformación empresarial y aprovechar las oportunidades que ofrece la tecnología moderna. La migración digital se enfoca en la adopción de tecnologías digitales y en su integración eficiente en los procesos y operaciones existentes de la empresa como hemos abordado antes. 
+En el Sistema Web de Registro y Control de Asistencia AIFA, la visión por computadora se utiliza como fundamento del servicio de reconocimiento facial. Durante el registro, el sistema recibe una fotografía capturada mediante la cámara del módulo Kiosco y la procesa para localizar el rostro y obtener información que permita compararlo con los registros biométricos almacenados. Este procedimiento permite apoyar la identificación del empleado antes de continuar con las validaciones y el registro del movimiento de asistencia.
 
-\section { Almacenamiento}  
+\subsection*{2.3.10 Inteligencia artificial}\addcontentsline{toc}{subsection}{2.3.10 Inteligencia artificial}
 
-\textbf{2.5.1 Definición }
+La inteligencia artificial (IA) es un área de la informática que se enfoca en el desarrollo de sistemas capaces de realizar tareas que normalmente requieren capacidades asociadas con la inteligencia humana, como el reconocimiento de patrones, el análisis de información, la interpretación de datos y la generación de resultados a partir de diferentes entradas. Para ello, utiliza métodos y modelos computacionales que permiten procesar información y producir respuestas de acuerdo con los objetivos para los que fueron diseñados \cite{csetGlosarioIA,fdaGlossaryAI}.
 
-El almacenamiento es la acción de guardar o archivar cosas.\cite{economipedia2025} Es un proceso en el cual los datos, información y contenido se guardan de forma segura y organizada para su posterior uso. Existen diferentes tipos de almacenamiento, cada uno con sus propias características y usos. 
+La inteligencia artificial comprende diferentes enfoques y técnicas, entre los que se encuentran el aprendizaje automático y las redes neuronales artificiales. Estos métodos permiten que los sistemas identifiquen relaciones y patrones a partir de datos, imágenes u otras fuentes de información. Su aplicación se encuentra en distintos ámbitos, como el procesamiento de imágenes, el reconocimiento de voz, la clasificación de información y la identificación de objetos o personas. En particular, su integración con la visión por computadora permite desarrollar soluciones que analizan contenido visual mediante modelos especializados.
 
-\textbf{2.5.2 ¿Por qué es importante el almacenamiento?} 
+En el reconocimiento facial, la inteligencia artificial se utiliza para analizar las características de un rostro y generar información que permita compararlo con representaciones previamente registradas. Este proceso requiere modelos entrenados para realizar tareas específicas, como localizar rostros o generar representaciones numéricas de sus características. La utilización de estos modelos permite automatizar parte del proceso de identificación, aunque sus resultados dependen de las condiciones de captura y de las características de los datos utilizados.
 
-El almacenamiento de datos es el proceso tecnológico donde se graban, archivan y guardan bits de información que contienen imágenes, texto, video, programas, hojas de cálculo, entre otros archivos digitales de múltiples formatos. Existen diversas arquitecturas y dispositivos de almacenamiento para cumplir este propósito. 
+En el Sistema Web de Registro y Control de Asistencia AIFA, la inteligencia artificial se aplica mediante el servicio de reconocimiento facial, que utiliza modelos especializados para detectar rostros y generar representaciones faciales. Estos resultados se emplean para comparar la imagen capturada en el módulo Kiosco con la información biométrica registrada de los empleados, apoyando su identificación durante el proceso de asistencia.
 
-\textbf{2.5.3¿Cómo funciona el almacenamiento?} 
+\subsection*{2.3.11. Aprendizaje automático (Machine Learning)}\addcontentsline{toc}{subsection}{2.3.11. Aprendizaje automático (Machine Learning)}
 
-El almacenamiento de datos se lleva a cabo en diferentes dispositivos que tienen sus propias características, tales como materiales, velocidad y capacidad. Los primeros en popularizarse fueron las cintas magnéticas, hechas de plástico con partículas de metal, las cuales iban girando y, tras recibir los impulsos de la electricidad generada en los cabezales metálicos, creaban un magnetismo específico. Y de esta forma era grababan los datos, ya sea de texto, audio o video.   
+El aprendizaje automático (Machine Learning) es una rama de la inteligencia artificial que permite desarrollar modelos computacionales capaces de identificar patrones y relaciones a partir de datos. En lugar de depender exclusivamente de instrucciones programadas para cada situación, estos modelos utilizan información de entrenamiento para ajustar su funcionamiento y generar resultados ante nuevos datos. Su aplicación permite resolver tareas como la clasificación, la predicción, la detección de patrones y el reconocimiento de información \cite{googleMLIntro,googleCloudML}.
 
-\textbf{2.5.4 ¿Cuáles son los tipos de almacenamiento?} 
+El proceso de aprendizaje automático generalmente comprende la recopilación y preparación de los datos, el entrenamiento de un modelo y la evaluación de los resultados obtenidos. Durante el entrenamiento, el modelo analiza ejemplos y ajusta sus parámetros para aprender las características relacionadas con la tarea que debe realizar. Posteriormente, puede utilizarse para procesar información nueva y producir resultados. La calidad de estos resultados depende, entre otros factores, de la cantidad, diversidad y calidad de los datos empleados, así como de las características del modelo seleccionado.
 
-\paragraph{1. Almacenamiento de datos en la nube} 
-
-El almacenamiento de datos en la nube está en pleno auge. Su sistema consiste en resguardar datos en los servidores de un proveedor de servicios, gracias a la transmisión de datos por internet. 
-
-\paragraph{2. Almacenamiento de datos en red}
-
- 
-
-Este tipo de almacenamiento cuenta con una gran velocidad de transmisión de datos en una red.  
-
-Existen tres tipos: 
-
-Storage Área Network (SAN). Consiste en un almacenamiento de la red usando varios dispositivos conectados a internet y a una unidad de control, que a su vez transmite los datos a una cabina de almacenamiento.  
-
-Network Attached Storage (NAS). También conocida como almacenamiento conectado en red, tiene un sistema operativo propio y permite el acceso a usuarios privados.  
-
-Direct Attached Storage (DAS). Su almacenamiento se conecta con los dispositivos de forma directa para la transmisión de datos en una red privada. 
-
- 
-
-\paragraph{3. Almacenamiento de datos de objeto} 
-
-Este método de almacenamiento resguarda datos sin ningún tipo de jerarquía o clasificación por carpetas. Se encarga de procesar los datos como unidades diferenciadas u objetos en un solo nivel de agrupación. 
-
-\paragraph{4. Almacenamiento de datos de archivo }
-Opuesto al caso anterior, este tipo de almacenamiento de datos se basa en una jerarquía de árbol, que dentro de una primera carpeta (el identificador único) incluye más carpetas. Funciona como el explorador de archivos de una computadora. 
-
-
-\paragraph{5. Almacenamiento de datos por bloque} 
-
-Consiste en dividir tus datos en grupos y cada grupo contará con un identificador único. Se usa para organizar los datos, apartados unos de otros; pero al ser solicitados por el usuario se ensamblan de nuevo sin ningún problema. 
-
-\paragraph{6. Almacenamiento de datos definido por software }
-
-Se encarga de desvincular el software de almacenamiento de los dispositivos (SDS), lo que a su vez permite una mayor flexibilidad y escalabilidad. 
-
-\section { Metodología programación extrema (XP)}
-\textbf{2.6.1 Definición }
-
-La programación extrema es una metodología ágil de gestión de proyectos que se centra en la velocidad y la simplicidad con ciclos de desarrollo cortos y con menos documentación.\cite{xpmetodologia2025} La estructura del proceso está determinada por 5 valores fundamentales, 5 reglas y 12 prácticas de XP, la programación extrema es un método de desarrollo de software dividido en sprints de trabajo. Los marcos ágiles siguen un proceso iterativo, en el que se completa y revisa el marco al final de cada sprint, refinándolo para adaptarlo a los requisitos cambiantes y alcanzar la eficiencia máxima. 
-
-\textbf{2.6.2 ¿Cuándo deberías implementar la programación extrema?} 
-
- 
-
-Como la programación extrema se centra en el desarrollo de software, suele ser implementada solamente por los equipos de ingeniería. Incluso los equipos de software suelen usarla únicamente para determinadas configuraciones. Para obtener el máximo beneficio de la programación extrema, recomendamos usarla en los siguientes casos: 
-
-Para gestionar un equipo más pequeño. Debido a su naturaleza altamente colaborativa, la programación extrema funciona mejor en equipos pequeños de menos de diez personas. 
-
-Si estás constantemente en contacto con tus clientes. La programación extrema incorpora los requisitos de los clientes a lo largo del proceso de desarrollo y también se basa en ellos para las pruebas y aprobaciones. 
-
-Si trabajas con un equipo flexible que pueda aceptar el cambio (sin resentimientos). Dada su propia naturaleza, la programación extrema a menudo requerirá que todo el equipo deseche todo su arduo trabajo. Algunas reglas también permiten que algunos miembros del equipo realicen cambios en cualquier momento, lo que supondría un problema si los demás compañeros del equipo se lo toman como algo personal. 
-
-Si dominas los aspectos técnicos de la codificación. La programación extrema no es para principiantes ya que necesitas poder trabajar e implementar cambios rápidamente. 
-
- 
-
-\textbf{2.6.3 Ciclo de vida de la programación extrema (XP)} 
-
-El ciclo de vida de XP fomenta la integración continua, ya que requiere que los miembros del equipo trabajen casi constantemente, cada hora o todos los días. Sin embargo, el ciclo de vida completo se estructura de la siguiente manera: 
+Entre los principales enfoques del aprendizaje automático se encuentran:
 
 \begin{itemize}
-    \item Extraer trabajos sin finalizar de las historias de usuarios
-    \item Priorizar los elementos más importantes
-    \item Comenzar con la planificación iterativa
-    \item Incorporar un plan realista
-    \item Mantener una comunicación constante con todas las partes interesadas y empoderar al equipo
-     
-    \item Presentar el trabajo
-     
-    \item Recibir comentarios
-    
-    \item Regresar a la etapa de planificación iterativa y repetir si es necesario
-    
-\end{itemize}
-\textbf{2.6.4 Los 5 valores de la programación extrema (XP)} 
-
-\paragraph{1. Simplicidad }
-
-Antes de empezar cualquier trabajo de programación extrema, debes hacerte la siguiente pregunta: ¿Cuál es el proceso más simple y que también funciona? El concepto “que también funciona” es un diferenciador clave ya que lo más simple no siempre es práctico o efectivo. En la programación extrema, tu atención se centra en realizar primero el trabajo más importante. Esto significa que debes buscar un proyecto simple que sabes que puedes lograr. 
-
-\paragraph{2. Comunicación} 
-
-XP se basa en una respuesta rápida y una comunicación efectiva. Para trabajar de manera efectiva, el equipo debe ser abierto y ‌honesto entre sí. Cuando surgen problemas, se espera que todos aporten sus comentarios e ideas, ya que probablemente alguno de ellos ya tenga una solución adecuada. Y si no la tiene, podrán resolver el problema más rápidamente como grupo de lo que podrían hacerlo solos. 
-
-\paragraph{3. Comentarios} 
-
-Al igual que otras metodologías ágiles, el método XP incorpora comentarios e historias de usuarios directamente en el proceso. El enfoque de XP es producir trabajo de forma rápida y sencilla, para luego compartir los resultados para obtener comentarios de forma casi inmediata. Por eso, los desarrolladores están en contacto casi constante con los clientes durante todo el proceso. En la programación extrema, se lanzan varias versiones con regularidad para obtener información nueva desde el primer momento y con frecuencia. Podrás adaptar el proceso (en lugar del proyecto) para incorporar los comentarios recibidos de clientes. 
-
-\paragraph{4. Valentía} 
-
-Para implementar la programación extrema, se requiere de mucha valentía. Siempre se espera que seas honesto al brindar actualizaciones al equipo sobre tu progreso, lo que puede dejarte en una posición de vulnerabilidad. Si no cumples con una fecha de entrega en la programación extrema, es probable que al líder de tu equipo no le interese analizar los motivos. En cambio, le dirías que no cumpliste con la fecha de entrega, te responsabilizarías por ello y te pondrías a trabajar nuevamente. 
-
-\paragraph{5. Respeto }
-
-Teniendo en cuenta que las comunicaciones y la honestidad son prioridad en el método XP, tiene sentido que el respeto sea una virtud esencial. Para que los equipos se comuniquen y colaboren de manera efectiva, deben aprender a estar en desacuerdo. Pero hay maneras de hacerlo amablemente. El respeto es una base importante que promueve la bondad y la confianza, incluso cuando se expresan las opiniones con total honestidad. Para la programación extrema, estas son las expectativas: 
-
-\begin{itemize}
-    \item Respeto mutuo entre los clientes y el equipo de desarrollo.
-    
-    \item Respeto mutuo entre los miembros del equipo.
-  
-    \item El reconocimiento de que todos en el equipo aportan algo valioso al proyecto.
-    
-\end{itemize}
-\textbf{2.6.5 Las 5 reglas de la metodología de programación extrema (XP) }
-
-\paragraph{1. Planificación }
-
-Durante las etapas de planificación de la programación extrema, deberás determinar si el proyecto es viable y si se adapta al método XP. 
-
-\paragraph{2. Gestión }
-
-Uno de los elementos clave de la programación extrema es el espacio de trabajo. Los puristas de XP recomiendan usar un espacio de trabajo abierto donde todos los miembros del equipo puedan trabajar juntos. Debido a que la programación extrema es altamente colaborativa, es una ventaja contar con un espacio donde puedan reunirse todos los colaboradores físicamente. 
-
-\paragraph{3. Diseño }
-
-Si recién incursionas en la programación extrema, te recomemos empezar con el diseño más simple posible, ya que las iteraciones posteriores incrementarán su complejidad. Intenta no agregar ninguna funcionalidad temprana durante esta etapa para mantener el proceso lo más sencillo posible. Los equipos de metodología XP a menudo usan tarjetas de clase, responsabilidad y colaboración (CRC, por sus siglas en inglés) para mostrar cómo interactúa cada elemento en el diseño global. 
-
-\paragraph{4. Codificación }
-
-Uno de los aspectos clave de la programación extrema es el contacto permanente que mantendrás con el cliente durante todo el proceso de codificación 
-
-\paragraph{5. Prueba }
-
-Deberás realizar pruebas durante todo el proceso de programación extrema. Todo el código deberá someterse a pruebas unitarias antes de su lanzamiento. 
-
-\section{Metodología SCRUM}
-
-Scrum es una metodología para la gestión de proyectos complejos en los que se necesita obtener un resultado rápido en entornos muy cambiantes.\cite{imagina_scrum2024} Desarrollo de software, productos o ingeniería, también puedes aprovechar las ventajas de la metodología Scrum. Se trata de una de las metodologías de gestión de proyectos más modernas junto con Agile y el modelo Canvas. Scrum es un marco de trabajo ágil a través del cual las personas pueden abordar problemas complejos adaptativos a la vez que se entregan productos de forma eficiente y creativa con el máximo valor. Así, Scrum es una metodología que ayuda a los equipos a colaborar y realizar un trabajo de alto impacto. La metodología Scrum proporciona un plan de valores, roles y pautas para ayudar a tu equipo a concentrarse en la iteración y la mejora continua en proyectos complejos. Por otra parte, deberás saber que en Scrum se trabaja con equipos pequeños multidisciplinares en ciclos iterativos centrados en el cliente y se crea un producto de forma incremental. 
-
-
-\textbf{2.7.1 Como funciona SCRUM} 
-
-La metodología Scrum se basa, como veíamos anteriormente, en tres pilares: los eventos, los roles y los artefactos. Además, en la metodología Scrum se trabaja en sprints de una duración determinada que suele fijarse entre una semana y un mes. ¿Y por qué los sprints no pueden durar más de un mes? El motivo es porque si aumenta este período también aumenta el riesgo de que tanto los requerimientos de lo que estamos desarrollando como el contexto cambien. Al final de cada sprint se genera un incremento que se suma al resto de producto desarrollado. 
-
-\textbf{2.7.2 Eventos típicos de la metodología Scrum} 
-
-
-\paragraph{1. Organiza tu trabajo pendiente.} Para comenzar un sprint de Scrum, el líder del equipo (también conocido como Scrum Master) identificará qué trabajo extraer de la lista de tareas pendientes, es decir, el trabajo que debe realizarse. Para llevar a cabo el mejor sprint de Scrum posible, asegúrate de que el trabajo pendiente para el producto esté claramente documentado en un solo lugar. 
-
-\paragraph{2. Sprint Planning. Realiza una sesión de planificación del sprint.} Antes de que puedas comenzar el sprint de Scrum, necesitas saber en qué te enfocarás. Durante tu sesión de planificación del sprint, evaluarás en qué parte del trabajo pendiente se centrará tu equipo durante este sprint de Scrum específico. 
-
- 
-
-\paragraph{3. Comienza tu sprint de Scrum.} Por lo general, un sprint dura dos semanas, aunque puedes tener sprints más cortos o largos dependiendo de lo que funcione mejor para tu equipo.   
-
- 
-
-\paragraph{4. Daily Stand Up: Organiza reuniones diarias de actualización de Scrum.} La Daily Stand Up es una reunión diaria para el equipo de desarrollo durante 15 minutos. Las reuniones de actualización diarias son tu oportunidad para informar con respecto al trabajo que se está realizando e identificar cualquier obstáculo inesperado que haya surgido. El objetivo fundamental de estas reuniones son planificar el trabajo de las siguientes horas e inspeccionar el avance del trabajo. 
-
-\paragraph{2. Artefactos Scrum }
-
-Los artefactos Scrum son herramientas imprescindibles de lo que es Scrum. En Scrum, un artefacto es algo que creas, como una herramienta para resolver un problema. Existen tres artefactos que definen qué es Scrum: la pila de producto o product backlog, la pila de sprint o sprint backlog y el incremento del producto. 
-
-\paragraph{3. Roles de Scrum} 
-
-Al estudiar qué es Scrum es necesario comprender bien cuáles son los roles principales que la metodología Scrum identifica ya que éstos son claves a la hora de poner en práctica este proceso ágil: 
-
-\begin{itemize}
-    \item Scrum Master
- El Scrum Master es la persona que dirige los distintos eventos de Scrum. Considéralo el gerente del proyecto y facilitador de Scrum. El Scrum Master debe promover las reuniones diarias de actualización y organizar las reuniones de planificación, revisión y análisis retrospectivo del sprint.
-    \item Equipo Scrum
+\item Aprendizaje supervisado: utiliza datos acompañados de etiquetas o resultados esperados.
+\item Aprendizaje no supervisado: busca identificar estructuras o agrupaciones sin contar necesariamente con etiquetas previas.
+\item Aprendizaje por refuerzo: utiliza un esquema de interacción en el que un agente recibe recompensas o penalizaciones según sus acciones.
 \end{itemize}
 
-El equipo de Scrum son todos los que están trabajando en el sprint. Los miembros del equipo deben auto-organizarse y ser colaborativos para lograr el objetivo de Scrum de mejora continua. 
+Cada enfoque se utiliza de acuerdo con las características del problema que se busca resolver \cite{googleMLIntro,googleCloudML}.
 
-\textbf{2.7.3 Principios de la metodología Scrum }
+En el reconocimiento facial, el aprendizaje automático permite utilizar modelos que analizan características de los rostros y generan representaciones que pueden compararse para determinar su similitud. En el Sistema Web de Registro y Control de Asistencia AIFA, esta técnica se aplica mediante el modelo FaceNet512, utilizado por el servicio de reconocimiento facial para generar representaciones numéricas de los rostros. Estas representaciones se comparan con los datos biométricos previamente registrados para apoyar la identificación de los empleados durante el proceso de asistencia.
+
+\subsection*{2.3.12 Biometría}\addcontentsline{toc}{subsection}{2.3.12 Biometría}
+
+La biometría es el conjunto de técnicas y procedimientos que permiten identificar o verificar la identidad de una persona mediante el análisis de características físicas o conductuales. Entre las características físicas se encuentran las huellas dactilares, el iris, la geometría de la mano y los rasgos faciales; mientras que las características conductuales pueden incluir patrones de voz o formas de interacción. Estos mecanismos se utilizan en diferentes sistemas de seguridad y control de acceso debido a que permiten asociar determinados rasgos con una persona \cite{romero2019_biometricos,inai2018_biometricos}.
+
+Los sistemas biométricos generalmente realizan un proceso de captura, procesamiento y comparación de características. Primero, se obtiene una muestra mediante un dispositivo o sensor; posteriormente, se analizan sus características y se genera una representación que puede almacenarse para futuras comparaciones. Cuando una persona intenta identificarse o verificar su identidad, el sistema obtiene una nueva muestra y la compara con la información previamente registrada. El resultado de esta comparación permite determinar si existe una coincidencia de acuerdo con los criterios establecidos por el sistema.
+
+La información biométrica requiere medidas de protección debido a que está relacionada con características propias de las personas y puede utilizarse para identificarlas. Por esta razón, su tratamiento debe considerar aspectos como la confidencialidad, el acceso autorizado, el almacenamiento seguro y el cumplimiento de las disposiciones aplicables en materia de protección de datos personales. En México, el tratamiento de datos biométricos debe realizarse considerando las obligaciones establecidas en la legislación correspondiente y las recomendaciones emitidas por las autoridades en materia de protección de datos personales \cite{inai2018_biometricos,lfpdppp2025}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, la biometría se utiliza mediante el reconocimiento facial. Durante el registro de un empleado se capturan imágenes de su rostro para generar y almacenar representaciones biométricas que posteriormente se utilizan en el proceso de identificación. Cuando el empleado realiza un movimiento de asistencia desde el módulo Kiosco, el servicio facial procesa la fotografía capturada y compara la representación obtenida con la información biométrica registrada, proporcionando un resultado que el backend utiliza para continuar con las validaciones correspondientes.
+
+\subsection*{2.3.13 Reconocimiento facial}\addcontentsline{toc}{subsection}{2.3.13 Reconocimiento facial}
+
+El reconocimiento facial es una técnica biométrica que permite identificar o verificar a una persona mediante el análisis de las características de su rostro. Este procedimiento utiliza algoritmos de visión por computadora y modelos de aprendizaje automático para localizar rostros en imágenes, extraer sus características y compararlas con información biométrica previamente registrada. Su aplicación permite incorporar mecanismos automatizados de identificación en sistemas de control de acceso, seguridad y gestión de personas \cite{cadena2017_reconocimiento,schroff2015_facenet}.
+
+El proceso de reconocimiento facial comprende principalmente dos etapas: la detección del rostro y la generación de una representación facial. La detección consiste en localizar el rostro dentro de una imagen y determinar la región que ocupa. Posteriormente, un modelo especializado analiza esa región y genera una representación numérica, también conocida como embedding, que describe características del rostro. Esta representación puede compararse con otras previamente almacenadas para calcular su similitud y determinar si corresponden a una misma identidad.
+
+Entre los modelos utilizados para estas tareas se encuentra YuNet, un detector facial diseñado para localizar rostros en imágenes con un consumo reducido de recursos computacionales. Su función consiste en detectar la ubicación de los rostros y proporcionar información sobre las regiones identificadas, lo que permite utilizar sus resultados en etapas posteriores del procesamiento \cite{wu2023_yunet}. Por otra parte, FaceNet propone representar los rostros mediante vectores numéricos que permiten comparar su similitud en un espacio de características \cite{schroff2015_facenet}. Una variante disponible mediante la biblioteca DeepFace es FaceNet512, que genera representaciones faciales de 512 dimensiones y permite utilizar métodos de comparación para evaluar la correspondencia entre rostros \cite{firmansyah2023_facenet512,serengil_deepface}.
+
+La comparación de las representaciones faciales puede realizarse mediante métricas de distancia o similitud. Una de ellas es la distancia coseno, que permite evaluar qué tan cercanas son dos representaciones a partir de la orientación de sus vectores. De acuerdo con el criterio de aceptación configurado, el sistema determina si existe una coincidencia suficiente para asociar la imagen capturada con una identidad registrada. Sin embargo, el resultado puede verse influido por factores como la iluminación, la posición del rostro, la calidad de la imagen y las condiciones en las que se realizó el registro biométrico.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, el reconocimiento facial se implementa mediante un servicio desarrollado con FastAPI que integra YuNet y FaceNet512 a través de DeepFace. YuNet se utiliza para detectar los rostros presentes en la fotografía, mientras que FaceNet512 genera las representaciones numéricas que se comparan con los registros biométricos de los empleados. El resultado de este proceso se envía al backend para que continúe con las validaciones de identidad, estado del empleado y secuencia de asistencia antes de almacenar el movimiento correspondiente.
+
+\subsection*{2.3.14 Bases de datos relacionales}\addcontentsline{toc}{subsection}{2.3.14 Bases de datos relacionales}
+
+Una base de datos relacional es un sistema de organización de información que utiliza tablas para almacenar datos relacionados entre sí. Cada tabla está compuesta por filas, que representan registros, y columnas, que definen los atributos de la información almacenada. Este modelo permite estructurar los datos de manera organizada y establecer relaciones entre diferentes conjuntos de información mediante campos que funcionan como identificadores. Su utilización facilita la consulta, actualización y administración de los datos de una aplicación \cite{teorey2005DatabaseModeling}.
+
+Dentro del modelo relacional, las claves primarias permiten identificar de manera única cada registro de una tabla, mientras que las claves foráneas establecen relaciones con los registros de otras tablas. Estas relaciones permiten mantener la integridad referencial y evitar asociaciones con registros inexistentes. Asimismo, las restricciones de integridad permiten definir condiciones que deben cumplir los datos almacenados, como la obligatoriedad de ciertos campos, la unicidad de determinados valores y la validación de referencias entre tablas \cite{postgresql16Constraints}.
+
+El diseño de una base de datos relacional requiere identificar las entidades que forman parte del sistema, sus atributos y las relaciones que existen entre ellas. Para organizar adecuadamente la información se utilizan principios de modelado y normalización, cuyo propósito es reducir la duplicidad de datos y evitar inconsistencias durante las operaciones de inserción, actualización y eliminación. Una estructura adecuada permite mantener la información relacionada y facilita su consulta conforme a las necesidades de la aplicación \cite{teorey2005DatabaseModeling}.
+
+PostgreSQL es un sistema gestor de bases de datos relacionales de código abierto que permite almacenar, consultar y administrar información mediante el lenguaje SQL. Proporciona mecanismos para definir tablas, establecer relaciones, aplicar restricciones y ejecutar transacciones, lo que permite mantener la consistencia de los datos durante las operaciones del sistema \cite{postgresql16Intro,postgresql16Constraints}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, PostgreSQL se utiliza para almacenar la información de los empleados, administradores, sedes, áreas, turnos, datos biométricos, registros de asistencia, fotografías y movimientos de auditoría. Las tablas se relacionan mediante identificadores y claves foráneas para mantener asociada la información de cada empleado con sus movimientos y evidencias fotográficas. Esta estructura permite centralizar los datos y facilitar las operaciones de consulta, administración y seguimiento de la asistencia.
+
+\subsection*{2.3.15. Gestión de datos}\addcontentsline{toc}{subsection}{2.3.15. Gestión de datos}
+
+La gestión de datos comprende el conjunto de actividades y procedimientos utilizados para recopilar, organizar, almacenar, actualizar, consultar y proteger la información de una organización. Su propósito es mantener los datos disponibles, íntegros y organizados para que puedan utilizarse de acuerdo con las necesidades de los procesos administrativos y operativos. Una gestión adecuada permite establecer criterios para el manejo de la información y reducir problemas relacionados con registros incompletos, duplicados o inconsistentes \cite{unam2023_calidad_datos,yanes2019_calidad_datos}.
+
+Durante la gestión de datos es importante considerar los siguientes aspectos fundamentales:
 
 \begin{itemize}
-    \item Existen seis principios de Scrum que ayudan a definir qué es Scrum y a aplicar la metodología Scrum para aprovechar sus beneficios. Son los siguientes:
-   
-    \item Control sobre el proceso empírico. Los equipos Scrum creen en la transparencia, la inspección y la adaptación.
-    
-    \item Autoorganización. Aunque tu equipo Scrum tendrá roles y reglas, cada miembro Scrum está facultado para asumir la responsabilidad de sus tareas y su trabajo. En Scrum se cree que la responsabilidad compartida produce equipos más creativos y dinámicos.
-     
-    \item Colaboración. Tu equipo obtendrá los mejores resultados si trabaja en conjunto durante y después del sprint de Scrum.
-    
-    \item Priorización basada en valores. El objetivo del sprint de Scrum es ofrecer el mayor valor comercial. Para hacer eso, debes dar prioridad a tu trabajo desde el inicio del proceso Scrum.
-   
-    \item Duración limitada (timeboxing). El proceso Scrum tiene varias actividades basadas en el tiempo, como el sprint en sí, las reuniones diarias de actualización y el análisis retrospectivo. Debido a que Scrum se basa en la creencia de la mejora continua, es importante establecer una duración limitada para el trabajo para pasar a la siguiente tarea y mejorar el trabajo futuro.
-     
-    \item Desarrollo iterativo. En Scrum, tu primer producto no será perfecto. Pero al construir de manera iterativa, tu equipo podrá adaptarse mejor a las necesidades del cliente y modificar el producto y sus resultados en función de la priorización basada en el valor.
+\item Integridad: busca que los datos se mantengan correctos y relacionados adecuadamente.
+\item Disponibilidad: permite que los usuarios autorizados puedan consultarlos cuando los necesitan.
+\item Consistencia: procura que la información conserve condiciones uniformes durante las operaciones.
+\item Calidad: considera que los datos sean adecuados para el propósito con el que se utilizan.
 \end{itemize}
 
-\section{ Reconocimiento óptico de caracteres (OCR)}
+Estos aspectos contribuyen a mantener información confiable para las actividades de una organización \cite{unam2023_calidad_datos}.
 
-\textbf{2.8.1 Definición} 
+En los sistemas informáticos, la gestión de datos también comprende la definición de permisos de acceso, la validación de la información capturada y el establecimiento de mecanismos para actualizar o consultar los registros. Asimismo, es importante conservar la relación entre los datos y los procesos que los generan, de manera que sea posible identificar su origen y facilitar su revisión. Estas actividades permiten administrar la información de forma ordenada y mantener un seguimiento de las operaciones realizadas.
 
-Es una tecnología que emplea la extracción automatizada de datos para convertir rápidamente imágenes de texto en un formato legible por máquina. Un programa de OCR extrae y reutiliza datos de documentos escaneados, imágenes de cámara y PDF de solo imagen.\cite{adobeocr2025} El software de OCR selecciona letras en la imagen, las pone en palabras y luego pone las palabras en oraciones, lo que permite el acceso y la edición del contenido original. 
+En el Sistema Web de Registro y Control de Asistencia AIFA, la gestión de datos se realiza mediante PostgreSQL y los servicios del backend, que administran la información de los empleados, los datos biométricos, los registros de asistencia y las fotografías asociadas a cada movimiento. El sistema aplica validaciones durante las operaciones y relaciona los registros con el empleado correspondiente, lo que facilita su consulta desde el módulo administrativo y contribuye a mantener organizada la información de asistencia.
 
-\textbf{2.8.2 ¿Cómo funciona el OCR?} 
+\subsection*{2.3.16 Herramientas de acceso a datos}\addcontentsline{toc}{subsection}{2.3.16 Herramientas de acceso a datos}
 
-El software OCR utiliza documentos físicos de reciclaje de escáner para texto digital variable. El software OCR se puede realizar como un programa independiente, la interfaz de programación de programación OCR basada en la web. 
+Las herramientas de acceso a datos permiten que una aplicación se comunique con una base de datos para realizar operaciones de consulta, inserción, actualización y eliminación de información. Estas herramientas facilitan la interacción entre el código de una aplicación y el sistema gestor de bases de datos, proporcionando mecanismos para ejecutar instrucciones, recuperar registros y administrar las operaciones necesarias para el funcionamiento del sistema. Su utilización permite organizar el acceso a la información y reducir la necesidad de gestionar manualmente cada consulta mediante instrucciones SQL.
+
+Una de estas herramientas es Prisma ORM, un mapeador objeto-relacional que permite interactuar con bases de datos desde aplicaciones desarrolladas con JavaScript o TypeScript. Mediante un modelo de datos, Prisma representa las entidades y relaciones de la base de datos como estructuras que pueden utilizarse desde el código de la aplicación. Su cliente proporciona métodos para realizar consultas y operaciones sobre los registros, facilitando el desarrollo y mantenimiento de los servicios que requieren acceso a la información \cite{prisma6WhatIs,prisma6DataModeling,prisma6Models}.
+
+Por otra parte, psycopg es un adaptador de PostgreSQL para Python que permite establecer conexiones y ejecutar operaciones sobre este sistema gestor de bases de datos. Mediante esta herramienta, los programas desarrollados en Python pueden enviar consultas SQL, recuperar resultados y realizar transacciones para administrar la información. Su utilización permite integrar aplicaciones y servicios desarrollados con este lenguaje con una base de datos PostgreSQL \cite{psycopgDocs}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, Prisma ORM se utiliza en el backend desarrollado con Node.js y Express para administrar las operaciones relacionadas con empleados, administradores, registros de asistencia y demás entidades de la base de datos. Por su parte, psycopg permite que el servicio de reconocimiento facial desarrollado con Python se conecte con PostgreSQL para realizar las operaciones de acceso a datos que requiere su funcionamiento. De esta manera, ambas herramientas facilitan la comunicación de los componentes del sistema con la base de datos.
+
+\subsection*{2.3.17 Seguridad en aplicaciones web}\addcontentsline{toc}{subsection}{2.3.17 Seguridad en aplicaciones web}
+
+La seguridad en aplicaciones web comprende el conjunto de medidas, mecanismos y prácticas utilizados para proteger los sistemas, la información y los servicios frente a accesos no autorizados, alteraciones o posibles amenazas. Su propósito es mantener la confidencialidad, integridad y disponibilidad de los datos, así como asegurar que las operaciones se realicen de acuerdo con los permisos establecidos. Para ello, es necesario considerar la protección de las interfaces, los servicios del servidor, las bases de datos y los mecanismos de comunicación entre los componentes de la aplicación \cite{nistInformationSecurity,owaspRestSecurity}.
+
+Uno de los mecanismos fundamentales es la autenticación, que permite comprobar la identidad de una persona antes de concederle acceso a determinadas funciones. Por otra parte, la autorización establece qué operaciones puede realizar un usuario una vez que ha sido autenticado. Ambos mecanismos son complementarios, ya que permiten verificar quién utiliza el sistema y determinar los recursos a los que puede acceder de acuerdo con su rol o nivel de permisos \cite{owaspAuthentication,owaspAuthorization}.
+
+En las aplicaciones web también pueden utilizarse los JSON Web Tokens (JWT), un estándar que permite representar información mediante un formato de token firmado digitalmente. Estos tokens pueden emplearse para transmitir información relacionada con la autenticación y validar las solicitudes realizadas a los servicios protegidos. Asimismo, la protección de contraseñas requiere utilizar mecanismos de almacenamiento seguro basados en funciones de derivación de claves con algoritmos apropiados, evitando conservar las contraseñas directamente en texto legible \cite{jones2015jwt,owaspPasswordStorage}.
+
+La comunicación segura constituye otro aspecto importante de la protección de las aplicaciones web. El protocolo HTTPS utiliza TLS para proteger el intercambio de información entre el navegador y el servidor mediante mecanismos de cifrado y autenticación. Esto ayuda a reducir el riesgo de que terceros puedan interceptar o modificar los datos transmitidos durante la comunicación \cite{rfc8446tls,owaspTLS}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, la seguridad se considera mediante mecanismos de autenticación y autorización para el acceso al módulo administrativo, validación de permisos en las operaciones protegidas y almacenamiento de contraseñas mediante técnicas de protección. También se utiliza JWT para gestionar la autenticación de las solicitudes y HTTPS para proteger la comunicación con el sistema desplegado. Estas medidas contribuyen a proteger la información de los empleados y limitar el acceso a las funciones administrativas de acuerdo con los permisos establecidos.
+
+\subsection*{2.3.18 Control de versiones}\addcontentsline{toc}{subsection}{2.3.18 Control de versiones}
+
+El control de versiones es una práctica utilizada en el desarrollo de software para registrar y administrar los cambios realizados en los archivos de un proyecto a lo largo del tiempo. Su propósito es mantener un historial de las modificaciones, facilitar la recuperación de versiones anteriores y permitir que los desarrolladores trabajen de manera organizada sobre el mismo código. Estas herramientas ayudan a identificar qué cambios se realizaron, cuándo fueron efectuados y quién los incorporó al proyecto \cite{chacon2014progit}.
+
+Git es un sistema de control de versiones distribuido que permite registrar modificaciones mediante confirmaciones conocidas como commits. También utiliza ramas (branches) para desarrollar nuevas funciones o realizar correcciones sin modificar directamente la versión principal del proyecto. Una vez revisados los cambios, estos pueden integrarse en otra rama, lo que facilita organizar el trabajo y mantener un historial de desarrollo. Al ser distribuido, cada repositorio contiene información sobre el historial del proyecto y permite trabajar sin mantener una conexión permanente con un servidor remoto \cite{chacon2014progit}.
+
+Por otra parte, GitHub es una plataforma que permite alojar repositorios Git y facilita la colaboración mediante funciones como la administración de ramas, las solicitudes de integración (pull requests) y el seguimiento de modificaciones. Su utilización permite mantener una copia remota del proyecto, compartir el código y organizar las contribuciones de los participantes durante el desarrollo.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, Git se utiliza para administrar las versiones del código fuente y registrar los cambios realizados durante su desarrollo. GitHub funciona como plataforma de alojamiento del repositorio remoto, permitiendo conservar el historial del proyecto y mantener sincronizados los cambios entre el entorno de desarrollo y el repositorio compartido.
+
+\subsection*{2.3.19 Pruebas de software}\addcontentsline{toc}{subsection}{2.3.19 Pruebas de software}
+
+Las pruebas de software son actividades que permiten evaluar el funcionamiento de una aplicación para identificar errores, comprobar que sus componentes se comporten de acuerdo con los requisitos establecidos y verificar que las operaciones se realicen correctamente. Estas pruebas forman parte del proceso de desarrollo, ya que ayudan a detectar problemas antes de que el sistema sea utilizado en un entorno operativo. Su aplicación permite revisar tanto el comportamiento de funciones individuales como la interacción entre los diferentes componentes de una solución informática.
+
+Entre los tipos de pruebas se encuentran las pruebas unitarias y las pruebas de integración. Las pruebas unitarias se enfocan en verificar el comportamiento de unidades específicas del código, como funciones o métodos, de manera independiente. Por su parte, las pruebas de integración permiten comprobar la comunicación y el funcionamiento conjunto de dos o más componentes, con el propósito de identificar problemas relacionados con el intercambio de información o la ejecución de procesos compartidos. Ambos tipos de pruebas contribuyen a evaluar diferentes aspectos de una aplicación.
+
+Para realizar estas actividades existen herramientas que permiten automatizar la ejecución de pruebas y comprobar los resultados obtenidos. Vitest es una herramienta de pruebas orientada a proyectos JavaScript y TypeScript que permite ejecutar casos de prueba, realizar verificaciones y generar resultados sobre el comportamiento del código. Su integración en el entorno de desarrollo facilita la revisión de funciones y componentes durante el proceso de construcción de una aplicación \cite{vitest2026docs}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, las pruebas de software se utilizan para revisar el comportamiento de los módulos administrativo y Kiosco, las operaciones del backend y el servicio de reconocimiento facial. Se consideran verificaciones relacionadas con la autenticación, la gestión de empleados, la secuencia de los movimientos de asistencia, las validaciones de información y el procesamiento de imágenes. Vitest se utiliza para ejecutar pruebas del código frontend, mientras que los componentes backend y el servicio facial cuentan con pruebas correspondientes a sus tecnologías de desarrollo. Estas actividades permiten identificar posibles errores y comprobar el funcionamiento de las operaciones implementadas.
+
+\subsection*{2.3.20 Servicios en la nube}\addcontentsline{toc}{subsection}{2.3.20 Servicios en la nube}
+
+Los servicios en la nube permiten utilizar recursos informáticos, como servidores, almacenamiento, redes y plataformas de software, a través de Internet. En lugar de depender exclusivamente de equipos físicos administrados dentro de una organización, estos servicios proporcionan infraestructura y recursos que pueden configurarse de acuerdo con las necesidades de cada aplicación. Su utilización facilita el alojamiento de sistemas, la disponibilidad de servicios y el acceso a los recursos desde diferentes ubicaciones, dependiendo de la configuración y las condiciones del proveedor \cite{aws2026overview}.
+
+Entre las principales ventajas de los servicios en la nube se encuentran la posibilidad de ajustar los recursos utilizados, administrar la infraestructura de manera remota y disponer de servicios sin necesidad de mantener toda la infraestructura física propia. Sin embargo, su funcionamiento depende de factores como la conectividad, la configuración de seguridad, la disponibilidad del proveedor y la administración adecuada de los recursos contratados. Por ello, el despliegue de una aplicación requiere configurar los servicios necesarios y establecer las condiciones para que sus componentes puedan comunicarse correctamente.
+
+Amazon Web Services (AWS) es una plataforma de servicios en la nube que ofrece diferentes recursos para desarrollar, alojar y administrar aplicaciones. Entre sus servicios se encuentran opciones de cómputo, almacenamiento, bases de datos, redes y herramientas de seguridad. Estos recursos permiten implementar soluciones informáticas en una infraestructura accesible a través de Internet, de acuerdo con los requerimientos técnicos de cada proyecto \cite{aws2026overview}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, AWS se utiliza para alojar la infraestructura donde se ejecutan los componentes de la aplicación. Este despliegue permite acceder al módulo Kiosco desde una tableta y al módulo administrativo desde una computadora portátil mediante el dominio configurado con DuckDNS. De esta manera, el sistema puede utilizarse desde diferentes dispositivos sin limitar su funcionamiento al entorno local de desarrollo.
+
+\subsection*{2.3.21 Contenedores}\addcontentsline{toc}{subsection}{2.3.21 Contenedores}
+
+Los contenedores son unidades de software que permiten empaquetar una aplicación junto con sus dependencias y configuraciones necesarias para ejecutarse en diferentes entornos. Utilizan mecanismos de aislamiento del sistema operativo para mantener separados los procesos y recursos de cada aplicación, sin requerir que cada contenedor incluya un sistema operativo completo. Esta tecnología facilita la distribución y ejecución de los componentes de un sistema, ya que proporciona un entorno controlado y reproducible \cite{docker2026docs}.
+
+Docker es una plataforma que permite crear, distribuir y ejecutar aplicaciones mediante contenedores. Para ello utiliza imágenes, que contienen los elementos necesarios para construir un entorno de ejecución, y contenedores, que son instancias de dichas imágenes en funcionamiento. Este mecanismo permite definir las dependencias de una aplicación y facilitar su ejecución en distintos equipos o servidores, reduciendo las diferencias entre los entornos de desarrollo y despliegue \cite{docker2026docs}.
+
+Por otra parte, Docker Compose es una herramienta que permite definir y administrar aplicaciones formadas por varios contenedores mediante un archivo de configuración. En este archivo se describen los servicios, las redes, los volúmenes y otros parámetros necesarios para coordinar su ejecución. Su utilización facilita iniciar, detener y administrar los diferentes componentes de una aplicación de manera organizada, sin tener que configurar cada contenedor de forma independiente \cite{docker2026docs}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, Docker y Docker Compose se utilizan para organizar el entorno de ejecución de los componentes que integran la solución. Mediante sus configuraciones se definen los servicios, sus dependencias y las redes necesarias para su comunicación. Esto facilita la preparación del entorno de despliegue y permite mantener una configuración estructurada para ejecutar los componentes del sistema en la infraestructura de AWS.
+
+\subsection*{2.3.22 Servidores web}\addcontentsline{toc}{subsection}{2.3.22 Servidores web}
+
+Un servidor web es un software encargado de recibir solicitudes de los clientes mediante protocolos de comunicación como HTTP y HTTPS, procesarlas y devolver los recursos o respuestas correspondientes. Entre sus funciones se encuentran atender las peticiones de los navegadores, entregar archivos estáticos y establecer la comunicación con otros servicios necesarios para el funcionamiento de una aplicación. Su utilización permite publicar sitios y aplicaciones web para que puedan ser consultados desde diferentes dispositivos conectados a una red.
+
+Nginx es un servidor web que también puede utilizarse como proxy inverso, lo que significa que recibe las solicitudes de los clientes y las reenvía hacia los servicios internos que deben procesarlas. Esta función permite establecer un punto de entrada para una aplicación y dirigir las peticiones hacia los componentes correspondientes. Además, Nginx puede encargarse de entregar archivos estáticos, administrar conexiones y aplicar configuraciones relacionadas con la seguridad y el rendimiento de los servicios web \cite{nginx2026docs}.
+
+La configuración de un servidor web permite definir los dominios, puertos, rutas y reglas de comunicación que determinan cómo se atienden las solicitudes. Cuando se utiliza como proxy inverso, también es posible establecer qué solicitudes deben dirigirse hacia el backend u otros servicios internos, evitando que todos los componentes tengan que exponerse directamente a Internet. De esta manera, el servidor web contribuye a organizar el acceso externo a una aplicación y a mantener separada la comunicación pública de los servicios internos.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, Nginx se utiliza como parte de la infraestructura de despliegue para recibir las solicitudes realizadas mediante el dominio configurado y dirigirlas hacia los servicios correspondientes. Su configuración permite organizar el acceso a los módulos web y al backend, además de participar en la gestión de la comunicación HTTPS mediante los certificados digitales configurados para el sistema.
+
+\subsection*{2.3.23 Gestión de certificados digitales}\addcontentsline{toc}{subsection}{2.3.23 Gestión de certificados digitales}
+
+Los certificados digitales son documentos electrónicos que permiten vincular una identidad con una clave pública mediante la validación realizada por una autoridad certificadora. En las aplicaciones web se utilizan principalmente para establecer conexiones seguras mediante HTTPS, ya que permiten autenticar la identidad del servidor y facilitar el establecimiento de una comunicación cifrada entre el navegador y el sitio web. De esta manera, contribuyen a proteger la información intercambiada durante las solicitudes y respuestas de una aplicación \cite{rfc8446tls}.
+
+La seguridad de las conexiones HTTPS se basa en el protocolo TLS (Transport Layer Security), que proporciona mecanismos de autenticación, confidencialidad e integridad para la comunicación a través de una red. Durante el establecimiento de una conexión segura, el servidor presenta su certificado digital y se realizan procedimientos criptográficos para negociar los parámetros de comunicación. Una vez establecida la conexión, la información transmitida se protege mediante cifrado, lo que ayuda a evitar que terceros puedan leerla o modificarla durante su tránsito \cite{rfc8446tls,owaspTLS}.
+
+Let's Encrypt es una autoridad certificadora que proporciona certificados digitales mediante un proceso automatizado. Su funcionamiento permite obtener y renovar certificados para dominios que cumplen con los procedimientos de validación establecidos. Por otra parte, Certbot es una herramienta que facilita la obtención, instalación y renovación de certificados de Let's Encrypt, reduciendo la intervención manual necesaria para mantener habilitada la comunicación HTTPS \cite{letsEncryptHowItWorks,letsencrypt2026docs}.
+
+En el Sistema Web de Registro y Control de Asistencia AIFA, los certificados digitales se utilizan para habilitar la comunicación HTTPS mediante el dominio configurado para el acceso al sistema. Let's Encrypt y Certbot forman parte de la configuración de seguridad del despliegue, mientras que Nginx utiliza los certificados para atender las conexiones seguras de los usuarios. Esto permite proteger la información transmitida entre los dispositivos y la infraestructura donde se encuentra alojada la aplicación.
+
+\subsection*{2.3.24. Despliegue de aplicaciones web}\addcontentsline{toc}{subsection}{2.3.24. Despliegue de aplicaciones web}
+
+El despliegue de aplicaciones web es el proceso mediante el cual un sistema se prepara y configura para ejecutarse en un entorno de producción y quedar disponible para sus usuarios. Este procedimiento comprende actividades como la preparación de los archivos de la aplicación, la configuración de los servicios necesarios, el establecimiento de conexiones con la base de datos y la definición de los parámetros de comunicación. Su finalidad es permitir que la aplicación funcione fuera del entorno local de desarrollo y pueda utilizarse desde los dispositivos autorizados.
+
+Para realizar el despliegue es necesario considerar y configurar distintos elementos clave:
 
 \begin{itemize}
-    \item Adquisición de imágenes: Después de copiar todas las páginas del documento, el documento digital OCR se convierte en dos colores o versiones en blanco y negro. La imagen o mapa de la pieza escaneada se analiza buscando iluminación y partes oscuras. Luego, el programa analiza las partes oscuras que deben reconocerse, mientras que el área transparente se identifica en segundo plano.
-    
-    \item Preprocesamiento: La imagen digital está organizada para eliminar píxeles innecesarios. Este procesamiento previo puede incluir modificar la clasificación incorrecta de la imagen para el escaneo, eliminar las reglas e imágenes gráficas, que forman parte de la imagen impresa y verificando si el texto contiene. Este nivel a menudo incluye señalar personas, palabras o textos al mismo tiempo.
-    
-    \item Reconocimiento del texto: La parte oscura se procesa para encontrar caracteres analfabetos, números numéricos o símbolos. Este nivel a menudo incluye señalar personas, palabras o textos al mismo tiempo.
-    
-    \item Reconocimiento de diseño: Una aplicación completa de OCRMAS analiza la estructura de la imagen del documento. Divida la página en episodios como se muestra en bloques de texto, tabletas o imágenes. Las cadenas se dividen en palabras y se dividen en letras. Cuando se selecciona el personaje, el programa se compara con el conjunto de fotos. Después de trabajar con toda coincidencia posible, el programa devuelve el texto reconocido.
-     
-    \item Posprocesamiento: La información recopilada se almacena como un archivo digital con un formato convertible o PDF. Algunos sistemas tienen imágenes de entrada y ediciones de OCR, que tienen una comparación más simple y una gestión de documentos más completa. IBM. (2025).
+\item Recursos de infraestructura, variables de entorno, servicios del servidor y mecanismos de acceso a la aplicación.
+\item Disponibilidad de los componentes, protección de credenciales, configuración de puertos y comunicación segura mediante HTTPS.
 \end{itemize}
 
-\textbf{2.8.3 Tipos de OCR }
+Estas actividades permiten preparar el entorno de ejecución y establecer las condiciones necesarias para que los diferentes componentes del sistema funcionen de manera integrada.
 
-\begin{itemize}
-    \item OCR simple: El análisis es una coincidencia del patrón de caracteres después del personaje. Aquí el personaje se escanea con el glifo guardado. El tipo de documento que se puede detectar con muchas combinaciones de fuentes y lenguaje es limitado.
-    
-    \item Reconocimiento óptico de marcas (OMR): Identifique las cajas indicadas y otras marcas como encuestas o burbujas de negocios, más logotipos, símbolos y marcas de agua. Como un OCR simple, puede identificar todo haciendo coincidir la imagen almacenada.
-     
-    \item Reconocimiento inteligente de caracteres (ICR): Como se mencionó anteriormente, la potencia ICR proporciona IA. El programa OCR está aprendiendo a leer como personas usando ML o aprendizaje profundo. Ejercicio y entrenamiento continuos. El sistema nervioso encuentra características especiales como el proceso, la intersección, la línea y la posición de bucle revisaron repetidamente el texto.
-    \item Reconocimiento inteligente de palabras: Reconocimiento de palabras analíticas: este es el desarrollo natural del reconocimiento de ICR anterior, pero ahora la IA está entrenada por conocer las palabras en una imagen y más rápido.
-\end{itemize}
+El acceso a una aplicación web puede facilitarse mediante un nombre de dominio, que permite a los usuarios ingresar utilizando una dirección más sencilla de recordar que una dirección IP. En algunos casos se utilizan servicios de DNS dinámico para asociar un nombre de dominio con una dirección IP que puede cambiar con el tiempo. DuckDNS es un servicio que permite realizar esta asociación y facilitar el acceso a los recursos alojados en un servidor mediante un nombre de dominio configurado \cite{duckdnsSpec}.
 
-\section{ Python }
-
-\textbf{2.9.1 Definición} 
-
-Python es un lenguaje de programación informático que se utiliza a menudo para crear sitios web y software, automatizar tareas y realizar análisis de datos. ython es un lenguaje de propósito general, lo que significa que se puede utilizar para crear una variedad de programas diferentes y no está especializado en ningún problema específico.\cite{coursera2023}
-
-\textbf{2.9.2 ¿Para qué se utiliza Python?} 
-
-Python se utiliza habitualmente para el desarrollo de sitios web y software, la automatización de tareas, el análisis de datos y la visualización de datos. Como es relativamente fácil de aprender, Python ha sido adoptado por muchos no programadores, como contables y científicos, para una serie de tareas cotidianas, como organizar las finanzas. 
-
-\textbf{2.9.3¿Qué puedes hacer con Python?}  
-
-Algunas cosas incluyen: 
-
-\begin{itemize}
-    \item Análisis de datos y aprendizaje automático
-   
-    \item Desarrollo web
-    
-    \item Automatización o scripting
-    
-    \item Pruebas y prototipos de software
-    
-    \item Tareas cotidianas
-\end{itemize}
-
-\section{Visual Studio Code} 
-
-\textbf{2.10.1 Definición }
-
-Es un editor de código para programadores gratuito, de código abierto y multiplataforma.\cite{arsys2024} Está desarrollado por Microsoft, una compañía con una dilatada experiencia en la creación de IDEs (entornos de desarrollo integrados), que ha conseguido plasmar su larga tradición en el sector para ofrecer una herramienta ligera y práctica que la comunidad ha adoptado en masa. 
-
-\textbf{2.10.2 ¿Para qué sirve Visual Studio Code? }
-
-Básicamente, se trata de un editor de código. Esto quiere decir, una herramienta que nos permite editar el texto plano de los archivos de código para programación. Sin embargo, detrás de esa necesidad inicial, Visual Studio Code se puede configurar para realizar muchos tipos de tareas, incluso más allá de abrir y escribir simples archivos de texto. 
-
-Así pues, VSCode es una herramienta extremadamente versátil, capaz de facilitar muchas tareas de la programación, llegando (con las correspondientes extensiones) a funcionar casi al nivel de un IDE. Ahora resumimos algunas de sus principales funciones. 
-
-\paragraph{Edición y desarrollo de código fuente }
-
-Por supuesto, el propósito principal de Visual Studio Code es permitir a los desarrolladores escribir y editar el código fuente de sitios web y aplicaciones. Permite editar el código usando los juegos de caracteres correctos y manejando la lista de archivos que forman parte de las aplicaciones o los sitios web. Además, ofrece diversas ayudas a los programadores, como el resaltado de sintaxis o el autocompletado del código. 
-
-\paragraph{Depuración de aplicaciones y scripts} 
-
-VSCode tiene integradas herramientas para depurar el código fuente. Inicialmente funciona con Javascript pero podemos instalar diversas extensiones para poder depurar también otros lenguajes de programación, pudiendo ejecutar el código paso a paso o crear interrupciones para examinar las variables de los programas. 
-
-\paragraph{Gestión de proyectos y carpetas de trabajo }
-
-Ofrece unas sencillas herramientas para trabajar con los archivos y carpetas que forman parte de las aplicaciones o los sitios web, que están muy bien integradas con el propio editor. Además, permite organizar proyectos de una manera muy elemental, pero práctica en la mayoría de las ocasiones. 
-
-\paragraph{Integración con control de versiones (Git) }
-
-Otra de las posibilidades que trae de casa es la integración nativa con Git, el sistema de control de versiones más popular que existe, lo que permite que hagamos uso de las herramientas de este software sin salirnos de VSCode y ayudados por sus interfaces gráficas. Con ello se hace muy sencillo trabajar con repositorios y realizar operaciones de commit, pull, push o resolver conflictos. 
-
-\paragraph{Extensibilidad y uso de extensiones}
-
-También muy importantes son sus extensiones, que nos permiten adaptar VSCode para una enorme infinidad de tareas, tecnologías y lenguajes. La comunidad de desarrolladores ha creado una amplia gama de extensiones que están a nuestra disposición y podemos encontrar e instalar sin salirnos del propio editor. 
-
-\paragraph{Trabajo en colaboración con Live Share} 
-
-Existen muchas extensiones, pero si nos interesa colaborar en tiempo real en un proyecto, de modo que varios programadores puedan ver y editar el código de manera simultánea, lo podemos hacer fácilmente con Live Share. Esta extensión puede permitir prácticas como pair-programming, incluso estando en localizaciones geográficas separadas. 
-
-\paragraph{Desarrollo web y front-end }
-
-Visual Studio Code es sin duda el editor preferido por la comunidad frontend, ya que su adaptación a lenguajes como HTML, CSS y Javascript viene de casa. Cualquier persona que necesite desarrollar para la web tiene VSCode como una herramienta lista para comenzar a trabajar en instantes. Además, prácticamente la totalidad de frameworks frontend tienen extensiones para poder ampliar sus funcionalidades. 
-
-\paragraph{Programación en diversos lenguajes }
-
-Pero no se limita solo al front-end, también lo podemos usar (y de hecho se usa mucho) para el desarrollo backend, y podemos trabajar con la mayoría de los lenguajes de programación que podamos imaginar. En caso de que no tenga soporte nativo, existen extensiones especializadas casi para cualquier cosa. Por tanto, en la práctica los desarrolladores usan VS Code en múltiples lenguajes y frameworks: PHP, Python, Go, Java, NodeJS, Ruby y muchos otros. 
-
-\paragraph{Escritura y edición de documentos Markdown} 
-
-También lo podemos usar como editor de Markdown, ya que ofrece ayudas de resaltado del código y permite la visualización de los archivos editados fácilmente. 
-
-\paragraph{Automatización de tareas y flujos de trabajo }
-
-Entre muchas otras funciones de VSCode vamos a acabar resaltando el soporte para la automatización de tareas en el lado del desarrollo. Ofrece soporte para correr muchas herramientas con interfaz gráfica, pero, además, tienes el terminal integrado en el propio editor, que te permite fácilmente correr scripts en herramientas como Webpack, Rollup o Gulp.
-
-\section{ PyQt5 } 
-
-\textbf{2.11.1 Definición}  
-
-Es un binding de la biblioteca gráfica QT para el lenguaje de programación Python.\cite{unipython2025} PyQT5 nos permite crear interfaces gráficas con python de manera rápida y sencilla, la legibilidad del código de Python hace que sea una tarea sumamente sencilla realizar interfaces gráficas, además que también posee una interfaz de diseño para crear nuestras interfaces gráficas. 
-
-La flexibilidad que tiene esta biblioteca es que podemos diseñar por completo nuestras interfaces y luego comenzar a programar, esto es un punto muy importante, ya que si has utilizado Tkinter para realizar interfaces gráficas con Python sabrás de lo forzoso que es tener que ir diseñando y programando a la vez. 
-
-\section{OpenCV }
-
- 
-
-\textbf{2.12.1 Definición }
-
-OpenCV (Open Source Computer Vision Library) es una biblioteca de software de código abierto que se utiliza para desarrollar aplicaciones de visión por computadora.\cite{openwebinars2025} 
-
-Su principal objetivo es facilitar el procesamiento de imágenes y videos en tiempo real, proporcionando un conjunto amplio de algoritmos que permiten realizar tareas como la detección de objetos, el reconocimiento facial, el análisis de movimiento y muchas otras. Desde su lanzamiento inicial en el año 2000, OpenCV ha crecido para convertirse en una de las herramientas más populares y robustas dentro del campo de la visión por computadora. 
-
- 
-
-\textbf{2.12.2 Lenguajes y plataformas soportadas} 
-
- 
-
-Uno de los grandes atractivos de OpenCV es su compatibilidad con varios lenguajes de programación, lo que lo hace accesible a un mayor número de desarrolladores que programan en Python, C++, Java y MATLAB; aunque Python es el lenguaje más utilizado gracias a su simplicidad y a la extensa cantidad de recursos disponibles en la comunidad. Además de con distintos lenguajes, esta biblioteca es compatible con múltiples sistemas operativos, como Windows, macOS y Linux, lo que lo convierte en una herramienta sumamente versátil. 
-
- 
-
-\textbf{2.12.3 Características más importantes de OpenCV }
-
- 
-
-\paragraph{Amplia gama de funcionalidades }
-
-Una de las mayores ventajas de OpenCV es su amplia gama de funcionalidades. La biblioteca incluye una gran cantidad de algoritmos optimizados que cubren desde las operaciones básicas de procesamiento de imágenes, como la transformación de colores y la detección de bordes, hasta tareas más avanzadas, como la detección y reconocimiento de objetos, la reconstrucción en 3D y el análisis de movimiento. 
-
- 
-
-\paragraph{Velocidad y eficiencia} 
-
-La velocidad y la eficiencia son características clave, especialmente en aplicaciones que requieren el procesamiento en tiempo real de imágenes y videos. Gracias a su implementación en C++ altamente optimizado, puede ejecutar operaciones complejas de manera eficiente, lo que es esencial en sectores como la robótica, donde los sistemas deben procesar información visual rápidamente para tomar decisiones en tiempo real. 
-
- 
-
-\paragraph{Comunidad y soporte }
-
-Otro aspecto importante que ha contribuido al éxito de OpenCV es su comunidad activa y el fuerte soporte que ha recibido a lo largo de los años, ya que, como proyecto de código abierto, ha atraído a miles de colaboradores que continuamente añaden nuevas funcionalidades, corrigen errores y mejoran la documentación. 
-
-\section{Tesseract OCR }
-
-
-\textbf{2.13.1 Definición }
-
-Tesseract OCR (Reconocimiento Óptico de Caracteres) es un software gratuito y de código abierto que detecta texto en imágenes.\cite{updf2025} Es una de las herramientas OCR más utilizadas y se emplea para una variedad de aplicaciones. Es conocido por identificar texto escrito en varios idiomas con gran precisión. 
-
-Tesseract OCR es una herramienta potente para convertir imágenes de texto en texto legible por máquina, adecuada para una amplia gama de aplicaciones que van desde el escaneo simple de documentos hasta análisis extensos de documentos y extracción de datos. Algunas de sus funciones clave incluyen: 
-
-\begin{itemize}
-    \item Reconocer el diseño de texto en fotografías, como la disposición de párrafos, columnas y otros aspectos de formato. 
-    \item Dar soporte a fotos en varios formatos, incluidos TIFF, JPEG y PNG.
-    \item Capacidad de entrenar a Tesseract para identificar nuevas fuentes o incluso texto manuscrito, pero esto requiere tiempo y experiencia por parte del usuario. 
-    \item Mediante bindings o wrappers, Tesseract puede combinarse con lenguajes de programación comunes como Python, Java, C++ y otros. 
-    \item Tesseract no solo admite caracteres latinos normales, sino también conjuntos de letras cirílicos, árabes y asiáticos.
-    \item Tesseract admite numerosas opciones de segmentación de páginas para maximizar el reconocimiento de texto basado en el diseño de la imagen.
-\end{itemize}
-
-\section{Base de datos }
-
- 
-
-\textbf{2.14.1 Definición} 
-
-Una base de datos es una recopilación organizada de información o datos estructurados, que normalmente se almacena de forma electrónica en un sistema informático.\cite{oracle2025} Normalmente, una base de datos está controlada por un sistema de gestión de bases de datos (DBMS). Los datos de los tipos más comunes de bases de datos en funcionamiento actualmente se suelen utilizar como estructuras de filas y columnas en una serie de tablas para aumentar la eficacia del procesamiento y la consulta de datos. Así, se puede acceder, gestionar, modificar, actualizar, controlar y organizar fácilmente los datos. 
-
- 
-
-\textbf{2.14.2 ¿Qué es el lenguaje de consulta estructurada (SQL)?} 
-
-El SQL es un lenguaje de programación que utilizan casi todas las bases de datos relacionales para consultar, manipular y definir los datos, y para proporcionar control de acceso. El SQL se desarrolló por primera vez en IBM en la década de 1970 con Oracle como uno de los principales contribuyentes, lo que dio lugar a la implementación del estándar ANSI SQL. El SQL ha propiciado muchas ampliaciones de empresas como IBM, Oracle y Microsoft. Aunque el SQL se sigue utilizando mucho hoy en día, están empezando a aparecer nuevos lenguajes de programación. 
-
- 
-
-\textbf{2.14.3 Tipos de bases de datos} 
-
-Existen muchos tipos diferentes de bases de datos. La mejor base de datos para una organización específica depende de cómo pretenda la organización utilizar los datos. 
-
-\begin{enumerate}
-    \item Bases de datos relacionales :
-    Las bases de datos relacionales se hicieron predominantes en la década de 1980. Los elementos de una base de datos relacional se organizan como un conjunto de tablas con columnas y filas. La tecnología de bases de datos relacionales proporciona la forma más eficiente y flexible de acceder a información estructurada. 
-    \item Bases de datos orientadas a objetos:
-     La información de una base de datos orientada a objetos se representa en forma de objetos, como en la programación orientada a objetos.
-    \item Bases de datos distribuidas:
-    Una base de datos distribuida consta de dos o más archivos que se encuentran en sitios diferentes. La base de datos puede almacenarse en varios ordenadores, ubicarse en la misma ubicación física o repartirse en diferentes redes.
-    \item Almacenes de datos:
-     Un repositorio central de datos, un data warehouse es un tipo de base de datos diseñado específicamente para consultas y análisis rápidos.
-    \item Bases de datos NoSQL:
-    Una base de datos NoSQL, o base de datos no relacional, permite almacenar y manipular datos no estructurados y semiestructurados (a diferencia de una base de datos relacional, que define cómo se deben componer todos los datos insertados en la base de datos). Las bases de datos NoSQL se hicieron populares a medida que las aplicaciones web se volvían más comunes y complejas.
-    \item Bases de datos orientadas a grafos:
-    Una base de datos orientada a grafos almacena datos relacionados con entidades y las relaciones entre entidades.
-     
-    \item Bases de datos OLTP:
-     Una base de datos OLTP es una base de datos rápida y analítica diseñada para que muchos usuarios realicen un gran número de transacciones.
-Estas son solo algunas de las varias docenas de tipos de bases de datos que se utilizan hoy en día. Otras bases de datos menos comunes se adaptan a funciones científicas, financieras o de otro tipo muy específicas. Además de los diferentes tipos de bases de datos, los cambios en los enfoques de desarrollo tecnológico y los avances considerables, como la nube y la automatización, están impulsando a las bases de datos en direcciones completamente nuevas. Algunas de las bases de datos más recientes incluyen
-    
-    \item Bases de datos de código abierto:
-     Un sistema de base de datos de código abierto es aquel cuyo código fuente es de código abierto; tales bases de datos pueden ser bases de datos SQL o NoSQL.
-    
-    \item Bases de datos en la nube:
-    Una base de datos en la nube es una recopilación de datos, estructurados o no estructurados, que reside en una plataforma de cloud computing privada, pública o híbrida. Existen dos tipos de modelos de bases de datos en la nube: el modelo tradicional y el de base de datos como servicios (database as a service, DBaaS). Con DBaaS, un proveedor de servicios realiza las tareas administrativas y el mantenimiento.
-    
-    \item Base de datos multimodelo:
-    Las bases de datos multimodelo combinan distintos tipos de modelos de bases de datos en un único servidor integrado. Esto significa que pueden incorporar diferentes tipos de datos.
-   
-    \item Bases de datos de documentos/JSON:
-    Diseñadas para almacenar, recuperar y gestionar información orientada a los documentos, las bases de datos de documentos son una forma moderna de almacenar los datos en formato JSON en lugar de hacerlo en filas y columnas.
-     
-    \item Bases de datos de autogestión:
-    El tipo de base de datos más nuevo e innovador, las bases de datos de autogestión (también conocidas como bases de datos autónomas) están basadas en la nube y utilizan el machine learning para automatizar el ajuste de la base de datos, la seguridad, las copias de seguridad, las actualizaciones y otras tareas de gestión rutinarias que tradicionalmente realizan los administradores de bases de datos.
-\end{enumerate}
-
-\section{SQLITE }
-
- 
-
-\textbf{2.15.1 Definición }
-
-SQLite nació como un motor de bases de datos muy ligero, de código abierto y escrito en C, donde podremos guardar todo tipo de información relacionada con un programa o una app.\cite{softzone2025} Su principal ventaja es que, a diferencia de lo que ocurre con otros motores de base de datos, SQLite funciona como un servidor propio e independiente, evitando tener que realizar consultas externas en procesos separado. 
-
-SQLite hace uso de SQL, un lenguaje específico para trabajar con bases de datos.\cite{firebear2025} Por ello, las consultas y órdenes se pueden enviar a este servidor directamente en este lenguaje. 
-
-Algunos de los usos más comunes de estas bases de datos son: 
-
-\begin{itemize}
-    \item Programas de escritorio y aplicaciones móviles. 
-    \item Sitios web muy ligeros, como páginas estáticas.
-    \item Sitios o sistemas que cuenten con un número relativamente bajo de usuarios, en torno a los 100.000.
-\end{itemize}
-
- 
-
-\textbf{2.15.2 Características y uso }
-
-La primera, y una de las más importantes, es que sus versiones más recientes permiten trabajar sin problemas con bases de datos de hasta 2 TB de tamaño. Además, sus bases de datos cuentan con la mayor parte del estándar SQL-92, por lo que funcionan sin problemas con otros programas que trabajen con instrucciones SQL. También cuenta con un sistema de tipos inusual, asignando cada tipo a valores individuales. Otra característica es que permite que varios procesos o hilos consulten la misma base de datos sin problemas, lo que se traduce en una mejora considerable de rendimiento frente a otras alternativas (aunque, eso sí, las escrituras no pueden ser simultáneas). 
-
-Algunos de los lenguajes de programación que utilizan estas bases de datos ligeras son: 
-
-\begin{itemize}
-    \item Programas escritos en C/C++.
-    \item Software programado en REALbasic, ya que SQLite se encuentra embebido dentro del framework.
-    \item Programas escritos en Perl y Python.
-    \item Usando módulos adicionales, otros lenguajes son compatibles, como Visual Basic 6, Delphi, Java o .NET.
-    \item Desde la versión 5, PHP incluye SQLite. Antes, era necesario recurrir a addons.
-    \item macOS incluye el lenguaje.
-    \item Otros lenguajes y herramientas, como Bennu, AutoIt, Go (el lenguaje de Google) o BitzMax.
-\end{itemize}
-
-\section{DB Browser (SQLIite) }
-
-\textbf{2.16.1 Definición} 
-
-SQLite Browser es un gestor de base de datos que te permite usar y navegar por archivos de una base de datos que esté conformada o sea compatible con SQLite.\cite{bdsqlite2025} Esta herramienta te lleva a modificar, crear y definir elementos de una tabla de datos, así como a importar y exportar elementos desde una tabla en específico, buscar récords o editar y añadir los mismos. 
-
- 
-
-\textbf{2.16.2 Elementos de SQLite Browser} 
-
-Esta es una aplicación que te permitirá realizar una base de datos a partir de una serie variada de elementos.\cite{historiabd2025} Desde la opción «crear una nueva tabla», donde podrás establecer todos los campos; una hoja de datos que te permitirá subir cada uno de los datos que creas necesarios; una opción para editar los datos y las tablas que has subido, y una opción que se denomina «Ejecutar SQL», cuyo objetivo es permitirte ingresar manualmente a cada uno de los datos y campos por medio de comandos. 
-
-\section{Wireframe }
-
-\textbf{2.17.1 Definición} 
-
-Un wireframe es un diagrama visual que esboza el esqueleto de un proyecto o pieza tecnológica.\cite{miro_wireframe2025} A veces se conoce como esquema de la página o plano de la pantalla y muestra cómo se relacionan los elementos entre sí y cómo están estructurados. El wireframing es un proceso de alto nivel. Los diseñadores de experiencia de usuario (UX) suelen utilizarlo para trazar el diseño y la disposición de su trabajo sin entrar en demasiados detalles. Es la primera etapa del proceso de diseño, antes de que se amplíe para añadir más detalles.  
-
-Los wireframes pueden utilizarse para comunicar la estructura general de una página o aplicación de forma simplificada y crear diseños coherentes que satisfagan las necesidades del usuario. Utiliza una herramienta para hacer wireframes para crear fácilmente uno para tus próximos diseños o proyectos. 
-
-\paragraph{Estructura de la página} 
-
-Esboza la estructura de tu página o aplicación móvil. Ayuda a los diseñadores a saber dónde deben ir ciertos elementos y cómo será el diseño en general. 
-
-\paragraph{Arquitectura de la información }
-
-Dentro de la estructura, los diseñadores también tienen que planificar dónde se ubicarán los elementos de la página, lo que se conoce como arquitectura de la información. Los diseñadores pueden organizar dónde deben ir estos elementos dentro de la estructura de la página. 
-
-\paragraph{Flujo de usuarios }
-
-Los diseñadores de UX deben tener en cuenta cómo navegarán los usuarios por la página. Aquí es donde la creación de un wireframe puede ayudar. Obliga a los diseñadores a considerar el cuerpo del contenido desde la perspectiva del usuario. Como resultado, es más probable que creen una página o aplicación que sea fácil de usar. 
-
-\paragraph{Funcionalidad }
-
-Los desarrolladores utilizan un wireframe para visualizar la funcionalidad de una aplicación antes de pasar a las fases de diseño técnico. Pueden ver cómo quieren que funcione y qué recursos necesitan para hacerlo realidad. 
-
-\textbf{2.17.2 ¿Cómo se utilizan los wireframes? }
-
-Los wireframes se utilizan para esbozar tecnología y software, tienen otros fines que abarcan la gestión de proyectos y el desarrollo de productos. 
-
-\textbf{2.17.3 ¿Qué son los wireframes de baja fidelidad?} 
-
-Los wireframes de baja fidelidad son habituales en la creación de aplicaciones. Permiten a los creadores de aplicaciones y diseñadores web esbozar rápidamente sus diseños de wireframes, ayudándoles a visualizar cómo funcionan las cosas desde una perspectiva de alto nivel. Estos diagramas actúan como un plano, por lo que no incluyen grandes niveles de detalle. Si quieres crear un diagrama con más detalles, considera usar un wireframe de alta fidelidad. Un wireframe de alta fidelidad es una representación visual completa de una estructura. Tiene más detalles técnicos y normalmente se puede hacer clic y responder a las acciones del usuario. Esto da a los diseñadores una idea de cómo funcionará el diseño final para los usuarios reales, por lo que es útil para las pruebas de usuario. 
-
-
-\textbf{2.17.4 Tipos de wireframes} 
-
-\begin{enumerate}
-    \item ¿Qué es un wireframe de una aplicación?
-
-
-Un wireframe de aplicaciones muestra todos los elementos de la interfaz de la aplicación móvil. Los equipos lo utilizan durante las primeras fases del desarrollo de la aplicación para determinar el flujo, la funcionalidad y el diseño del software. Un wireframe de una aplicación suele tener características interactivas, lo que lo convierte en una gran manera de visualizar cómo los usuarios interactuarán con la propia aplicación. Al igual que un wireframe de UX, los diseñadores analizan los elementos clave desde la perspectiva del usuario. 
-
- 
-
-\item¿Qué es un wireframe de un sitio web? 
-
- 
-
-Un wireframe de un sitio web organiza los elementos visuales de cada página de un sitio web. Es más detallado que un wireframe de baja calidad y sirve de prototipo para el diseño final. Ofrece a los diseñadores la oportunidad de ver exactamente cómo será la interfaz de usuario y cómo interactuarán los usuarios con ella. También es una herramienta útil para detectar áreas de mejora. Los diseñadores pueden ver el sitio web desde la perspectiva de un visitante real, lo que les permite detectar cualquier error técnico o fallo que pueda afectar a la experiencia del usuario 
-
- 
-
-\item¿Qué es un wireframe de desarrollo de producto? 
-
- 
-
-Aunque normalmente se utilizan para mapear software y tecnología, los jefes de producto también pueden utilizarlos para mejorar sus productos. Los gestores de productos los utilizan para esbozar su visión del desarrollo del producto. Esto incluye su lógica, requisitos técnicos, recursos y nuevas características. La plantilla de podar el árbol de producto es un buen ejemplo de ello. 
-\end{enumerate}
-\section{Mockup }
-
-\textbf{2.18.1 Definición} 
-
-El mockup es un prototipo (ya sea de una página web, diseño o producto) que muestra cómo funcionaría un objeto en el mundo real.\cite{hubspot_mockup2025} Sobre todo, se emplea para mostrar una idea a los prospectos, clientes y compañeros de trabajo sin invertir mucho tiempo, dinero y esfuerzos de diseño. 
-
-\textbf{2.18.2 Para qué sirve un mockup} 
-
-Este recurso es útil en el diseño o aplicaciones web, pues contienen se componen de elementos básicos como tipografía, colores, imágenes, botones y otros más, aunque no cumplan con ninguna función aún. 
-
-\textbf{2.18.2 Qué debe incluir un mockup} 
-
-\begin{itemize}
-    \item Producto: Idea general del producto. La coherencia es algo que muchas veces se pasa por alto, pero es un factor que suma al mensaje que quieres comunicar a tu audiencia y que sirve de guía para añadir los elementos correctos que resuenen en ella.
-
-
-\item Calidad: Cuidar la resolución de la imagen o logotipo que utilizarás, usar una tipografía legible o seleccionar colores que contrasten para resaltarlo.   
-
-\item Contenido: El punto de inicio para algo más grande, sin embargo, esto no significa que debas olvidarte del contenido. Si tu prototipo es para una marca, revista, brochure o cualquier otro producto, es fundamental que su texto se acerque lo mejor posible a la versión final.
-\end{itemize}
-\section{UML}
-
- 
-
-\textbf{2.19.1 Definición} 
-
-El Lenguaje Unificado de Modelado (UML) fue creado para forjar un lenguaje de modelado visual común y semántica y sintácticamente rico para la arquitectura, el diseño y la implementación de sistemas de software complejos, tanto en estructura como en comportamiento.\cite{lucidchart_uml2025} Los diagramas UML describen los límites, la estructura y el comportamiento del sistema y los objetos que contiene. 
-
-UML no es un lenguaje de programación, pero existen herramientas que se pueden usar para generar código en diversos lenguajes usando los diagramas UML. UML guarda una relación directa con el análisis y el diseño orientados a objetos. 
-
- 
-
-\textbf{2.19.2 UML y su función en el modelado y diseño orientados a objetos} 
-
-  
-
-\begin{itemize}
-    \item Hay cuatro categorías de modelos para la resolución de problemas: lenguajes imperativos, funcionales, declarativos y orientados a objetos (OOP). En los lenguajes orientados a objetos, los algoritmos se expresan definiendo 'objetos' y haciendo que los objetos interactúen entre sí. Esos objetos son cosas que deben ser manipuladas y existen en el mundo real. Pueden ser edificios, artefactos sobre un escritorio o seres humanos. Los lenguajes orientados a objetos dominan el mundo de la programación porque modelan los objetos del mundo real. UML es una combinación de varias notaciones orientadas a objetos: Diseño orientado a objetos, técnica de modelado de objetos e ingeniería de software orientada a objetos.
-
-
-\item UML usa las fortalezas de estos tres enfoques para presentar una metodología más uniforme que sea más sencilla de usar. UML representa buenas prácticas para la construcción y documentación de diferentes aspectos del modelado de sistemas de software y de negocios.
-\end{itemize}
-\section{Entidad - Relación} 
-
- 
-
-\textbf{2.20.1 Definición} 
-
-Un diagrama entidad-relación, también conocido como modelo entidad relación o ERD, es un tipo de diagrama de flujo que ilustra cómo las "entidades", como personas, objetos o conceptos, se relacionan entre sí dentro de un sistema.\cite{lucidchart_er2025} Los diagramas ER se usan a menudo para diseñar o depurar bases de datos relacionales en los campos de ingeniería de software, sistemas de información empresarial, educación e investigación. 
-
-Los diagramas de ER se relacionan con los diagramas de estructura de datos (DSD), que se centran en las relaciones de los elementos dentro de las entidades, en lugar de las relaciones entre las entidades mismas. Los diagramas ER a menudo se combinan con los diagramas de flujo de datos (DFD), que trazan el flujo de la información para procesos o sistemas. 
-
-\textbf{2.20.2 Usos de los diagramas entidad-relación} 
-
- 
-
-\begin{itemize}
-    \item Diseño de bases de datos: los diagramas ER se usan para modelar y diseñar bases de datos relacionales, en términos de reglas de negocio y lógicas (en un modelo de datos lógicos) y en términos de la tecnología específica que se implementará (en un modelo de datos físicos). En ingeniería de software, un diagrama ER a menudo es un primer paso para determinar los requisitos de un proyecto de sistemas de información. También se usa más adelante para modelar una base de datos en particular o varias. Una base de datos relacional tiene una tabla relacional equivalente y puede expresarse así potencialmente, según sea necesario.
-
-
-\item Solución de problemas de bases de datos: los diagramas ER se usan para analizar las bases de datos existentes con el fin de hallar y resolver problemas de lógica o implementación. Al dibujar un diagrama se debería descubrir dónde está el problema. 
-
-\item Sistemas de información empresarial: los diagramas se usan para diseñar o analizar las bases de datos relacionales empleadas en procesos de negocio. Cualquier proceso de negocio que utilice datos de campo relacionados con entidades, acciones e interacción puede beneficiarse potencialmente de una base de datos relacional. Puede simplificar procesos, revelar información de forma más sencilla y mejorar los resultados. 
-
-\item Reingeniería de procesos de negocio (BPR): Los diagramas ER ayudan a analizar las bases de datos empleadas en la reingeniería de procesos de negocio y en el modelado de la configuración de una nueva base de datos. 
-
-\item Educación: las bases de datos son el método actual de almacenamiento de información relacional para propósitos educativos y la posterior recuperación. Así, los diagramas ER pueden ser útiles para la planificación de esas estructuras de datos. 
-
-\item Investigación: como hay muchas investigaciones centradas en los datos estructurados, los diagramas ER pueden desempeñar un papel fundamental en la configuración de bases de datos útiles para analizar los datos. 
-\end{itemize}
-\section{Diccionario de datos} 
-
-\textbf{2.21.1 Definición} 
-
-Un Diccionario de Datos en una Base de Datos es una herramienta crucial que sirve como guía para comprender la estructura y el significado de los datos almacenados en una base de datos.\cite{codigosql_diccionario2025} En otras palabras, es como un mapa que te ayuda a navegar a través de un mundo de información. 
-
- 
-
-\textbf{2.21.2 ¿Por qué es Importante un Diccionario de Datos en una Base de Datos?} 
-
-
-\paragraph{Claridad en la Estructura de Datos} 
-
-Imagina una biblioteca sin un catálogo. Sería una tarea desafiante encontrar un libro específico, ¿verdad? De manera similar, en una base de datos, un diccionario de datos proporciona claridad sobre la estructura de los datos. Te dice qué datos se almacenan, cómo se relacionan entre sí y cuál es su significado. 
-
-\paragraph{Facilita la Comunicación }
-
-En entornos empresariales, donde múltiples equipos interactúan con la base de datos, un diccionario de datos actúa como un lenguaje común. Permite que los desarrolladores, administradores y analistas de datos se entiendan mutuamente, evitando malentendidos y errores. 
-
-\paragraph{Mantenimiento Eficiente }
-
-Un diccionario de datos hace que el mantenimiento de la base de datos sea más eficiente. Cuando sabes exactamente qué hace cada dato, es más fácil realizar cambios sin romper otras partes del sistema. 
-
- 
-
-\textbf{2.21.3 Cómo Funciona un Diccionario de Datos en una Base de Datos} 
-
- 
-
-Ahora que entendemos su importancia, exploremos cómo funciona un diccionario de datos en una base de datos: 
-
-\begin{itemize}
-    \item Descripción de Datos: Cada elemento de datos se describe en detalle. Esto incluye su nombre, tipo (número, texto, fecha, etc.), restricciones y relaciones con otros datos.
-
-
-\item Relaciones entre Datos: Un diccionario de datos también muestra cómo se relacionan los datos entre sí. Esto es vital para comprender cómo los datos interactúan dentro de la base de datos. 
-
-\item Metadatos: Además de los detalles de los datos, un diccionario de datos puede incluir metadatos, como la fecha de creación, el autor y las actualizaciones más recientes. 
-\end{itemize}
-\section{Diagrama de flujo }
-
- 
-
-\textbf{2.22.1 Definición} 
-
- 
-
-Un diagrama de flujo es un diagrama que describe un proceso, sistema o algoritmo informático. Se usan ampliamente en numerosos campos para documentar, estudiar, planificar, mejorar y comunicar procesos que suelen ser complejos en diagramas claros y fáciles de comprender.\cite{lucidchart_diagrama2025} Los diagramas de flujo emplean rectángulos, óvalos, diamantes y otras numerosas figuras para definir el tipo de paso, junto con flechas conectoras que establecen el flujo y la secuencia. Pueden variar desde diagramas simples y dibujados a mano hasta diagramas exhaustivos creados por computadora que describen múltiples pasos y rutas. 
-
- 
-
-\textbf{2.22.2 Tipos de diagramas de flujo }
-
- 
-
-\begin{itemize}
-    \item Diagramas de flujo de documentos: Estos "tienen el propósito de mostrar los controles existentes en el flujo de documentos a través de los componentes de un sistema. (...) El diagrama se lee de izquierda a derecha y detalla el flujo de documentos a través de numerosas unidades de negocio".
-
- \item Diagramas de flujo de datos: Estos indican "los controles que rigen los flujos de datos en un sistema. (...) Los diagramas de flujo de datos se usan principalmente para mostrar los canales donde se transmiten los datos a través del sistema en lugar de como se controla el flujo". 
-
- \item Diagramas de flujo de sistemas: Estos "indican el flujo de datos que pasa hacia los componentes principales de un sistema, o a través de ellos, tales como entrada de datos, programas, medios de almacenamiento, procesadores y redes de comunicación". 
-
- \item Diagramas de flujo de programas: Estos muestran "los controles ubicados internamente en un programa dentro de un sistema". 
-
-\end{itemize} 
-
-\textbf{2.22.3 Símbolos de diagramas de flujo }
-
- 
-
-A continuación, te enseñaremos algunos de los nombres de símbolos de diagramas de flujo más comunes. Para obtener una lista más exhaustiva, accede a nuestra completa página de símbolos de diagramas de flujo. 
-
-\begin{itemize}
-    \item Terminal/Terminador,
-    \item Proceso,
-    \item Documento,
-    \item Decisión,
-    \item Datos o entrada/salida,
-    \item Datos almacenados,
-    \item Flecha de flujo,
-    \item Comentario o anotación,
-    \item Proceso predefinido,
-    \item Referencia/conector dentro de la página,
-    \item Referencia/conector fuera de la página.
-\end{itemize}
-
-\section{Diagrama de navegación }
-
- 
-
-\textbf{2.23.1 Definición} 
-
- 
-
-Un mapa de navegación web es una representación visual de las páginas que conforman un sitio web y la información que contendrán.\cite{hubspot_mapa_navegacion2025} Permite hacer una jerarquía fácilmente comprensible y facilitar que los usuarios puedan acceder a cada contenido de manera intuitiva y ordenada. 
-
- 
-
-\textbf{2.23.2 Características de un mapa de navegación web} 
-
- 
-
-Estas son las características esenciales del mapa de navegación que dará una estructura simple y accesible a tu web. 
-
- 
-
-\textbf{2.23.3 Contempla diferentes categorías de navegación} 
-
-Hay tres categorías básicas para jerarquizar un sitio web: 
-
-\begin{itemize}
-    \item Navegación por estructura: muestra la relación entre un tema principal y los subtemas o contenidos asociados que depende de este. Ejemplo: tema «Sobre nuestra empresa» con subtemas «Trabaja con nosotros» e «Historia».
-    \item Asociativa: relaciona diversas páginas que tienen contenidos similares, incluso si no están bajo la misma estructura. Ejemplo: página de blog que conecta con una landing page de producto.
-    \item Utilitaria: integra contenidos que muchas veces son independientes de la estructura jerárquica. Ejemplo: «Políticas de privacidad» y «Contacto».
-\end{itemize}
+En el Sistema Web de Registro y Control de Asistencia AIFA, el despliegue se realizó en una instancia de AWS, donde se configuraron los servicios necesarios para ejecutar la aplicación y permitir su acceso mediante un dominio de DuckDNS. Esta implementación permite utilizar el módulo Kiosco desde una tableta y el módulo administrativo desde una computadora portátil, mediante una conexión web segura. De esta manera, el sistema se encuentra disponible para realizar las operaciones de registro, administración y consulta de asistencia desde diferentes dispositivos.
