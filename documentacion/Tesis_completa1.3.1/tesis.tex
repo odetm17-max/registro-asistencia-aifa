@@ -151,9 +151,19 @@ TEXCOCO, EDO. MÉX. \hspace{3cm} ENERO 2027 \\
 %\begin{spacing}{1.5}
     \tableofcontents
     \newpage
-    \listoffigures
+    \begingroup
+      \makeatletter
+      \renewcommand{\numberline}[1]{Figura #1.\hspace{1em}}
+      \makeatother
+      \listoffigures
+    \endgroup
     \newpage
-    \listoftables    
+    \begingroup
+      \makeatletter
+      \renewcommand{\numberline}[1]{Tabla #1.\hspace{1em}}
+      \makeatother
+      \listoftables
+    \endgroup
     \newpage
     %\input{acronimos.tex}
 %\end{spacing}
