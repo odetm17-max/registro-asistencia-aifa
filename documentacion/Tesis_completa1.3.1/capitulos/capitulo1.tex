@@ -24,22 +24,29 @@ Carga Aérea Consolidada, S. A. de C. V. es la organización en la que se desarr
 Para el desarrollo del proyecto, el área de Recursos Humanos representa un elemento importante, debido a que es la responsable de realizar las actividades relacionadas con la administración y el seguimiento de la asistencia del personal. Estas actividades requieren disponer de información organizada sobre los movimientos registrados durante la jornada laboral, con el propósito de facilitar su consulta y revisión.
 
 
-\section{Descripción del proceso actual}
+\section*{1.2. Descripción del proceso actual}
+\addcontentsline{toc}{section}{1.2. Descripción del proceso actual}
 
-Actualmente, el registro de asistencia del personal de Carga Aérea Consolidada, S. A. de C. V., en el Aeropuerto Internacional Felipe Ángeles se realiza mediante un lector de huella digital. A través de este dispositivo, los empleados registran los movimientos correspondientes a su jornada laboral: entrada, salida a comer, regreso de comida y salida.
+Actualmente, el registro de asistencia del personal de Carga Aérea Consolidada, S. A. de C. V., en el Aeropuerto Internacional Felipe Ángeles se realiza mediante un reloj checador de huella digital. Los empleados utilizan este dispositivo para registrar los cuatro movimientos correspondientes a su jornada laboral: entrada, salida a comer, regreso de comida y salida.
 
-Durante este proceso pueden presentarse dificultades en la lectura de las huellas digitales, lo que ocasiona lentitud y tiempos de espera para los empleados que necesitan realizar su registro. Asimismo, las modificaciones en la hora configurada del dispositivo pueden afectar la confiabilidad de los horarios registrados.
+Para realizar el registro, cada empleado coloca su dedo en el lector del dispositivo, el cual verifica su huella digital para identificarlo y guardar el movimiento junto con la hora. Posteriormente, los datos almacenados en el reloj checador se extraen y se concentran manualmente en hojas de cálculo de Excel.
 
-Una vez realizados los registros en el dispositivo, la información debe extraerse y concentrarse manualmente en hojas de cálculo de Excel para visualizar, organizar y revisar los movimientos. Este procedimiento requiere tiempo adicional por parte de la responsable de Recursos Humanos y dificulta disponer de información centralizada y actualizada para su consulta administrativa.
+La responsable de Recursos Humanos utiliza estos archivos para organizar, revisar y dar seguimiento a los movimientos de asistencia del personal.
 
+\begin{figure}[H]
+    \centering
+    \caption{Reloj checador de huella digital utilizado para el registro de asistencia del personal.}
+    \label{fig:reloj-checador-huella}
+\end{figure}
 
-\section{Planteamiento del problema}
+\section*{1.3. Planteamiento del problema}
+\addcontentsline{toc}{section}{1.3. Planteamiento del problema}
 
-En Carga Aérea Consolidada, S. A. de C. V., el control de asistencia del personal en el Aeropuerto Internacional Felipe Ángeles se realiza actualmente mediante un lector de huella digital. En la práctica cotidiana, este mecanismo puede presentar errores o lentitud durante la lectura de la huella, lo que genera demoras para los empleados siguientes, quienes deben esperar a que el dispositivo complete el proceso. Asimismo, las modificaciones en la hora configurada del dispositivo y la necesidad de reunir, concentrar y revisar manualmente los datos representan dificultades adicionales para el seguimiento de la asistencia.
+El control de asistencia del personal presenta dificultades relacionadas con la eficiencia del registro, la confiabilidad de los horarios y la administración de la información. La lectura de huellas digitales puede ser lenta o presentar errores, ocasionando tiempos de espera para los empleados. Además, las modificaciones en la hora configurada del dispositivo pueden generar inconsistencias en los horarios registrados.
 
-Esta dinámica dificulta mantener un seguimiento continuo y ordenado de la jornada laboral, especialmente cuando se requiere controlar los cuatro movimientos del día (entrada, salida a comer, regreso de comida y salida) y disponer de información centralizada para su consulta y revisión administrativa.
+Por otra parte, la concentración manual de los registros en hojas de cálculo representa una actividad adicional para Recursos Humanos y dificulta contar con información centralizada para su consulta oportuna. Estas condiciones limitan la agilidad del seguimiento administrativo y hacen necesario contar con un sistema que facilite tanto el registro como la gestión de la información.
 
-Ante esta situación, surge la necesidad de desarrollar el Sistema Web de Registro y Control de Asistencia AIFA, con el propósito de agilizar el registro del personal mediante reconocimiento facial, incorporar evidencia fotográfica en cada movimiento y centralizar la información para facilitar su consulta y administración.
+Por lo anterior, se plantea el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA, que permita agilizar el registro del personal mediante reconocimiento facial, generar evidencia fotográfica de cada movimiento y centralizar los registros para facilitar su consulta y administración.
 
 
 \section{Justificación}
@@ -90,44 +97,31 @@ Por otra parte, los empleados se benefician al contar con un módulo Kiosco que 
 De esta manera, el sistema facilita tanto las actividades de administración y supervisión de la asistencia como el proceso de registro de los movimientos de los empleados.
 
 
-\section{Alcance}
+\section*{1.5 Alcance}\addcontentsline{toc}{section}{1.5 Alcance}
 
-El proyecto contempla el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA, integrado por un módulo administrativo y un módulo Kiosco, con el propósito de facilitar el registro, la administración y la consulta de los movimientos de asistencia del personal. Asimismo, comprende la integración de los servicios necesarios para su funcionamiento y su despliegue en un entorno accesible mediante conexión a internet.
-\subsection{Dentro del alcance}
+El proyecto contempla el desarrollo del Sistema Web de Registro y Control de Asistencia AIFA, integrado por un módulo Administrativo y un módulo Kiosco, con el propósito de facilitar el registro, la administración y la consulta de los movimientos de asistencia del personal. Asimismo, comprende la integración de los servicios necesarios para su funcionamiento y su despliegue en un entorno accesible mediante conexión a Internet.
 
 El desarrollo del sistema comprende las siguientes funcionalidades y actividades:
+
 \begin{itemize}
-    \item Gestión de la información de los empleados mediante el módulo administrativo.
+    \item Gestión de la información de los empleados mediante el módulo Administrativo.
     \item Registro de los movimientos de asistencia mediante el módulo Kiosco.
     \item Control de los cuatro movimientos de la jornada laboral: entrada, salida a comer, regreso de comida y salida.
     \item Integración de un servicio de reconocimiento facial para apoyar la identificación de los empleados durante el registro.
-    \item Captura y almacenamiento de evidencia fotográfica asociada a cada movimiento de asistencia.
-    \item Almacenamiento de la información mediante una base de datos relacional en PostgreSQL.
-    \item Consulta de los registros de asistencia desde el módulo administrativo.
+    \item Captura de evidencia fotográfica asociada a cada movimiento de asistencia y almacenamiento de los archivos correspondientes.
+    \item Almacenamiento de la información de empleados, biometrías y movimientos de asistencia en una base de datos relacional PostgreSQL.
+    \item Consulta de los registros de asistencia desde el módulo Administrativo.
     \item Generación de reportes y exportación de información de asistencia a archivos de Excel.
-    \item Registro en base de datos de operaciones administrativas mediante mecanismos de auditoría.
+    \item Registro de operaciones administrativas relevantes mediante mecanismos de auditoría.
     \item Consulta y selección de información mediante los catálogos disponibles en el sistema.
-    \item Despliegue del sistema en un entorno de AWS y configuración del acceso mediante un dominio dinámico de DuckDNS.
-    \item Realización de pruebas funcionales y de acceso desde distintos dispositivos para comprobar la operación de los módulos.
-\end{itemize}
-\subsection{Fuera del alcance}
-
-El proyecto no contempla las siguientes funcionalidades o actividades:
-\begin{itemize}
-    \item Administración de nóminas, cálculo de salarios o procesamiento de pagos al personal.
-    \item Aplicación automática de sanciones o descuentos por retardos, faltas o incumplimientos de horarios.
-    \item Importación de información de empleados mediante archivos de Excel.
-    \item Creación, modificación y eliminación de los catálogos de sedes, áreas y turnos desde el módulo administrativo.
-    \item Integración con otros sistemas externos de gestión empresarial o de recursos humanos.
+    \item Despliegue del sistema en un entorno de AWS y configuración del acceso mediante dominios de DuckDNS.
+    \item Realización de pruebas funcionales y comprobaciones de acceso desde distintos dispositivos para verificar el funcionamiento de los módulos y la integración de sus componentes.
 \end{itemize}
 \section{Limitaciones}
 
-El funcionamiento del sistema depende de la disponibilidad de los servicios que lo integran, como el backend, la base de datos y el servicio de reconocimiento facial. Por lo tanto, las interrupciones en alguno de estos componentes pueden afectar el registro o la consulta de la información.
-
-El reconocimiento facial puede verse influido por factores externos, como las condiciones de iluminación, la posición del rostro, la calidad de la cámara y las características de las imágenes utilizadas durante el registro biométrico. Estas condiciones pueden afectar la precisión del proceso de identificación.
-
-Asimismo, la identificación depende de que la información de los empleados y sus datos biométricos se encuentren registrados correctamente. La calidad de estos datos influye en los resultados del reconocimiento facial.
-
-El sistema se desarrolla considerando los requerimientos establecidos para el proyecto. Por ello, las políticas internas relacionadas con horarios laborales, tolerancias, tiempos de comida y administración del personal dependen de las disposiciones que establezca o autorice la empresa.
-
-Finalmente, la validación del sistema está delimitada por las funcionalidades desarrolladas, las condiciones de operación disponibles y las pruebas que puedan realizarse durante el periodo de desarrollo del proyecto. Por esta razón, los resultados obtenidos corresponden a las condiciones en las que se lleven a cabo dichas pruebas.
+\begin{itemize}
+    \item Disponibilidad de los servicios: El funcionamiento del sistema depende de la disponibilidad de los servicios que lo integran, como el backend, la base de datos y el servicio de reconocimiento facial. Las interrupciones en alguno de estos componentes pueden afectar el registro o la consulta de información.
+    \item Condiciones del reconocimiento facial: La identificación puede verse influida por factores externos, como las condiciones de iluminación, la posición del rostro, la calidad de la cámara y las características de las imágenes utilizadas durante el registro biométrico. Estas condiciones pueden afectar la precisión del proceso de identificación.
+    \item Calidad de los datos biométricos: La identificación depende de que la información de los empleados y sus datos biométricos se encuentren registrados correctamente. La calidad de estos datos influye en los resultados del reconocimiento facial.
+    \item Políticas internas de la empresa: El sistema se desarrolla considerando los requerimientos establecidos para el proyecto. Por ello, las políticas relacionadas con horarios laborales, tolerancias, tiempos de comida y administración del personal dependen de las disposiciones que establezca o autorice la empresa.
+\end{itemize}

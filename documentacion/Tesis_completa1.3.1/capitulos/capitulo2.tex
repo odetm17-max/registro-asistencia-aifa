@@ -12,13 +12,13 @@ El control de asistencia ha evolucionado mediante herramientas digitales orienta
 \hline
 \textbf{Autor y año} & \textbf{Enfoque} & \textbf{Tecnología o mecanismo} & \textbf{Aportación al proyecto} \\
 \hline
-Carhuapoma Romero (2023) \cite{carhuapoma2023} & Control de asistencia empresarial & Sistema web & Referente para la centralización y administración de registros de asistencia. \\
+Carhuapoma Romero (2023) \cite{carhuapoma2023} & Control de asistencia empresarial & Sistema web & Sirve de base para centralizar y administrar los registros de asistencia en línea. \\
 \hline
-Bohórquez Tinizaray (2024) \cite{bohorquez2024} & Gestión de asistencia institucional & PHP, MySQL y MVC & Referente para la organización modular y las funciones administrativas. \\
+Bohórquez Tinizaray (2024) \cite{bohorquez2024} & Gestión de asistencia institucional & PHP, MySQL y MVC & Orienta la organización modular y la separación de las funciones administrativas. \\
 \hline
-Saldaña Ochavano (2024) \cite{saldana2024} & Registro de asistencia para pequeñas y medianas empresas & Códigos QR & Referente para la automatización de la identificación durante el registro. \\
+Saldaña Ochavano (2024) \cite{saldana2024} & Registro de asistencia para pequeñas y medianas empresas & Códigos QR & Aporta la idea de automatizar la identificación del personal durante el registro. \\
 \hline
-Mohd Kamil et al. (2023) \cite{mohdkamil2023} & Registro de asistencia en línea & Reconocimiento facial y detección de cubrebocas & Referente para la incorporación de técnicas de reconocimiento facial. \\
+Mohd Kamil et al. (2023) \cite{mohdkamil2023} & Registro de asistencia en línea & Reconocimiento facial y detección de cubrebocas & Fundamenta la incorporación de técnicas de reconocimiento facial en el sistema. \\
 \hline
 \end{tabular}
 \caption{Tabla del estado del arte de sistemas de control de asistencia.}
@@ -31,9 +31,7 @@ A partir de las investigaciones revisadas, se observa que el control de asistenc
 
 Tomando como referencia estos aportes, el Sistema Web de Registro y Control de Asistencia AIFA integra el reconocimiento facial como mecanismo de identificación mediante un módulo Kiosco, complementado con un módulo administrativo para gestionar la información de los empleados y consultar sus registros. Asimismo, incorpora una base de datos relacional para mantener centralizada la información y evidencia fotográfica asociada a cada movimiento de asistencia. De esta manera, el proyecto reúne elementos de las soluciones revisadas y los adapta a las necesidades de Carga Aérea Consolidada, S. A. de C. V., mediante una herramienta que integra el registro, la administración y la consulta de la asistencia del personal.
 
-\section{Marco teórico}
-
-\subsection*{2.3.1 Sistemas de información}\addcontentsline{toc}{subsection}{2.3.1 Sistemas de información}
+\subsection*{2.3 Sistemas de información}\addcontentsline{toc}{section}{\protect\numberline{2.3}Sistemas de información}
 
 Un sistema de información es un conjunto organizado de elementos que trabajan de manera conjunta para recopilar, procesar, almacenar y distribuir información, con la finalidad de apoyar las actividades y la toma de decisiones dentro de una organización. Estos sistemas permiten transformar los datos obtenidos de diferentes fuentes en información útil para las personas que realizan actividades administrativas u operativas. Para su funcionamiento intervienen distintos elementos, entre ellos las personas que utilizan el sistema, los datos que se recopilan, los procesos que permiten su tratamiento y los recursos tecnológicos empleados para almacenar y consultar la información \cite{marin2017sistemas,torres2017sistemas}.
 
@@ -41,7 +39,7 @@ El funcionamiento de un sistema de información comprende la entrada de datos, s
 
 En el ámbito laboral, los sistemas de información pueden utilizarse para administrar los datos de los empleados y mantener un registro de los movimientos relacionados con su jornada de trabajo. Mediante estas herramientas es posible recopilar los registros de entrada y salida, almacenar la información correspondiente a cada empleado y facilitar su consulta por parte del personal administrativo. De esta manera, constituyen una base para desarrollar soluciones tecnológicas orientadas al control y seguimiento de la asistencia dentro de las organizaciones.
 
-\subsection*{2.3.2. Sistemas de información web}\addcontentsline{toc}{subsection}{2.3.2. Sistemas de información web}
+\subsection*{2.4 Sistemas de información web}\addcontentsline{toc}{section}{\protect\numberline{2.4}Sistemas de información web}
 
 Los sistemas de información web son aplicaciones que permiten gestionar, procesar y consultar información mediante un navegador web, utilizando una conexión a una red para comunicarse con los servicios que proporcionan sus funcionalidades. A diferencia de los programas que requieren instalarse individualmente en cada equipo, estas aplicaciones pueden utilizarse desde distintos dispositivos mediante una dirección web, siempre que cuenten con acceso al sistema y se cumplan las condiciones necesarias para su funcionamiento. Su propósito es facilitar el acceso a la información y ofrecer herramientas para realizar actividades específicas desde una interfaz accesible para los usuarios \cite{uamAplicacionesWeb}.
 
@@ -57,7 +55,7 @@ En las organizaciones, los sistemas de información web representan una alternat
 
 El Sistema Web de Registro y Control de Asistencia AIFA se desarrolla bajo este enfoque, ya que integra un módulo Kiosco para registrar los movimientos de asistencia del personal y un módulo administrativo para gestionar empleados, consultar registros y generar reportes. Ambos módulos pueden utilizarse desde diferentes dispositivos mediante el dominio configurado para el sistema, permitiendo centralizar las operaciones y la información en una plataforma web.
 
-\subsection*{2.3.3. Control y gestión de asistencia}\addcontentsline{toc}{subsection}{2.3.3. Control y gestión de asistencia}
+\subsection*{2.5 Control y gestión de asistencia}\addcontentsline{toc}{section}{\protect\numberline{2.5}Control y gestión de asistencia}
 
 El control de asistencia es el proceso mediante el cual una organización registra y supervisa la presencia de sus empleados durante las jornadas laborales. Su finalidad es mantener información sobre los horarios y movimientos del personal, permitiendo conocer cuándo inicia y termina sus actividades, así como identificar los registros correspondientes a su jornada. Esta actividad forma parte de la administración de recursos humanos, debido a que proporciona información necesaria para dar seguimiento al cumplimiento de los horarios establecidos y organizar las actividades laborales.
 
@@ -76,7 +74,7 @@ En el Sistema Web de Registro y Control de Asistencia AIFA, este proceso contemp
 
 Cada movimiento se registra mediante el módulo Kiosco, que utiliza reconocimiento facial para identificar al empleado y captura una fotografía como evidencia. La información obtenida se almacena en una base de datos relacional y puede consultarse desde el módulo administrativo, donde se facilita la revisión de los registros y la generación de reportes de asistencia.
 
-\subsection*{2.3.4. Arquitectura cliente-servidor}\addcontentsline{toc}{subsection}{2.3.4. Arquitectura cliente-servidor}
+\subsection*{2.6 Arquitectura cliente-servidor}\addcontentsline{toc}{section}{\protect\numberline{2.6}Arquitectura cliente-servidor}
 
 La arquitectura cliente-servidor es un modelo de comunicación en el que las funciones de un sistema se distribuyen entre dos componentes principales: el cliente y el servidor. El cliente es el elemento que solicita información o servicios, mientras que el servidor recibe dichas solicitudes, las procesa y devuelve una respuesta. Esta comunicación permite que diferentes dispositivos utilicen los recursos de un sistema sin necesidad de ejecutar directamente todos los procesos en cada equipo. Generalmente, el intercambio de información se realiza mediante una red y protocolos de comunicación que establecen las reglas para enviar y recibir solicitudes \cite{mdnClienteServidor}.
 
@@ -92,7 +90,7 @@ En esta arquitectura, la comunicación sigue un ciclo de solicitud y respuesta:
 
 El Sistema Web de Registro y Control de Asistencia AIFA utiliza este modelo para comunicar sus módulos Kiosco y administrativo con el backend. El Kiosco envía las fotografías capturadas durante el registro para que el servidor coordine el proceso de identificación y almacenamiento de la asistencia. Por su parte, el módulo administrativo realiza solicitudes para gestionar empleados, consultar registros y obtener reportes. El backend procesa estas operaciones y se comunica con la base de datos PostgreSQL y con el servicio de reconocimiento facial, permitiendo que los diferentes componentes trabajen de manera integrada.
 
-\subsection*{2.3.5 Interfaces de programación de aplicaciones (API)}\addcontentsline{toc}{subsection}{2.3.5 Interfaces de programación de aplicaciones (API)}
+\subsection*{2.7 Interfaces de programación de aplicaciones (API)}\addcontentsline{toc}{section}{\protect\numberline{2.7}Interfaces de programación de aplicaciones (API)}
 
 Una interfaz de programación de aplicaciones, conocida como API por sus siglas en inglés (Application Programming Interface), es un conjunto de reglas y mecanismos que permite que diferentes aplicaciones o componentes de software se comuniquen e intercambien información. Mediante una API, un sistema puede solicitar operaciones o datos a otro componente sin necesitar conocer todos los detalles de su implementación interna. Esto facilita la integración de servicios y permite establecer una comunicación organizada entre las distintas partes de una aplicación \cite{awsAPIRest}.
 
@@ -102,7 +100,7 @@ Las API permiten separar las responsabilidades de los componentes de un sistema 
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, las API permiten la comunicación entre los módulos Kiosco y administrativo con el backend desarrollado mediante Express. A través de sus endpoints se realizan operaciones relacionadas con la autenticación, la gestión de empleados, la consulta de asistencias y la generación de reportes. Además, el backend se comunica con el servicio de reconocimiento facial desarrollado con FastAPI para procesar las imágenes y obtener la identificación correspondiente. Esta integración permite coordinar las funciones del sistema y mantener centralizado el procesamiento de las operaciones.
 
-\subsection*{2.3.6 Interfaces de usuario (UI) y experiencia de usuario (UX)}\addcontentsline{toc}{subsection}{2.3.6 Interfaces de usuario (UI) y experiencia de usuario (UX)}
+\subsection*{2.8 Interfaces de usuario (UI) y experiencia de usuario (UX)}\addcontentsline{toc}{section}{\protect\numberline{2.8}Interfaces de usuario (UI) y experiencia de usuario (UX)}
 
 La interfaz de usuario (UI, por sus siglas en inglés User Interface) comprende los elementos visuales e interactivos mediante los cuales una persona utiliza un sistema informático. Entre estos elementos se encuentran los botones, formularios, menús, campos de entrada, mensajes y componentes gráficos que permiten realizar diferentes operaciones. Su diseño busca organizar la información y presentar las funciones de manera clara, facilitando que los usuarios comprendan cómo interactuar con la aplicación. En los sistemas web, la interfaz constituye el medio principal de comunicación entre el usuario y las funcionalidades disponibles.
 
@@ -112,7 +110,7 @@ El diseño de UI y UX requiere considerar la organización de los elementos, la 
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, estos principios se consideran en el diseño de los módulos Kiosco y administrativo. El Kiosco presenta una interfaz orientada al registro de asistencia mediante la cámara, mostrando la información necesaria para que el empleado identifique el resultado de la operación. Por su parte, el módulo administrativo organiza las funciones de gestión de empleados, consulta de asistencias y generación de reportes mediante elementos de navegación y formularios. Además, las interfaces consideran el uso desde distintos dispositivos, como tabletas y computadoras, de acuerdo con las actividades que realiza cada tipo de usuario.
 
-\subsection*{2.3.7 Desarrollo frontend}\addcontentsline{toc}{subsection}{2.3.7 Desarrollo frontend}
+\subsection*{2.9 Frontend}\addcontentsline{toc}{section}{\protect\numberline{2.9}Frontend}
 
 El desarrollo frontend comprende la creación de la parte visual e interactiva de una aplicación, es decir, los elementos que permiten a los usuarios visualizar información y realizar operaciones mediante una interfaz. En las aplicaciones web, el frontend se ejecuta principalmente en el navegador y se encarga de presentar los contenidos, recibir las acciones del usuario y comunicarse con los servicios del backend para obtener o enviar información. Su desarrollo considera la organización de los componentes visuales, la navegación entre las diferentes vistas y la adaptación de la interfaz a las necesidades de los usuarios.
 
@@ -122,7 +120,7 @@ Otra herramienta utilizada en el desarrollo frontend es Vite, que proporciona un
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, React y TypeScript se utilizan para desarrollar los módulos Kiosco y administrativo, mientras que Vite proporciona el entorno de desarrollo y compilación de las aplicaciones. El módulo Kiosco presenta la interfaz para realizar el registro de asistencia mediante la cámara, mientras que el módulo administrativo permite gestionar empleados, consultar registros y generar reportes. De esta manera, el frontend proporciona los elementos visuales y las interacciones necesarias para que cada usuario realice las operaciones correspondientes.
 
-\subsection*{2.3.8 Desarrollo backend}\addcontentsline{toc}{subsection}{2.3.8 Desarrollo backend}
+\subsection*{2.10 Backend}\addcontentsline{toc}{section}{\protect\numberline{2.10}Backend}
 
 El desarrollo backend comprende la programación de los procesos que se ejecutan del lado del servidor y que permiten atender las operaciones solicitadas desde una aplicación. Esta parte del sistema se encarga de procesar las peticiones recibidas, validar la información, ejecutar las reglas de negocio y comunicarse con los recursos necesarios para completar cada operación. A diferencia del frontend, que se enfoca en la interacción con los usuarios, el backend concentra la lógica que determina cómo se procesan y administran los datos de la aplicación.
 
@@ -132,7 +130,7 @@ También existen tecnologías orientadas al desarrollo de servicios mediante Pyt
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, Node.js y Express se utilizan para desarrollar el backend principal, encargado de gestionar las solicitudes de los módulos Kiosco y administrativo, aplicar las validaciones correspondientes y coordinar las operaciones con la base de datos PostgreSQL. Por otra parte, Python y FastAPI se emplean en el servicio independiente de reconocimiento facial, que procesa las imágenes recibidas y proporciona los resultados necesarios para apoyar la identificación de los empleados. La comunicación entre ambos servicios permite integrar el reconocimiento facial con el proceso de registro de asistencia.
 
-\subsection*{2.3.9. Visión por computadora}\addcontentsline{toc}{subsection}{2.3.9. Visión por computadora}
+\subsection*{2.11 Visión por computadora}\addcontentsline{toc}{section}{\protect\numberline{2.11}Visión por computadora}
 
 La visión por computadora es un área de la informática que estudia los métodos y técnicas utilizados para que los sistemas computacionales puedan obtener, procesar y analizar información a partir de imágenes o videos. Su finalidad es identificar características visuales, reconocer objetos y obtener información del entorno mediante algoritmos que interpretan los datos contenidos en las imágenes. Para ello, se utilizan diferentes operaciones de procesamiento que permiten mejorar, transformar y analizar el contenido visual \cite{mery2004VisionComputador}.
 
@@ -149,7 +147,7 @@ Una de las aplicaciones de la visión por computadora es la detección y el reco
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, la visión por computadora se utiliza como fundamento del servicio de reconocimiento facial. Durante el registro, el sistema recibe una fotografía capturada mediante la cámara del módulo Kiosco y la procesa para localizar el rostro y obtener información que permita compararlo con los registros biométricos almacenados. Este procedimiento permite apoyar la identificación del empleado antes de continuar con las validaciones y el registro del movimiento de asistencia.
 
-\subsection*{2.3.10 Inteligencia artificial}\addcontentsline{toc}{subsection}{2.3.10 Inteligencia artificial}
+\subsection*{2.12 Inteligencia artificial}\addcontentsline{toc}{section}{\protect\numberline{2.12}Inteligencia artificial}
 
 La inteligencia artificial (IA) es un área de la informática que se enfoca en el desarrollo de sistemas capaces de realizar tareas que normalmente requieren capacidades asociadas con la inteligencia humana, como el reconocimiento de patrones, el análisis de información, la interpretación de datos y la generación de resultados a partir de diferentes entradas. Para ello, utiliza métodos y modelos computacionales que permiten procesar información y producir respuestas de acuerdo con los objetivos para los que fueron diseñados \cite{csetGlosarioIA,fdaGlossaryAI}.
 
@@ -159,7 +157,7 @@ En el reconocimiento facial, la inteligencia artificial se utiliza para analizar
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, la inteligencia artificial se aplica mediante el servicio de reconocimiento facial, que utiliza modelos especializados para detectar rostros y generar representaciones faciales. Estos resultados se emplean para comparar la imagen capturada en el módulo Kiosco con la información biométrica registrada de los empleados, apoyando su identificación durante el proceso de asistencia.
 
-\subsection*{2.3.11. Aprendizaje automático (Machine Learning)}\addcontentsline{toc}{subsection}{2.3.11. Aprendizaje automático (Machine Learning)}
+\subsection*{2.13 Aprendizaje automático (Machine Learning)}\addcontentsline{toc}{section}{\protect\numberline{2.13}Aprendizaje automático (Machine Learning)}
 
 El aprendizaje automático (Machine Learning) es una rama de la inteligencia artificial que permite desarrollar modelos computacionales capaces de identificar patrones y relaciones a partir de datos. En lugar de depender exclusivamente de instrucciones programadas para cada situación, estos modelos utilizan información de entrenamiento para ajustar su funcionamiento y generar resultados ante nuevos datos. Su aplicación permite resolver tareas como la clasificación, la predicción, la detección de patrones y el reconocimiento de información \cite{googleMLIntro,googleCloudML}.
 
@@ -177,7 +175,7 @@ Cada enfoque se utiliza de acuerdo con las características del problema que se 
 
 En el reconocimiento facial, el aprendizaje automático permite utilizar modelos que analizan características de los rostros y generan representaciones que pueden compararse para determinar su similitud. En el Sistema Web de Registro y Control de Asistencia AIFA, esta técnica se aplica mediante el modelo FaceNet512, utilizado por el servicio de reconocimiento facial para generar representaciones numéricas de los rostros. Estas representaciones se comparan con los datos biométricos previamente registrados para apoyar la identificación de los empleados durante el proceso de asistencia.
 
-\subsection*{2.3.12 Biometría}\addcontentsline{toc}{subsection}{2.3.12 Biometría}
+\subsection*{2.14 Biometría}\addcontentsline{toc}{section}{\protect\numberline{2.14}Biometría}
 
 La biometría es el conjunto de técnicas y procedimientos que permiten identificar o verificar la identidad de una persona mediante el análisis de características físicas o conductuales. Entre las características físicas se encuentran las huellas dactilares, el iris, la geometría de la mano y los rasgos faciales; mientras que las características conductuales pueden incluir patrones de voz o formas de interacción. Estos mecanismos se utilizan en diferentes sistemas de seguridad y control de acceso debido a que permiten asociar determinados rasgos con una persona \cite{romero2019_biometricos,inai2018_biometricos}.
 
@@ -187,7 +185,7 @@ La información biométrica requiere medidas de protección debido a que está r
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, la biometría se utiliza mediante el reconocimiento facial. Durante el registro de un empleado se capturan imágenes de su rostro para generar y almacenar representaciones biométricas que posteriormente se utilizan en el proceso de identificación. Cuando el empleado realiza un movimiento de asistencia desde el módulo Kiosco, el servicio facial procesa la fotografía capturada y compara la representación obtenida con la información biométrica registrada, proporcionando un resultado que el backend utiliza para continuar con las validaciones correspondientes.
 
-\subsection*{2.3.13 Reconocimiento facial}\addcontentsline{toc}{subsection}{2.3.13 Reconocimiento facial}
+\subsection*{2.15 Reconocimiento facial}\addcontentsline{toc}{section}{\protect\numberline{2.15}Reconocimiento facial}
 
 El reconocimiento facial es una técnica biométrica que permite identificar o verificar a una persona mediante el análisis de las características de su rostro. Este procedimiento utiliza algoritmos de visión por computadora y modelos de aprendizaje automático para localizar rostros en imágenes, extraer sus características y compararlas con información biométrica previamente registrada. Su aplicación permite incorporar mecanismos automatizados de identificación en sistemas de control de acceso, seguridad y gestión de personas \cite{cadena2017_reconocimiento,schroff2015_facenet}.
 
@@ -199,7 +197,7 @@ La comparación de las representaciones faciales puede realizarse mediante métr
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, el reconocimiento facial se implementa mediante un servicio desarrollado con FastAPI que integra YuNet y FaceNet512 a través de DeepFace. YuNet se utiliza para detectar los rostros presentes en la fotografía, mientras que FaceNet512 genera las representaciones numéricas que se comparan con los registros biométricos de los empleados. El resultado de este proceso se envía al backend para que continúe con las validaciones de identidad, estado del empleado y secuencia de asistencia antes de almacenar el movimiento correspondiente.
 
-\subsection*{2.3.14 Bases de datos relacionales}\addcontentsline{toc}{subsection}{2.3.14 Bases de datos relacionales}
+\subsection*{2.16 Bases de datos relacionales}\addcontentsline{toc}{section}{\protect\numberline{2.16}Bases de datos relacionales}
 
 Una base de datos relacional es un sistema de organización de información que utiliza tablas para almacenar datos relacionados entre sí. Cada tabla está compuesta por filas, que representan registros, y columnas, que definen los atributos de la información almacenada. Este modelo permite estructurar los datos de manera organizada y establecer relaciones entre diferentes conjuntos de información mediante campos que funcionan como identificadores. Su utilización facilita la consulta, actualización y administración de los datos de una aplicación \cite{teorey2005DatabaseModeling}.
 
@@ -211,7 +209,7 @@ PostgreSQL es un sistema gestor de bases de datos relacionales de código abiert
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, PostgreSQL se utiliza para almacenar la información de los empleados, administradores, sedes, áreas, turnos, datos biométricos, registros de asistencia, fotografías y movimientos de auditoría. Las tablas se relacionan mediante identificadores y claves foráneas para mantener asociada la información de cada empleado con sus movimientos y evidencias fotográficas. Esta estructura permite centralizar los datos y facilitar las operaciones de consulta, administración y seguimiento de la asistencia.
 
-\subsection*{2.3.15. Gestión de datos}\addcontentsline{toc}{subsection}{2.3.15. Gestión de datos}
+\subsection*{2.17 Gestión de datos}\addcontentsline{toc}{section}{\protect\numberline{2.17}Gestión de datos}
 
 La gestión de datos comprende el conjunto de actividades y procedimientos utilizados para recopilar, organizar, almacenar, actualizar, consultar y proteger la información de una organización. Su propósito es mantener los datos disponibles, íntegros y organizados para que puedan utilizarse de acuerdo con las necesidades de los procesos administrativos y operativos. Una gestión adecuada permite establecer criterios para el manejo de la información y reducir problemas relacionados con registros incompletos, duplicados o inconsistentes \cite{unam2023_calidad_datos,yanes2019_calidad_datos}.
 
@@ -230,7 +228,7 @@ En los sistemas informáticos, la gestión de datos también comprende la defini
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, la gestión de datos se realiza mediante PostgreSQL y los servicios del backend, que administran la información de los empleados, los datos biométricos, los registros de asistencia y las fotografías asociadas a cada movimiento. El sistema aplica validaciones durante las operaciones y relaciona los registros con el empleado correspondiente, lo que facilita su consulta desde el módulo administrativo y contribuye a mantener organizada la información de asistencia.
 
-\subsection*{2.3.16 Herramientas de acceso a datos}\addcontentsline{toc}{subsection}{2.3.16 Herramientas de acceso a datos}
+\subsection*{2.18 Herramientas de acceso a datos}\addcontentsline{toc}{section}{\protect\numberline{2.18}Herramientas de acceso a datos}
 
 Las herramientas de acceso a datos permiten que una aplicación se comunique con una base de datos para realizar operaciones de consulta, inserción, actualización y eliminación de información. Estas herramientas facilitan la interacción entre el código de una aplicación y el sistema gestor de bases de datos, proporcionando mecanismos para ejecutar instrucciones, recuperar registros y administrar las operaciones necesarias para el funcionamiento del sistema. Su utilización permite organizar el acceso a la información y reducir la necesidad de gestionar manualmente cada consulta mediante instrucciones SQL.
 
@@ -240,7 +238,7 @@ Por otra parte, psycopg es un adaptador de PostgreSQL para Python que permite es
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, Prisma ORM se utiliza en el backend desarrollado con Node.js y Express para administrar las operaciones relacionadas con empleados, administradores, registros de asistencia y demás entidades de la base de datos. Por su parte, psycopg permite que el servicio de reconocimiento facial desarrollado con Python se conecte con PostgreSQL para realizar las operaciones de acceso a datos que requiere su funcionamiento. De esta manera, ambas herramientas facilitan la comunicación de los componentes del sistema con la base de datos.
 
-\subsection*{2.3.17 Seguridad en aplicaciones web}\addcontentsline{toc}{subsection}{2.3.17 Seguridad en aplicaciones web}
+\subsection*{2.19 Seguridad en aplicaciones web}\addcontentsline{toc}{section}{\protect\numberline{2.19}Seguridad en aplicaciones web}
 
 La seguridad en aplicaciones web comprende el conjunto de medidas, mecanismos y prácticas utilizados para proteger los sistemas, la información y los servicios frente a accesos no autorizados, alteraciones o posibles amenazas. Su propósito es mantener la confidencialidad, integridad y disponibilidad de los datos, así como asegurar que las operaciones se realicen de acuerdo con los permisos establecidos. Para ello, es necesario considerar la protección de las interfaces, los servicios del servidor, las bases de datos y los mecanismos de comunicación entre los componentes de la aplicación \cite{nistInformationSecurity,owaspRestSecurity}.
 
@@ -252,7 +250,7 @@ La comunicación segura constituye otro aspecto importante de la protección de 
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, la seguridad se considera mediante mecanismos de autenticación y autorización para el acceso al módulo administrativo, validación de permisos en las operaciones protegidas y almacenamiento de contraseñas mediante técnicas de protección. También se utiliza JWT para gestionar la autenticación de las solicitudes y HTTPS para proteger la comunicación con el sistema desplegado. Estas medidas contribuyen a proteger la información de los empleados y limitar el acceso a las funciones administrativas de acuerdo con los permisos establecidos.
 
-\subsection*{2.3.18 Control de versiones}\addcontentsline{toc}{subsection}{2.3.18 Control de versiones}
+\subsection*{2.20 Control de versiones}\addcontentsline{toc}{section}{\protect\numberline{2.20}Control de versiones}
 
 El control de versiones es una práctica utilizada en el desarrollo de software para registrar y administrar los cambios realizados en los archivos de un proyecto a lo largo del tiempo. Su propósito es mantener un historial de las modificaciones, facilitar la recuperación de versiones anteriores y permitir que los desarrolladores trabajen de manera organizada sobre el mismo código. Estas herramientas ayudan a identificar qué cambios se realizaron, cuándo fueron efectuados y quién los incorporó al proyecto \cite{chacon2014progit}.
 
@@ -262,7 +260,7 @@ Por otra parte, GitHub es una plataforma que permite alojar repositorios Git y f
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, Git se utiliza para administrar las versiones del código fuente y registrar los cambios realizados durante su desarrollo. GitHub funciona como plataforma de alojamiento del repositorio remoto, permitiendo conservar el historial del proyecto y mantener sincronizados los cambios entre el entorno de desarrollo y el repositorio compartido.
 
-\subsection*{2.3.19 Pruebas de software}\addcontentsline{toc}{subsection}{2.3.19 Pruebas de software}
+\subsection*{2.21 Pruebas de software}\addcontentsline{toc}{section}{\protect\numberline{2.21}Pruebas de software}
 
 Las pruebas de software son actividades que permiten evaluar el funcionamiento de una aplicación para identificar errores, comprobar que sus componentes se comporten de acuerdo con los requisitos establecidos y verificar que las operaciones se realicen correctamente. Estas pruebas forman parte del proceso de desarrollo, ya que ayudan a detectar problemas antes de que el sistema sea utilizado en un entorno operativo. Su aplicación permite revisar tanto el comportamiento de funciones individuales como la interacción entre los diferentes componentes de una solución informática.
 
@@ -272,7 +270,7 @@ Para realizar estas actividades existen herramientas que permiten automatizar la
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, las pruebas de software se utilizan para revisar el comportamiento de los módulos administrativo y Kiosco, las operaciones del backend y el servicio de reconocimiento facial. Se consideran verificaciones relacionadas con la autenticación, la gestión de empleados, la secuencia de los movimientos de asistencia, las validaciones de información y el procesamiento de imágenes. Vitest se utiliza para ejecutar pruebas del código frontend, mientras que los componentes backend y el servicio facial cuentan con pruebas correspondientes a sus tecnologías de desarrollo. Estas actividades permiten identificar posibles errores y comprobar el funcionamiento de las operaciones implementadas.
 
-\subsection*{2.3.20 Servicios en la nube}\addcontentsline{toc}{subsection}{2.3.20 Servicios en la nube}
+\subsection*{2.22 Servicios en la nube}\addcontentsline{toc}{section}{\protect\numberline{2.22}Servicios en la nube}
 
 Los servicios en la nube permiten utilizar recursos informáticos, como servidores, almacenamiento, redes y plataformas de software, a través de Internet. En lugar de depender exclusivamente de equipos físicos administrados dentro de una organización, estos servicios proporcionan infraestructura y recursos que pueden configurarse de acuerdo con las necesidades de cada aplicación. Su utilización facilita el alojamiento de sistemas, la disponibilidad de servicios y el acceso a los recursos desde diferentes ubicaciones, dependiendo de la configuración y las condiciones del proveedor \cite{aws2026overview}.
 
@@ -282,7 +280,7 @@ Amazon Web Services (AWS) es una plataforma de servicios en la nube que ofrece d
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, AWS se utiliza para alojar la infraestructura donde se ejecutan los componentes de la aplicación. Este despliegue permite acceder al módulo Kiosco desde una tableta y al módulo administrativo desde una computadora portátil mediante el dominio configurado con DuckDNS. De esta manera, el sistema puede utilizarse desde diferentes dispositivos sin limitar su funcionamiento al entorno local de desarrollo.
 
-\subsection*{2.3.21 Contenedores}\addcontentsline{toc}{subsection}{2.3.21 Contenedores}
+\subsection*{2.23 Contenedores}\addcontentsline{toc}{section}{\protect\numberline{2.23}Contenedores}
 
 Los contenedores son unidades de software que permiten empaquetar una aplicación junto con sus dependencias y configuraciones necesarias para ejecutarse en diferentes entornos. Utilizan mecanismos de aislamiento del sistema operativo para mantener separados los procesos y recursos de cada aplicación, sin requerir que cada contenedor incluya un sistema operativo completo. Esta tecnología facilita la distribución y ejecución de los componentes de un sistema, ya que proporciona un entorno controlado y reproducible \cite{docker2026docs}.
 
@@ -292,7 +290,7 @@ Por otra parte, Docker Compose es una herramienta que permite definir y administ
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, Docker y Docker Compose se utilizan para organizar el entorno de ejecución de los componentes que integran la solución. Mediante sus configuraciones se definen los servicios, sus dependencias y las redes necesarias para su comunicación. Esto facilita la preparación del entorno de despliegue y permite mantener una configuración estructurada para ejecutar los componentes del sistema en la infraestructura de AWS.
 
-\subsection*{2.3.22 Servidores web}\addcontentsline{toc}{subsection}{2.3.22 Servidores web}
+\subsection*{2.24 Servidores web}\addcontentsline{toc}{section}{\protect\numberline{2.24}Servidores web}
 
 Un servidor web es un software encargado de recibir solicitudes de los clientes mediante protocolos de comunicación como HTTP y HTTPS, procesarlas y devolver los recursos o respuestas correspondientes. Entre sus funciones se encuentran atender las peticiones de los navegadores, entregar archivos estáticos y establecer la comunicación con otros servicios necesarios para el funcionamiento de una aplicación. Su utilización permite publicar sitios y aplicaciones web para que puedan ser consultados desde diferentes dispositivos conectados a una red.
 
@@ -302,7 +300,7 @@ La configuración de un servidor web permite definir los dominios, puertos, ruta
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, Nginx se utiliza como parte de la infraestructura de despliegue para recibir las solicitudes realizadas mediante el dominio configurado y dirigirlas hacia los servicios correspondientes. Su configuración permite organizar el acceso a los módulos web y al backend, además de participar en la gestión de la comunicación HTTPS mediante los certificados digitales configurados para el sistema.
 
-\subsection*{2.3.23 Gestión de certificados digitales}\addcontentsline{toc}{subsection}{2.3.23 Gestión de certificados digitales}
+\subsection*{2.25 Gestión de certificados digitales}\addcontentsline{toc}{section}{\protect\numberline{2.25}Gestión de certificados digitales}
 
 Los certificados digitales son documentos electrónicos que permiten vincular una identidad con una clave pública mediante la validación realizada por una autoridad certificadora. En las aplicaciones web se utilizan principalmente para establecer conexiones seguras mediante HTTPS, ya que permiten autenticar la identidad del servidor y facilitar el establecimiento de una comunicación cifrada entre el navegador y el sitio web. De esta manera, contribuyen a proteger la información intercambiada durante las solicitudes y respuestas de una aplicación \cite{rfc8446tls}.
 
@@ -312,7 +310,7 @@ Let's Encrypt es una autoridad certificadora que proporciona certificados digita
 
 En el Sistema Web de Registro y Control de Asistencia AIFA, los certificados digitales se utilizan para habilitar la comunicación HTTPS mediante el dominio configurado para el acceso al sistema. Let's Encrypt y Certbot forman parte de la configuración de seguridad del despliegue, mientras que Nginx utiliza los certificados para atender las conexiones seguras de los usuarios. Esto permite proteger la información transmitida entre los dispositivos y la infraestructura donde se encuentra alojada la aplicación.
 
-\subsection*{2.3.24. Despliegue de aplicaciones web}\addcontentsline{toc}{subsection}{2.3.24. Despliegue de aplicaciones web}
+\subsection*{2.26 Despliegue de aplicaciones web}\addcontentsline{toc}{section}{\protect\numberline{2.26}Despliegue de aplicaciones web}
 
 El despliegue de aplicaciones web es el proceso mediante el cual un sistema se prepara y configura para ejecutarse en un entorno de producción y quedar disponible para sus usuarios. Este procedimiento comprende actividades como la preparación de los archivos de la aplicación, la configuración de los servicios necesarios, el establecimiento de conexiones con la base de datos y la definición de los parámetros de comunicación. Su finalidad es permitir que la aplicación funcione fuera del entorno local de desarrollo y pueda utilizarse desde los dispositivos autorizados.
 

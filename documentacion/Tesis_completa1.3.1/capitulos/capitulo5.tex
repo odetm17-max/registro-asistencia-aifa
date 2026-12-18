@@ -1,229 +1,848 @@
+\chapter{Conclusiones y Recomendaciones}
 
-{\chapter{Conclusiones}}
-\section{ Conclusiones y recomendaciones} 
+\section{Conclusiones}
 
-El desarrollo de este sistema de digitalización y clasificación documental en PyQt5 ha permitido crear una herramienta funcional y adaptable a diferentes necesidades. Se lograron los objetivos principales, como la conversión de imágenes a PDF mediante OCR, el almacenamiento en una base de datos SQLite y la clasificación automatizada de documentos. La evidencia de estos logros se encuentra en la implementación del buscador por ID y en la correcta integración de los módulos de reconocimiento óptico de caracteres. 
+El desarrollo del Sistema Web de Registro y Control de Asistencia AIFA permitió implementar una solución para apoyar el registro y la administración de los movimientos de asistencia del personal de Carga Aérea Consolidada, S. A. de C. V. Mediante la integración de los módulos Administrativo y Kiosco, se estableció un mecanismo centralizado para registrar, consultar y dar seguimiento a las entradas, salidas a comer, regresos de comida y salidas del personal.
 
-Entre los aciertos más destacados se encuentran la estructuración del código en clases para mejorar la mantenibilidad, el diseño de una interfaz amigable y la implementación de un sistema de autenticación para el acceso seguro. Sin embargo, se identificaron áreas de oportunidad, la posibilidad de mejorar la interfaz gráfica con estilos más modernos y adaptativos. 
+Se cumplió el objetivo de desarrollar un sistema que permitiera registrar los movimientos de asistencia mediante reconocimiento facial, almacenar la información en PostgreSQL y facilitar su consulta desde el módulo Administrativo. Asimismo, se incorporó la captura de evidencia fotográfica asociada a cada movimiento, lo que permite relacionar los registros con la información correspondiente al empleado.
 
-En general, este proyecto representa un avance significativo en la gestión documental, brindando una solución eficiente para la organización y consulta de documentos digitales. 
+La integración de las tecnologías utilizadas permitió separar las funciones administrativas, el procesamiento del reconocimiento facial y el almacenamiento de la información. De esta manera, React y TypeScript se utilizaron para desarrollar las interfaces, Express para gestionar las operaciones del sistema y FastAPI para procesar las imágenes y realizar la identificación facial. PostgreSQL permitió conservar los registros de asistencia y las referencias de las evidencias fotográficas.
 
-\paragraph{Recomendaciones} 
+Las pruebas realizadas permitieron comprobar el funcionamiento de las principales operaciones del sistema, incluyendo la gestión de empleados, la consulta y exportación de registros, el reconocimiento facial y el almacenamiento de la información. También se verificó el acceso al sistema desplegado en AWS mediante dominios DuckDNS, utilizando una tablet para el módulo Kiosco y una computadora portátil para el módulo Administrativo. Adicionalmente, las pruebas automatizadas ejecutadas para el frontend y el backend finalizaron sin errores.
+
+Entre las principales aportaciones del proyecto se encuentra la centralización de los registros de asistencia, la incorporación del reconocimiento facial para apoyar la identificación del personal y la disponibilidad de herramientas administrativas para consultar los movimientos registrados. Estas funcionalidades contribuyen a reducir la dependencia de la concentración manual de información y facilitan el seguimiento de la asistencia por parte de Recursos Humanos.
+
+\section{Recomendaciones}
+
+Para mantener y mejorar el funcionamiento del Sistema Web, se proponen las siguientes recomendaciones:
 
 \begin{itemize}
-    \item Para futuros desarrolladores que deseen mejorar este proyecto, se sugieren las siguientes acciones:
-    \item Implementar modelos avanzados de OCR con machine learning para mejorar la detección de firmas y sellos.
-    \item Optimizar la interfaz gráfica con un diseño más intuitivo y accesible.
-    \item Integrar soporte para más formatos de documentos, como Word y Excel.
-    \item Mejorar el sistema de autenticación para mayor seguridad en el acceso a los documentos.
+    \item Realizar respaldos periódicos de la base de datos y de los archivos que contienen las evidencias fotográficas.
+    \item Mantener actualizadas las dependencias y herramientas utilizadas en el desarrollo y despliegue del sistema.
+    \item Revisar periódicamente los registros de asistencia y las evidencias fotográficas para detectar posibles inconsistencias.
+    \item Fortalecer los mecanismos de seguridad relacionados con el acceso al sistema y la protección de los datos biométricos.
+    \item Establecer procedimientos para la conservación y eliminación de las evidencias fotográficas, de acuerdo con las políticas de la organización y la normativa aplicable.
 \end{itemize}
- 
 
 \section{Trabajo a futuro}
 
-El sistema tiene un gran potencial de continuidad y mejora. Su uso puede expandirse a diferentes sectores, como instituciones educativas, oficinas gubernamentales y empresas privadas, facilitando la gestión documental de manera eficiente y automatizada. 
-
-Algunas mejoras futuras incluyen: 
+El Sistema Web de Registro y Control de Asistencia AIFA cuenta con posibilidades de ampliación para atender nuevas necesidades de la organización y fortalecer sus funcionalidades. A partir de los resultados obtenidos y de las limitaciones identificadas durante las pruebas, se proponen las siguientes mejoras para futuras etapas de desarrollo:
 
 \begin{itemize}
-    \item Mayor automatización en la clasificación de documentos, mediante inteligencia artificial.
-    \item Integración con servicios web para permitir el acceso desde múltiples dispositivos.
-    \item Optimización del rendimiento en el procesamiento de imágenes y documentos.
+    \item \textbf{Fortalecimiento del reconocimiento facial:} incorporar mecanismos de detección de vida que permitan identificar intentos de suplantación mediante fotografías o imágenes presentadas frente a la cámara.
+    \item \textbf{Ampliación de la gestión de turnos:} implementar el manejo de jornadas nocturnas y turnos que abarquen dos días consecutivos, considerando correctamente las entradas y salidas correspondientes.
+    \item \textbf{Ampliación de las herramientas administrativas:} incorporar nuevas opciones para la consulta y administración de catálogos, así como una interfaz que permita consultar los registros de auditoría del sistema.
+    \item \textbf{Mejoras en los reportes:} desarrollar nuevas opciones de análisis y generación de reportes que permitan obtener información adicional sobre la asistencia del personal.
+    \item \textbf{Automatización de la gestión de evidencias:} implementar un proceso programado para administrar la conservación y eliminación de las fotografías, de acuerdo con los periodos establecidos por la organización.
+    \item \textbf{Fortalecimiento de la seguridad:} ampliar las medidas de protección de la información y los datos biométricos, así como incorporar mecanismos adicionales para supervisar el acceso y las operaciones realizadas.
 \end{itemize}
 
+La incorporación de estas mejoras permitiría ampliar las capacidades del sistema y facilitar su adaptación a las necesidades futuras de Carga Aérea Consolidada, S. A. de C. V.
 
+\section*{\textbf{Anexos}}\addcontentsline{toc}{chapter}{\textbf{Anexos}}
 
+\section*{Anexo I. Manual técnico del Sistema Web de Registro y Control de Asistencia AIFA}
+\addcontentsline{toc}{subsection}{Anexo I. Manual técnico del Sistema Web de Registro y Control de Asistencia AIFA}
 
-\chapter{Anexos}
-\textbf{Anexo I. Cronograma de actividades.} 
+\subsection*{1. Introducción}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=6cm]{imagenes/cronograma.png}
-    \caption{Cronograma de Actividades.}
-    \label{fig: tipos de modelo}
-    
-\end{figure}
+El presente manual técnico describe la estructura, arquitectura, tecnologías, configuración y funcionamiento del Sistema Web de Registro y Control de Asistencia AIFA, desarrollado para Carga Aérea Consolidada, S. A. de C. V., en el Aeropuerto Internacional Felipe Ángeles.
 
+Su finalidad es proporcionar información técnica que facilite la instalación, configuración, ejecución, mantenimiento y comprensión de los componentes que integran el sistema. Está dirigido principalmente al personal encargado de administrar o dar mantenimiento a la infraestructura tecnológica y al software.
 
-\textbf{Anexo II Normativas.} 
+El documento presenta los módulos que conforman el sistema, la organización de sus componentes, la estructura de la base de datos, el funcionamiento del servicio de reconocimiento facial y los elementos utilizados durante su despliegue.
 
-\paragraph{Cifrado de documentos para cumplir con protección de datos (GDPR, LFPDPPP). }
-\begin{itemize}
-    \item GDPR: El Reglamento general de protección de datos (RGPD), que entró en vigor el 25 de mayo de 2018, es una ley integral de privacidad de datos, que establece un marco para la recopilación, el tratamiento, el almacenamiento y la transferencia de datos personales. Exige que todos los datos personales se procesen de forma segura, e incluye multas y sanciones para las empresas que no cumplan con estos requisitos.
-    \item LFPDPPP: Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Esta ley tiene por objeto regular el tratamiento de los datos personales que las empresas tienen de sus clientes, colaboradores, proveedores, etc...\cite{fiscalito_LFPDPPP2025} La ley también garantiza el derecho de las personas a acceder, rectificar, cancelar u oponerse al uso de sus datos personales.
-    \item Autenticación de usuarios para restringir acceso (ISO 27001, NIST).
-    \item La norma ISO 27001 establece buenas prácticas para implementar un sistema de gestión de seguridad de la información. Hacerlo no solo permite proteger los datos de tu organización, que son el activo más importante, sino también generar mayor confianza entre tus clientes, proveedores y empleados.\cite{globalsuite_iso27001}
-\end{itemize}
+\subsection*{2. Descripción general del sistema}
 
-\paragraph{OCR para extracción de texto manteniendo privacidad.\cite{ocrcomparativa2025} }
+El Sistema Web de Registro y Control de Asistencia AIFA permite gestionar los movimientos de asistencia del personal mediante dos módulos principales: Administrativo y Kiosco.
 
-\paragraph{Cifrado AES para proteger la información sensible.}
+El módulo Administrativo está destinado a la responsable de Recursos Humanos y permite gestionar la información de los empleados, consultar los registros de asistencia, aplicar filtros, generar reportes y exportar información a archivos de Excel.
 
-Es un cifrado de bloque simétrico, el cual puede descifrar y cifrar datos. Convierte los datos, o sea el texto que es legible, en un formato totalmente inteligible, irreconocible, llamado: texto cifrado AES.\cite{ciberseguridad_AES2025} El texto que llega al otro lado, y tiene las herramientas para ser descifrado, se convertirá en el texto original. 
-
-\paragraph{Filtro por Palabra Clave en Título o Contenido }
-
-Para analizar con mayor precisión los datos de las palabras clave de un dominio, SISTRIX te ofrece una serie de filtros predefinidos, así como la posibilidad de crear filtros individuales según tus necesidades.\cite{villanueva_keyword_research2025} 
-
-Ya haces esto, pero puedes extenderlo para que el usuario elija dónde buscar: 
+El módulo Kiosco permite registrar los movimientos de asistencia mediante una cámara y un proceso de reconocimiento facial. El sistema identifica al empleado y determina el movimiento que corresponde registrar de acuerdo con la secuencia establecida:
 
 \begin{itemize}
-    \item Solo en nombre
-    \item Solo en contenido
-    \item En ambos
+    \item Entrada.
+    \item Salida a comer.
+    \item Regreso de comida.
+    \item Salida.
 \end{itemize}
 
+Cada movimiento registrado conserva la fecha y hora asignadas por el servidor, así como la evidencia fotográfica correspondiente.
 
-\textbf{Anexos lll Manuales. }
+La información administrativa y los registros de asistencia se almacenan en PostgreSQL. El procesamiento del reconocimiento facial se realiza mediante un servicio independiente desarrollado con Python y FastAPI.
 
+\subsection*{3. Arquitectura del sistema}
 
-\textbf{Manual Técnico }
+El sistema utiliza una arquitectura compuesta por componentes independientes que se comunican para realizar las operaciones administrativas, el registro de asistencia, el reconocimiento facial y el almacenamiento de información.
 
-\textbf{1. Estructura del Código }
-
-El sistema está compuesto por: 
-
-init_db(): Inicializa la base de datos SQLite. 
-
-hash_password() y verify_password(): Manejo seguro de contraseñas. 
-
-RegisterWindow: Ventana de registro. 
-
-LoginWindow: Ventana de inicio de sesión. 
-
-GestionDocumentos: Ventana principal con las funcionalidades de gestión de documentos. 
-
-\textbf{2. Base de Datos }
-
-El sistema usa documentos.db con dos tablas: 
-
-usuarios (id, usuario, password): Almacena credenciales en formato hash. 
-
-documentos (id, nombre, contenido, ruta): Almacena documentos digitalizados. 
-
-\textbf{3. OCR con Tesseract }
-
-El OCR se ejecuta con pytesseract.image_to_data(), extrayendo palabras y niveles de confianza. 
-
-\textbf{4. Gestión de Interfaz Gráfica }
-
-Se usa PyQt5 para construir las ventanas: 
-
-QDialog para autenticación. 
-
-QMainWindow para la ventana de gestión. 
-
-QVBoxLayout y QHBoxLayout para la distribución de widgets. 
-
-\textbf{5. Integración y Ejecución }
-
-El archivo principal verifica el inicio de sesión antes de abrir la ventana principal. 
-
-La aplicación se ejecuta con sys.exit(app.exec_()) dentro del bloque if __name__ == "__main__":. 
-
- 
-
- 
-
-\textbf{Manual de Usuario }
-
-\textbf{1. Introducción }
-
-El sistema de Digitalización y Clasificación Documental permite a los usuarios: 
-
-Registrarse e iniciar sesión. 
-
-Subir documentos e identificarlos mediante OCR. 
-
-Clasificar y buscar documentos según su contenido o nombre. 
-
-Editar el texto extraído de los documentos. 
-
-\textbf{2. Instalación }
-
-\textbf{Asegúrese de tener instalado Python 3.} 
-
-Instale las dependencias ejecutando: 
+Los componentes principales son:
 
 \begin{itemize}
-    \item pip install PyQt5 pytesseract pillow sqlite3
-    \item Configure Tesseract OCR en pytesseract.
-    \item pytesseract.tesseract.cmd con la ruta correcta.
+    \item \textbf{Módulo Administrativo.} Interfaz desarrollada con React y TypeScript que permite gestionar empleados, consultar asistencias, generar reportes y configurar aspectos administrativos.
+    \item \textbf{Módulo Kiosco.} Interfaz destinada al registro de asistencia mediante la cámara del dispositivo. Envía las imágenes capturadas al backend para iniciar el proceso de identificación.
+    \item \textbf{Backend.} Desarrollado con Node.js y Express. Se encarga de validar las solicitudes, aplicar las reglas de negocio, gestionar las operaciones administrativas y comunicarse con la base de datos y el servicio facial.
+    \item \textbf{Servicio de reconocimiento facial.} Desarrollado con Python y FastAPI. Realiza la detección y procesamiento de rostros, genera descriptores biométricos y ejecuta las comparaciones necesarias para identificar al empleado.
+    \item \textbf{Base de datos PostgreSQL.} Almacena la información de empleados, administradores, biometrías, movimientos de asistencia, fotografías y registros de auditoría.
 \end{itemize}
 
-\textbf{3. Uso del Sistema }
+La comunicación entre el navegador y el backend se realiza mediante solicitudes HTTP a las rutas correspondientes del sistema. El backend se comunica con el servicio facial mediante una conexión interna autenticada.
 
-\textbf{3.1 Registro de Usuario }
+En el entorno de despliegue, Docker permite separar los servicios y Nginx funciona como punto de entrada para distribuir las solicitudes hacia los componentes correspondientes.
 
-Al abrir la aplicación, haga clic en "Registrarse". 
+\subsection*{4. Tecnologías utilizadas}
 
-Ingrese un nombre de usuario y una contraseña. 
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{3.2cm}|p{3.2cm}|p{6.3cm}|}
+\hline
+\textbf{Tecnología} & \textbf{Versión o referencia} & \textbf{Función} \\
+\hline
+React & 19.3.1 & Desarrollo de interfaces de usuario. \\
+\hline
+TypeScript & 5.7.3 & Tipado y organización del código frontend. \\
+\hline
+Vite & 6.4.6 & Herramienta de desarrollo y compilación del frontend. \\
+\hline
+Node.js & 20 en Docker & Entorno de ejecución del backend. \\
+\hline
+Express & 5.3.0 & Gestión de rutas y solicitudes del servidor. \\
+\hline
+Prisma & 6.19.3 & Acceso a PostgreSQL desde el backend. \\
+\hline
+Python & 3.12 en Docker & Entorno del servicio facial. \\
+\hline
+FastAPI & 0.165.0 & Desarrollo de la API del reconocimiento facial. \\
+\hline
+DeepFace & 0.0.105 & Procesamiento y representación de rostros. \\
+\hline
+YuNet & Modelo configurado & Detección facial. \\
+\hline
+FaceNet512 & Modelo configurado & Generación de descriptores faciales. \\
+\hline
+psycopg & 3.3.9 & Conexión de Python con PostgreSQL. \\
+\hline
+PostgreSQL & 16 en Docker & Sistema gestor de base de datos. \\
+\hline
+Docker & Según entorno & Contenerización de los servicios. \\
+\hline
+Docker Compose & Según entorno & Ejecución conjunta de los contenedores. \\
+\hline
+Nginx & nginx-unprivileged 1.28-alpine & Servidor web y proxy inverso. \\
+\hline
+Certbot & 3.0.1 & Gestión de certificados TLS. \\
+\hline
+AWS & Despliegue documentado & Infraestructura de alojamiento. \\
+\hline
+DuckDNS & Servicio utilizado & Resolución de los dominios de acceso. \\
+\hline
+\end{tabular}
+\caption*{\textbf{Tabla I.1.} Tecnologías utilizadas en el Sistema Web de Registro y Control de Asistencia AIFA.}
+\addcontentsline{lot}{table}{Tabla I.1. Tecnologías utilizadas en el Sistema Web de Registro y Control de Asistencia AIFA.}
+\label{tab:tecnologias-manual-tecnico}
+\end{table}
 
-Presione "Registrarse". 
+Las versiones de Node.js y Python indicadas corresponden a las imágenes utilizadas en Docker. Las versiones instaladas en un equipo local pueden ser diferentes.
 
-\textbf{3.2 Inicio de Sesión }
+\subsection*{5. Estructura del proyecto}
 
-Ingrese su usuario y contraseña. 
+\begin{itemize}
+    \item \textbf{Directorio frontend:} contiene las interfaces del módulo Administrativo y del módulo Kiosco, componentes visuales, configuraciones de Vite y recursos públicos.
+    \item \textbf{Directorio backend:} contiene el servidor Express, rutas, validaciones, operaciones administrativas y comunicación con el servicio facial.
+    \item \textbf{Directorio backend/prisma:} contiene el esquema de datos, migraciones y el proceso de inicialización de la base de datos.
+    \item \textbf{Directorio servicio-reconocimiento-facial:} contiene el servicio Python, los endpoints FastAPI, los modelos, las dependencias y la configuración facial.
+    \item \textbf{Directorio deploy:} contiene archivos auxiliares de despliegue, especialmente para la gestión de certificados.
+    \item \textbf{Archivo docker-compose.yml:} define los servicios, redes, volúmenes, puertos internos y dependencias de ejecución.
+    \item \textbf{Archivo .env.example:} proporciona una referencia de las variables de entorno requeridas sin incluir valores secretos.
+\end{itemize}
 
-Presione "Iniciar Sesión". 
+La separación de estos componentes facilita el mantenimiento y permite realizar modificaciones en una parte del sistema sin alterar directamente las demás.
 
-Si los datos son correctos, se abrirá la ventana de gestión de documentos. 
+\subsection*{6. Base de datos}
 
-\textbf{3.3 Subir Documentos} 
+La base de datos se implementó en PostgreSQL y su estructura se define mediante Prisma para las operaciones realizadas desde el backend Express.
 
-En la ventana principal, presione "Subir Documento". 
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4cm}|p{8.5cm}|}
+\hline
+\textbf{Modelo} & \textbf{Descripción} \\
+\hline
+CatSede & Almacena las sedes disponibles. \\
+\hline
+CatArea & Contiene las áreas de la organización. \\
+\hline
+CatTurno & Define los turnos y los parámetros correspondientes. \\
+\hline
+Empleado & Almacena la información del personal registrado. \\
+\hline
+Administrador & Conserva la información de las cuentas administrativas. \\
+\hline
+BiometriaEmpleado & Relaciona descriptores biométricos con cada empleado. \\
+\hline
+Asistencia & Registra los movimientos de asistencia. \\
+\hline
+Fotografia & Conserva las referencias de las evidencias fotográficas. \\
+\hline
+AuditoriaLog & Registra operaciones relevantes realizadas en el sistema. \\
+\hline
+\end{tabular}
+\caption*{\textbf{Tabla I.2.} Modelos activos del esquema de datos del sistema.}
+\addcontentsline{lot}{table}{Tabla I.2. Modelos activos del esquema de datos del sistema.}
+\label{tab:modelos-manual-tecnico}
+\end{table}
 
-Seleccione un archivo de imagen. 
+El backend utiliza Prisma para consultar, registrar, actualizar y eliminar información. El servicio facial utiliza psycopg para consultar y actualizar la información biométrica.
 
-El texto del documento será extraído y almacenado. 
+Las fotografías asociadas a los registros de asistencia no se almacenan directamente dentro de PostgreSQL. Los archivos se conservan en un directorio privado y la tabla Fotografia almacena la referencia mediante rutaReferencia y la fecha de captura.
 
-Se mostrará un mensaje con la confianza del OCR. 
+En el entorno local, las evidencias de asistencia se encuentran en \verb|./uploads/asistencias| y las fotografías biométricas en \verb|./data/biometria/fotos|. En Docker, las rutas equivalentes son \verb|/var/lib/aifa/uploads/asistencias| y \verb|/var/lib/aifa/biometria/fotos|.
 
-\textbf{3.4 Buscar Documentos }
+\subsection*{7. Servicio de reconocimiento facial}
 
-Ingrese un término de búsqueda. 
+El reconocimiento facial se implementó mediante un servicio independiente desarrollado con Python y FastAPI.
 
-Seleccione si desea buscar por "Nombre", "Contenido" o "Ambos". 
+\begin{itemize}
+    \item \textbf{YuNet:} detecta los rostros y proporciona su ubicación y alineación.
+    \item \textbf{DeepFace:} proporciona el procesamiento facial utilizado por el servicio.
+    \item \textbf{FaceNet512:} genera descriptores biométricos de 512 dimensiones.
+\end{itemize}
 
-Presione "Buscar". 
+Los descriptores se comparan mediante distancia coseno. Los parámetros configurables tienen los siguientes valores predeterminados:
 
-Se listarán los documentos encontrados. 
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{7cm}|p{3cm}|}
+\hline
+\textbf{Parámetro} & \textbf{Valor predeterminado} \\
+\hline
+Umbral de reconocimiento & 0.30 \\
+\hline
+Umbral de duplicado & 0.30 \\
+\hline
+Margen de ambigüedad & 0.08 \\
+\hline
+Confianza mínima de detección YuNet & 0.90 \\
+\hline
+Lado mínimo del rostro & 40 píxeles \\
+\hline
+\end{tabular}
+\caption*{\textbf{Tabla I.3.} Parámetros biométricos configurados por el sistema.}
+\addcontentsline{lot}{table}{Tabla I.3. Parámetros biométricos configurados por el sistema.}
+\label{tab:parametros-manual-tecnico}
+\end{table}
 
-\textbf{3.5 Editar Documentos }
+Express se comunica con FastAPI mediante solicitudes HTTP internas y la cabecera \verb|X-Internal-Api-Key|. El navegador no se comunica directamente con el servicio facial.
 
-En la tabla de documentos, haga clic en "Editar PDF". 
+La ruta \verb|/health| permite comprobar el estado mínimo del servicio. La documentación interactiva FastAPI se habilita únicamente mediante \verb|AIFA_FACIAL_DOCS=1|; por defecto permanece deshabilitada.
 
-Modifique el texto extraído y presione "Guardar".
+\subsection*{8. Requisitos técnicos}
 
+\begin{itemize}
+    \item Node.js 20 para las imágenes Docker del backend y frontend.
+    \item Python 3.12 para el servicio facial Docker.
+    \item PostgreSQL 16 en Docker o PostgreSQL compatible en PostgreSQL local/RDS.
+    \item Docker y Docker Compose.
+    \item npm.
+    \item Navegador actualizado con acceso a cámara.
+    \item Conexión entre los servicios y almacenamiento persistente para evidencias y datos biométricos.
+\end{itemize}
 
+\subsection*{9. Configuración del sistema}
 
+La configuración se realiza mediante variables de entorno. Las principales son:
 
-\textbf{Anexos IV Partes del codigo. }
+\begin{itemize}
+    \item \verb|DATABASE_URL|
+    \item \verb|JWT_SECRET|
+    \item \verb|ADMIN_REGISTRO_CODIGO|
+    \item \verb|AIFA_FACIAL_API_KEY|
+    \item \verb|PORT|
+    \item \verb|AIFA_FACIAL_URL|
+    \item \verb|UPLOADS_DIR|
+    \item \verb|AIFA_FACIAL_DATA_DIR|
+    \item \verb|DEEPFACE_HOME|
+    \item \verb|AIFA_FACIAL_DOCS|
+    \item \verb|AIFA_PUBLIC_SCHEME|
+    \item \verb|AIFA_KIOSK_HOST|
+    \item \verb|AIFA_ADMIN_HOST|
+    \item \verb|AIFA_HTTP_PORT|
+    \item \verb|AIFA_HTTPS_PORT|
+    \item \verb|LETSENCRYPT_EMAIL|
+    \item \verb|AIFA_FACIAL_UMBRAL_RECONOCIMIENTO|
+    \item \verb|AIFA_FACIAL_UMBRAL_DUPLICADO|
+    \item \verb|AIFA_FACIAL_MARGEN_AMBIGUEDAD|
+\end{itemize}
+
+Las variables completas y los parámetros opcionales se encuentran documentados en \verb|.env.example|. Los valores reales deben mantenerse privados y no deben incorporarse al código fuente.
+
+\subsection*{10. Ejecución del sistema}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{5cm}|p{7.5cm}|}
+\hline
+\textbf{Comando} & \textbf{Función} \\
+\hline
+\verb|npm run dev| & Inicia Express y el módulo Administrativo. \\
+\hline
+\verb|npm run dev:all| & Inicia Express, Administrativo y Kiosco. \\
+\hline
+\verb|npm run dev:admin| & Inicia el módulo Administrativo. \\
+\hline
+\verb|npm run dev:kiosk| & Inicia el módulo Kiosco. \\
+\hline
+\verb|npm run dev:server| & Inicia el backend Express. \\
+\hline
+\end{tabular}
+\caption*{\textbf{Tabla I.4.} Comandos reales de ejecución definidos en el proyecto.}
+\addcontentsline{lot}{table}{Tabla I.4. Comandos reales de ejecución definidos en el proyecto.}
+\label{tab:comandos-manual-tecnico}
+\end{table}
+
+El backend Express utiliza el puerto 3001. El módulo Administrativo utiliza el puerto 5173 y el módulo Kiosco utiliza el puerto 5174. FastAPI utiliza el puerto 8000.
+
+Para iniciar FastAPI desde Windows PowerShell se puede utilizar:
+
+\verb|.\servicio-reconocimiento-facial\.venv\Scripts\python.exe -m uvicorn app:app --app-dir servicio-reconocimiento-facial --host 127.0.0.1 --port 8000|
+
+\subsection*{11. Despliegue del sistema}
+
+El repositorio incluye una configuración preparada para desplegar el sistema en AWS con Docker Compose. La arquitectura documentada utiliza EC2, RDS PostgreSQL, Nginx, DuckDNS, Let's Encrypt y Certbot.
+
+Nginx actúa como único punto de entrada público y sirve los módulos Administrativo y Kiosco. Express escucha internamente en el puerto 3001, FastAPI internamente en el puerto 8000 y PostgreSQL se mantiene fuera del acceso público.
+
+Los puertos públicos definidos por Docker Compose son el puerto 80 y el puerto 443. FastAPI no se publica como ruta pública y no se encuentra conectado directamente al navegador.
+
+El despliegue documentado contempla los dominios:
+
+\begin{itemize}
+    \item \verb|aifa-asistencia-admin.duckdns.org|
+    \item \verb|aifa-asistencia-kiosco.duckdns.org|
+\end{itemize}
+
+La evidencia disponible confirma que el proyecto fue probado mediante una tablet y una computadora portátil desde esos entornos. La vigencia actual de los servicios AWS, RDS, los dominios DuckDNS y los certificados debe verificarse directamente en la infraestructura.
+
+\subsection*{12. Mantenimiento y seguridad}
+
+\begin{itemize}
+    \item Los respaldos de PostgreSQL deben realizarse mediante mecanismos configurados en RDS o mediante procedimientos respaldables de la base local.
+    \item Los volúmenes de evidencias y fotografías deben incluirse en el plan de respaldos.
+    \item Express y FastAPI escriben información de ejecución y errores en sus registros.
+    \item El modelo AuditoriaLog conserva operaciones relevantes en PostgreSQL.
+    \item No existe una interfaz administrativa para consultar directamente los registros de auditoría.
+    \item Las evidencias de asistencia se eliminan del disco cuando se elimina manualmente su registro administrativo correspondiente.
+    \item No existe una tarea programada que elimine automáticamente fotografías por antigüedad.
+    \item Las credenciales, claves internas y certificados deben mantenerse protegidos.
+    \item Los certificados HTTPS requieren renovación y revisión periódicas.
+\end{itemize}
+
+\subsection*{13. Solución de problemas frecuentes}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{3.6cm}|p{4.5cm}|p{4.5cm}|}
+\hline
+\textbf{Problema} & \textbf{Posible causa} & \textbf{Acción recomendada} \\
+\hline
+El backend no inicia & Variables incompletas o puerto ocupado & Revisar \verb|.env| y el puerto 3001. \\
+\hline
+No hay conexión a PostgreSQL & DATABASE\_URL incorrecta o servicio no disponible & Revisar la cadena y el estado de PostgreSQL. \\
+\hline
+FastAPI no responde & Servicio no iniciado o URL incorrecta & Comprobar FastAPI y \verb|AIFA_FACIAL_URL|. \\
+\hline
+Error de autenticación facial & Claves internas diferentes & Verificar \verb|AIFA_FACIAL_API_KEY| en ambos servicios. \\
+\hline
+No se puede utilizar la cámara & Permisos o dispositivo sin cámara & Revisar permisos del navegador y hardware. \\
+\hline
+No se reconoce al empleado & Sin coincidencia suficiente o biometría ausente & Revisar la captura y el enrolamiento facial. \\
+\hline
+No se visualiza una fotografía & Archivo inexistente o permisos incorrectos & Revisar \verb|UPLOADS_DIR| y los permisos del volumen. \\
+\hline
+Error HTTPS & Certificado vencido o configuración incorrecta & Revisar Certbot y la configuración de Nginx. \\
+\hline
+\end{tabular}
+\caption*{\textbf{Tabla I.5.} Problemas frecuentes y acciones de revisión.}
+\addcontentsline{lot}{table}{Tabla I.5. Problemas frecuentes y acciones de revisión.}
+\label{tab:solucion-manual-tecnico}
+\end{table}
+
+\subsection*{14. Consideraciones finales}
+
+El Sistema Web de Registro y Control de Asistencia AIFA integra interfaces web, backend Express, reconocimiento facial con FastAPI, PostgreSQL y componentes de despliegue mediante Docker y Nginx.
+
+El presente manual proporciona una referencia técnica para comprender la estructura del proyecto y realizar actividades de instalación, ejecución y mantenimiento. Para efectuar modificaciones, se debe revisar el código fuente, el esquema Prisma y la configuración de los servicios involucrados.
+
+Debe mantenerse protegido el acceso a credenciales, datos biométricos y evidencias fotográficas. También se recomienda establecer procedimientos documentados de respaldo, conservación y eliminación de información.
+
+\section*{Anexo II. Manual de usuario del Sistema Web de Registro y Control de Asistencia AIFA}
+\addcontentsline{toc}{subsection}{Anexo II. Manual de usuario del Sistema Web de Registro y Control de Asistencia AIFA}
+
+\subsection*{1. Introducción}
+
+El presente manual tiene como finalidad explicar el uso del Sistema Web de Registro y Control de Asistencia AIFA, desarrollado para facilitar el registro y la administración de los movimientos de asistencia del personal de Carga Aérea Consolidada, S. A. de C. V.
+
+El documento está dirigido a la responsable de Recursos Humanos, quien utiliza el módulo Administrativo, y a los empleados que realizan sus registros mediante el módulo Kiosco.
+
+A través de este manual se describen los procedimientos para ingresar al sistema, consultar información de los empleados, revisar los registros de asistencia, generar reportes y realizar marcaciones mediante reconocimiento facial.
+
+\subsection*{2. Descripción general del sistema}
+
+El Sistema Web de Registro y Control de Asistencia AIFA está integrado por dos módulos principales:
+
+\begin{itemize}
+    \item \textbf{Módulo Administrativo.} Está destinado a la responsable de Recursos Humanos y permite gestionar la información de los empleados, consultar los movimientos de asistencia, aplicar filtros de búsqueda, generar reportes y exportar información a Excel.
+    \item \textbf{Módulo Kiosco.} Está destinado al registro de asistencia del personal. Utiliza la cámara del dispositivo para capturar una imagen y realizar el reconocimiento facial del empleado, permitiendo registrar el movimiento que corresponda.
+\end{itemize}
+
+El sistema contempla cuatro movimientos durante la jornada laboral:
+
+\begin{itemize}
+    \item Entrada.
+    \item Salida a comer.
+    \item Regreso de comida.
+    \item Salida.
+\end{itemize}
+
+Los movimientos se registran de acuerdo con la secuencia correspondiente, por lo que el empleado no necesita seleccionar manualmente el tipo de asistencia.
+
+\subsection*{3. Requisitos para utilizar el sistema}
+
+Para utilizar correctamente el sistema se requieren los siguientes elementos:
+
+\begin{itemize}
+    \item Un dispositivo con acceso a Internet o a la red configurada para el sistema.
+    \item Un navegador web actualizado.
+    \item Una cuenta administrativa para ingresar al módulo Administrativo.
+    \item Una cámara disponible y habilitada para utilizar el módulo Kiosco.
+    \item Que el empleado se encuentre registrado previamente en el sistema y cuente con sus datos biométricos.
+\end{itemize}
+
+Para el registro mediante el Kiosco es necesario permitir el acceso del navegador a la cámara del dispositivo.
+
+\subsection*{4. Acceso al sistema}
+
+El sistema cuenta con dos direcciones de acceso, correspondientes a sus módulos.
+
+\textbf{Módulo Administrativo:}
+
+\verb|https://aifa-asistencia-admin.duckdns.org|
+
+\textbf{Módulo Kiosco:}
+
+\verb|https://aifa-asistencia-kiosco.duckdns.org|
+
+Estas direcciones permiten acceder a las interfaces correspondientes desde los dispositivos autorizados.
+
+\subsubsection*{4.1 Ingreso al módulo Administrativo}
+
+Para ingresar al módulo Administrativo, la responsable de Recursos Humanos debe realizar el siguiente procedimiento:
+
+\begin{enumerate}
+    \item Abrir un navegador web en el equipo.
+    \item Escribir la dirección correspondiente al módulo Administrativo.
+    \item Esperar a que se cargue la pantalla de inicio de sesión.
+    \item Introducir las credenciales de acceso correspondientes.
+    \item Seleccionar la opción para iniciar sesión.
+\end{enumerate}
+
+Cuando las credenciales son correctas, el sistema permite el acceso al panel Administrativo.
+
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=6cm]{imagenes/codigo.png}
-    \caption{Parte de Codigo 1.}
-    \label{fig: tipos de modelo}
-    
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Pantalla de inicio de sesión.png}
+\caption*{\textbf{Figura II.1.} Pantalla de inicio de sesión del módulo Administrativo.}
+\addcontentsline{lof}{figure}{Figura II.1. Pantalla de inicio de sesión del módulo Administrativo.}
+\label{fig:usuario-inicio-sesion-admin}
 \end{figure}
+
+\subsubsection*{4.2 Cierre de sesión}
+
+Al terminar de utilizar el módulo Administrativo, se recomienda cerrar la sesión para evitar que otras personas puedan acceder a las funciones administrativas desde el mismo dispositivo.
+
+Para ello, se debe utilizar la opción de cierre de sesión disponible en la interfaz.
+
+\subsection*{5. Uso del módulo Administrativo}
+
+El módulo Administrativo permite a la responsable de Recursos Humanos consultar y administrar la información relacionada con los empleados y sus movimientos de asistencia.
+
+Desde este módulo se encuentran disponibles las funciones de gestión de empleados, consulta de asistencia, reportes y configuración administrativa.
+
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/codigo1.png}
-    \caption{ Parte de Codigo 2.}
-    \label{fig: tipos de modelo}
-    
+\centering
+\includegraphics[width=\textwidth]{imagenes/Dashboard.png}
+\caption*{\textbf{Figura II.2.} Panel principal del módulo Administrativo.}
+\addcontentsline{lof}{figure}{Figura II.2. Panel principal del módulo Administrativo.}
+\label{fig:usuario-panel-admin}
 \end{figure}
+
+\subsubsection*{5.1 Panel principal}
+
+Después de iniciar sesión, el sistema muestra el panel principal, desde el cual se puede acceder a las diferentes secciones disponibles.
+
+La interfaz permite identificar las opciones de navegación para ingresar a la gestión de empleados, consultar los registros de asistencia, generar reportes y acceder a la configuración administrativa.
+
+Para utilizar alguna función, se debe seleccionar la sección correspondiente desde el menú de navegación.
+
+\subsubsection*{5.2 Gestión de empleados}
+
+La sección de empleados permite consultar y administrar la información del personal registrado en el sistema.
+
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/codigo 2.png}
-    \caption{Parte de Codigo 3.}
-    \label{fig: tipos de modelo}  
+\centering
+\includegraphics[width=\textwidth]{imagenes/Empleados.png}
+\caption*{\textbf{Figura II.3.} Listado de empleados registrados en el sistema.}
+\addcontentsline{lof}{figure}{Figura II.3. Listado de empleados registrados en el sistema.}
+\label{fig:usuario-listado-empleados}
 \end{figure}
+
+\textbf{Consulta de empleados.}
+
+Para consultar la información de un empleado se deben realizar los siguientes pasos:
+
+\begin{enumerate}
+    \item Ingresar al módulo Administrativo.
+    \item Seleccionar la sección de empleados.
+    \item Localizar el listado de personal registrado.
+    \item Utilizar las opciones de búsqueda disponibles para encontrar al empleado.
+    \item Seleccionar el registro correspondiente para consultar su información.
+\end{enumerate}
+
+\textbf{Registro de empleados.}
+
+Para incorporar un nuevo empleado:
+
+\begin{enumerate}
+    \item Ingresar a la sección de empleados.
+    \item Seleccionar la opción de registro de un nuevo empleado.
+    \item Completar los campos solicitados en el formulario.
+    \item Revisar que la información ingresada sea correcta.
+    \item Guardar el registro mediante la opción correspondiente.
+\end{enumerate}
+
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth, height=8cm]{imagenes/codigo 3.png}
-    \caption{Parte de Codigo 4.}
-    \label{fig: tipos de modelo}
-   
+\centering
+\includegraphics[width=\textwidth]{imagenes/Formulario de registro de empleados.png}
+\caption*{\textbf{Figura II.4.} Formulario para registrar un empleado.}
+\addcontentsline{lof}{figure}{Figura II.4. Formulario para registrar un empleado.}
+\label{fig:usuario-formulario-empleado}
 \end{figure}
+
+Una vez guardada la información, el empleado queda registrado en el sistema.
+
+\textbf{Actualización de información.}
+
+Cuando sea necesario modificar los datos de un empleado, se debe localizar su registro, ingresar a la opción de edición, actualizar los campos correspondientes y guardar los cambios.
+
+\textbf{Eliminación de empleados.}
+
+Cuando se requiera eliminar un registro, se debe localizar al empleado y utilizar la opción de eliminación disponible. Antes de confirmar, es importante verificar que se haya seleccionado el registro correcto.
+
+Esta operación debe realizarse con precaución, ya que puede afectar la disponibilidad de la información relacionada con el empleado.
+
+\subsubsection*{5.3 Consulta de registros de asistencia}
+
+La sección de asistencia permite revisar los movimientos registrados por los empleados durante sus jornadas laborales.
+
+Para consultar los registros se debe:
+
+\begin{enumerate}
+    \item Ingresar al módulo Administrativo.
+    \item Seleccionar la sección de asistencia o consulta de registros.
+    \item Revisar la información presentada en el listado.
+    \item Utilizar los filtros disponibles para localizar los movimientos requeridos.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Consulta de registros.png}
+\caption*{\textbf{Figura II.5.} Consulta de registros de asistencia.}
+\addcontentsline{lof}{figure}{Figura II.5. Consulta de registros de asistencia.}
+\label{fig:usuario-consulta-asistencia}
+\end{figure}
+
+\subsubsection*{5.4 Uso de filtros de búsqueda}
+
+El sistema dispone de diferentes filtros para facilitar la localización de registros de asistencia:
+
+\begin{itemize}
+    \item Fecha o periodo.
+    \item Mes.
+    \item Texto de búsqueda.
+    \item Sede.
+    \item Área.
+    \item Tipo de movimiento.
+\end{itemize}
+
+Para aplicar un filtro se deben seguir estos pasos:
+
+\begin{enumerate}
+    \item Ingresar a la sección de consulta de asistencia.
+    \item Identificar el filtro que se desea utilizar.
+    \item Seleccionar o introducir el criterio de búsqueda.
+    \item Esperar a que el sistema actualice los resultados.
+    \item Revisar los registros que coinciden con los criterios establecidos.
+\end{enumerate}
+
+\subsubsection*{5.5 Consulta de evidencia fotográfica}
+
+Los movimientos de asistencia registrados mediante el Kiosco cuentan con una evidencia fotográfica asociada.
+
+Para consultar una evidencia:
+
+\begin{enumerate}
+    \item Ingresar a la sección de asistencia.
+    \item Localizar el registro que se desea revisar.
+    \item Seleccionar la opción disponible para consultar su evidencia.
+    \item Revisar la fotografía asociada al movimiento.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Foto con los datos del movimiento.png}
+\caption*{\textbf{Figura II.6.} Evidencia fotográfica asociada a un registro de asistencia.}
+\addcontentsline{lof}{figure}{Figura II.6. Evidencia fotográfica asociada a un registro de asistencia.}
+\label{fig:usuario-evidencia-fotografica}
+\end{figure}
+
+\subsubsection*{5.6 Generación y exportación de reportes}
+
+Para exportar los registros a Excel se debe realizar el siguiente procedimiento:
+
+\begin{enumerate}
+    \item Ingresar a la sección de consulta de asistencia.
+    \item Aplicar los filtros necesarios para definir la información.
+    \item Revisar los resultados presentados en pantalla.
+    \item Seleccionar la opción de exportación a Excel.
+    \item Esperar a que el sistema genere el archivo.
+    \item Abrir el archivo descargado para consultar la información.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Reporte exportado a Excel.png}
+\caption*{\textbf{Figura II.7.} Reporte de asistencia generado y exportado a Excel.}
+\addcontentsline{lof}{figure}{Figura II.7. Reporte de asistencia generado y exportado a Excel.}
+\label{fig:usuario-reporte-excel}
+\end{figure}
+
+\subsection*{6. Configuración administrativa}
+
+El módulo Administrativo cuenta con una sección de configuración para gestionar los aspectos relacionados con la cuenta administrativa.
+
+Para acceder a ella se debe:
+
+\begin{enumerate}
+    \item Iniciar sesión en el módulo Administrativo.
+    \item Localizar la sección de configuración.
+    \item Seleccionar la opción correspondiente.
+    \item Revisar las opciones disponibles y realizar los cambios permitidos.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Configuracion.png}
+\caption*{\textbf{Figura II.8.} Sección de configuración del módulo Administrativo.}
+\addcontentsline{lof}{figure}{Figura II.8. Sección de configuración del módulo Administrativo.}
+\label{fig:usuario-configuracion-admin}
+\end{figure}
+
+\subsection*{7. Uso del módulo Kiosco}
+
+El módulo Kiosco permite que los empleados registren sus movimientos de asistencia mediante reconocimiento facial.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Kiosco.png}
+\caption*{\textbf{Figura II.9.} Pantalla principal del módulo Kiosco.}
+\addcontentsline{lof}{figure}{Figura II.9. Pantalla principal del módulo Kiosco.}
+\label{fig:usuario-kiosco}
+\end{figure}
+
+\subsubsection*{7.1 Acceso al Kiosco}
+
+Para acceder al módulo Kiosco se debe:
+
+\begin{enumerate}
+    \item Abrir el navegador web en el dispositivo destinado al registro.
+    \item Escribir la dirección correspondiente al módulo Kiosco.
+    \item Esperar a que se cargue la interfaz.
+    \item Comprobar que la cámara se encuentre disponible.
+\end{enumerate}
+
+\subsubsection*{7.2 Permiso de acceso a la cámara}
+
+La primera vez que se utiliza el Kiosco, el navegador puede solicitar autorización para acceder a la cámara.
+
+\begin{enumerate}
+    \item Seleccionar la opción de permitir el acceso cuando el navegador lo solicite.
+    \item Comprobar que la imagen de la cámara se visualice correctamente.
+    \item Colocarse frente al dispositivo para realizar el registro.
+\end{enumerate}
+
+Si el permiso fue rechazado anteriormente, se debe revisar la configuración de permisos del navegador y habilitar nuevamente el acceso a la cámara.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Posicionamiento facial.png}
+\caption*{\textbf{Figura II.10.} Posicionamiento del rostro para el registro de asistencia.}
+\addcontentsline{lof}{figure}{Figura II.10. Posicionamiento del rostro para el registro de asistencia.}
+\label{fig:usuario-posicionamiento-facial}
+\end{figure}
+
+\subsubsection*{7.3 Procedimiento para registrar asistencia}
+
+\begin{enumerate}
+    \item Colocarse frente a la cámara del dispositivo.
+    \item Mantener el rostro visible y dentro del área de captura.
+    \item Evitar cubrir la cámara o el rostro durante el proceso.
+    \item Esperar a que el sistema capture y procese la imagen.
+    \item Revisar el resultado que presenta el Kiosco.
+\end{enumerate}
+
+El sistema realiza el reconocimiento facial y determina el empleado identificado. Cuando la identificación es válida, registra el movimiento que corresponde de acuerdo con la secuencia establecida.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Empleado identificado.png}
+\caption*{\textbf{Figura II.11.} Resultado de identificación del empleado en el módulo Kiosco.}
+\addcontentsline{lof}{figure}{Figura II.11. Resultado de identificación del empleado en el módulo Kiosco.}
+\label{fig:usuario-empleado-identificado}
+\end{figure}
+
+\subsubsection*{7.4 Resultado del registro}
+
+Cuando el reconocimiento se realiza correctamente, el Kiosco presenta la información del empleado identificado.
+
+La información mostrada puede incluir el nombre del empleado, el número de empleado, el área y el estado del registro.
+
+\subsubsection*{7.5 Secuencia de movimientos de asistencia}
+
+El sistema determina automáticamente el siguiente movimiento permitido:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|c|p{8cm}|}
+\hline
+\textbf{Orden} & \textbf{Movimiento} \\
+\hline
+1 & Entrada. \\
+\hline
+2 & Salida a comer. \\
+\hline
+3 & Regreso de comida. \\
+\hline
+4 & Salida. \\
+\hline
+\end{tabular}
+\caption*{\textbf{Tabla II.1.} Secuencia de movimientos de asistencia.}
+\addcontentsline{lot}{table}{Tabla II.1. Secuencia de movimientos de asistencia.}
+\label{tab:secuencia-movimientos-usuario}
+\end{table}
+
+Después de realizar un movimiento, el sistema considera el registro efectuado para determinar cuál corresponde posteriormente.
+
+Los empleados deben realizar sus marcaciones en el orden correspondiente a su jornada laboral.
+
+\subsection*{8. Mensajes y situaciones durante el registro}
+
+\textbf{Registro exitoso.}
+
+Se presenta cuando el sistema identifica correctamente al empleado y completa el registro de asistencia correspondiente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Rergistro de asitencia.png}
+\caption*{\textbf{Figura II.12.} Confirmación de un registro exitoso.}
+\addcontentsline{lof}{figure}{Figura II.12. Confirmación de un registro exitoso.}
+\label{fig:usuario-registro-exitoso}
+\end{figure}
+
+\textbf{Rostro no identificado.}
+
+Puede presentarse cuando la imagen capturada no permite obtener una coincidencia suficiente con los datos biométricos registrados.
+
+En este caso, se recomienda colocarse nuevamente frente a la cámara y procurar que el rostro sea visible.
+
+\textbf{Imagen no adecuada.}
+
+Puede presentarse cuando la cámara está obstruida o la imagen no cumple con las condiciones necesarias para realizar el reconocimiento.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Registro de asistencia error.png}
+\caption*{\textbf{Figura II.13.} Mensaje mostrado cuando no puede completarse el registro.}
+\addcontentsline{lof}{figure}{Figura II.13. Mensaje mostrado cuando no puede completarse el registro.}
+\label{fig:usuario-registro-error}
+\end{figure}
+
+\subsection*{9. Recomendaciones para los usuarios}
+
+\textbf{Para la responsable de Recursos Humanos:}
+
+\begin{itemize}
+    \item Mantener actualizada la información de los empleados.
+    \item Verificar los registros de asistencia cuando sea necesario.
+    \item Utilizar los filtros para localizar información de manera más rápida.
+    \item Revisar las evidencias fotográficas asociadas a los movimientos.
+    \item Comprobar los datos antes de realizar cambios o eliminaciones.
+    \item Cerrar la sesión al finalizar el uso del módulo Administrativo.
+    \item Mantener protegidas las credenciales de acceso.
+\end{itemize}
+
+\textbf{Para los empleados:}
+
+\begin{itemize}
+    \item Colocarse frente a la cámara al realizar una marcación.
+    \item Mantener el rostro visible durante el reconocimiento.
+    \item Evitar cubrir la cámara.
+    \item Esperar a que el sistema muestre el resultado antes de retirarse.
+    \item Realizar los movimientos de asistencia en el orden correspondiente.
+    \item Informar a Recursos Humanos cuando no sea posible completar un registro.
+\end{itemize}
+
+\subsection*{10. Solución de problemas frecuentes}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4cm}|p{4cm}|p{4.5cm}|}
+\hline
+\textbf{Problema} & \textbf{Posible causa} & \textbf{Acción recomendada} \\
+\hline
+No se puede ingresar al módulo Administrativo & Credenciales incorrectas & Verificar las credenciales y volver a intentar. \\
+\hline
+El módulo Kiosco no muestra la cámara & Permiso denegado o cámara no disponible & Revisar los permisos del navegador y la cámara. \\
+\hline
+El sistema no identifica al empleado & Sin coincidencia suficiente o biometría no registrada & Mejorar la posición y revisar el enrolamiento. \\
+\hline
+La imagen aparece obstruida & Cámara cubierta o captura incorrecta & Limpiar la cámara y colocar el rostro dentro del área. \\
+\hline
+No se completa el movimiento & Registro no validado por el sistema & Revisar el mensaje mostrado y consultar a Recursos Humanos. \\
+\hline
+No aparecen registros & Filtros sin coincidencias & Revisar los criterios de búsqueda y ampliar el periodo. \\
+\hline
+No se puede descargar el reporte & Problema durante la generación o descarga & Verificar la conexión y volver a exportar. \\
+\hline
+No se visualiza una evidencia & Archivo no disponible & Informar a Recursos Humanos para su revisión. \\
+\hline
+\end{tabular}
+\caption*{\textbf{Tabla II.2.} Problemas frecuentes en el uso del sistema.}
+\addcontentsline{lot}{table}{Tabla II.2. Problemas frecuentes en el uso del sistema.}
+\label{tab:solucion-usuario}
+\end{table}
+
+\subsection*{11. Consideraciones finales}
+
+El Sistema Web de Registro y Control de Asistencia AIFA proporciona herramientas para facilitar el registro de movimientos mediante reconocimiento facial y la administración de la información de asistencia del personal.
+
+El módulo Administrativo permite a Recursos Humanos consultar y gestionar la información de los empleados, revisar los movimientos registrados y generar reportes.
+
+El módulo Kiosco facilita el registro de asistencia mediante una cámara, permitiendo identificar al empleado y registrar automáticamente el movimiento correspondiente.
+
+El uso adecuado del sistema depende de que los usuarios sigan los procedimientos descritos, mantengan protegidas sus credenciales y reporten cualquier situación que impida realizar correctamente las operaciones.

@@ -1,58 +1,283 @@
+\chapter{Pruebas y resultados}
 
-\chapter{Resultados}
-Para sustentar la experiencia reportada en el desarrollo del Sistema de Digitalización y Clasificación Documental en PyQt5, se presentan las siguientes evidencias, organizadas de manera cronológica y en congruencia con las etapas del proyecto. 
+\section*{4.1. Pruebas funcionales del sistema}\addcontentsline{toc}{section}{4.1. Pruebas funcionales del sistema}
 
-\paragraph{1. Documentación Oficial }
+Las pruebas funcionales tuvieron como propósito verificar el funcionamiento de las operaciones principales del Sistema Web de Registro y Control de Asistencia AIFA. Se comprobaron el acceso administrativo, la gestión del padrón de empleados, la consulta de asistencias, la exportación de reportes, el registro mediante el módulo Kiosco y la comunicación con los componentes de almacenamiento y reconocimiento facial.
 
-Registro y documentación del desarrollo del software, incluyendo requerimientos funcionales y no funcionales. 
+Las verificaciones se realizaron sobre las interfaces implementadas y los servicios desplegados del sistema. Durante las pruebas se observó el comportamiento de las vistas administrativas y del módulo Kiosco, así como la interacción entre el frontend, el backend Express y el servicio FastAPI.
 
-Evidencia del vínculo del alumno con el proyecto, ya sea mediante acuerdos institucionales, informes de avance o respaldos de comunicación con asesores y colaboradores. 
-
-\paragraph{2. Marco Legal y Normativo} 
-
-Las decisiones tomadas en el desarrollo del sistema están alineadas con normativas legales vigentes relacionadas con la gestión y protección de datos personales, tales como: 
-
-Ley General de Protección de Datos Personales en Posesión de Sujetos Obligados (LGPDPPSO), aplicable en la digitalización de documentos con información sensible. 
-
-Normas técnicas de digitalización de documentos oficiales, garantizando la calidad y autenticidad de la conversión de documentos físicos a formatos digitales. 
-
-\textbf{3. Desarrollo del Proyecto }
-
-\paragraph{3.1 Croquis y Bocetos }
-
-Se incluyeron esquemas iniciales sobre la arquitectura del sistema, la organización de la interfaz de usuario y la estructura de la base de datos. 
-Diagramas UML que representan los módulos del sistema, como el flujo de digitalización, clasificación y almacenamiento de documentos. 
-
-\paragraph{3.2 Proceso Constructivo }
+Las pruebas se clasificaron según el módulo o componente evaluado:
 
 \begin{itemize}
-    \item Fase de planificación: Identificación de requerimientos y selección de herramientas de desarrollo (PyQt5, SQLite, Tesseract OCR).
-    \item Fase de diseño: Creación de wireframes y prototipos de la interfaz gráfica.
-    \item Fase de implementación: Desarrollo del código en módulos y pruebas de integración.
-    \item Fase de pruebas y validación: Evaluación del rendimiento del OCR y la eficacia en la clasificación de documentos.
+    \item Acceso al módulo Administrativo y administración de cuentas.
+    \item Gestión y consulta de empleados.
+    \item Consulta de registros de asistencia, aplicación de filtros y generación de reportes.
+    \item Captura facial y registro de movimientos desde el módulo Kiosco.
+    \item Identificación facial y presentación de respuestas ante resultados válidos o no válidos.
+    \item Persistencia de registros y evidencias fotográficas en PostgreSQL y el almacenamiento privado.
+    \item Acceso al sistema desde una tablet y una computadora portátil mediante los dominios configurados con DuckDNS.
 \end{itemize}
-\textbf{4. Autorización para la Difusión de Información }
 
-Si el proyecto fue desarrollado en colaboración con una institución o empresa, se obtuvo la autorización correspondiente para la presentación de evidencias en este informe. 
+\section*{4.2. Pruebas del módulo Administrativo}\addcontentsline{toc}{section}{4.2. Pruebas del módulo Administrativo}
 
-\paragraph{5. Catálogo de Planos y Esquemáticos }
+\subsection*{4.2.1. Inicio de sesión administrativo}\addcontentsline{toc}{subsection}{4.2.1. Inicio de sesión administrativo}
 
-Diagramas de arquitectura del software. 
-Esquemas de interacción entre el usuario y la base de datos. 
-Plano general de la estructura del sistema, con claves de identificación de cada módulo. 
+Se probó el acceso al módulo Administrativo mediante la pantalla de inicio de sesión. La verificación permitió observar que la interfaz solicitó las credenciales correspondientes y presentó el acceso después de completar la autenticación administrativa.
 
-\paragraph{6. Memoria Fotográfica del Proyecto} 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Pantalla de inicio de sesión.png}
+\caption*{\textbf{Figura 4.1.} Pantalla utilizada durante la prueba de inicio de sesión administrativo.}
+\addcontentsline{lof}{figure}{Figura 4.1. Pantalla utilizada durante la prueba de inicio de sesión administrativo.}
+\label{fig:prueba-inicio-sesion-admin}
+\end{figure}
 
-Capturas de pantalla de las diferentes versiones de la interfaz de usuario. 
+La interfaz presentó correctamente el formulario de usuario o correo electrónico y contraseña. Después de iniciar sesión, el acceso permitió ingresar al panel principal del módulo Administrativo.
 
-Evidencia visual de pruebas realizadas con distintos tipos de documentos para validar la funcionalidad del OCR. 
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Dashboard.png}
+\caption*{\textbf{Figura 4.2.} Resultado visual de la autenticación en el panel principal administrativo.}
+\addcontentsline{lof}{figure}{Figura 4.2. Resultado visual de la autenticación en el panel principal administrativo.}
+\label{fig:prueba-dashboard-admin}
+\end{figure}
 
-Fotografías del sistema en funcionamiento con ejemplos de documentos digitalizados y clasificados. 
+\subsection*{4.2.2. Gestión y consulta de empleados}\addcontentsline{toc}{subsection}{4.2.2. Gestión y consulta de empleados}
 
-\paragraph{7. Otros Documentos Relevantes }
+Se verificó la consulta del directorio de empleados y la utilización de herramientas de búsqueda y filtros. La visualización permitió comprobar que la interfaz presentó la información de los empleados y las opciones de administración disponibles.
 
-\begin{itemize}
-    \item Manual de usuario con instrucciones detalladas sobre el uso del sistema.
-    \item Manual técnico para la instalación, configuración y mantenimiento del software.
-    \item Registros de pruebas y mejoras aplicadas durante el proceso de desarrollo.
-\end{itemize}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Empleados.png}
+\caption*{\textbf{Figura 4.3.} Prueba de consulta y filtrado del directorio de empleados.}
+\addcontentsline{lof}{figure}{Figura 4.3. Prueba de consulta y filtrado del directorio de empleados.}
+\label{fig:prueba-directorio-empleados}
+\end{figure}
+
+También se revisó el formulario de registro de empleados. Durante la prueba se presentó la captura de datos laborales y la incorporación de la fotografía facial requerida para el proceso de enrolamiento.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Formulario de registro de empleados.png}
+\caption*{\textbf{Figura 4.4.} Formulario utilizado para registrar la información de un empleado.}
+\addcontentsline{lof}{figure}{Figura 4.4. Formulario utilizado para registrar la información de un empleado.}
+\label{fig:prueba-formulario-empleados}
+\end{figure}
+
+\subsection*{4.2.3. Consulta de asistencia y exportación}\addcontentsline{toc}{subsection}{4.2.3. Consulta de asistencia y exportación}
+
+La consulta de registros se verificó desde el apartado administrativo mediante filtros por fecha o periodo, sede, área, tipo de movimiento y empleado. Los resultados presentaron los movimientos registrados y permitieron identificar la información disponible para su consulta.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Consulta de registros.png}
+\caption*{\textbf{Figura 4.5.} Prueba de consulta de registros de asistencia con los criterios aplicados.}
+\addcontentsline{lof}{figure}{Figura 4.5. Prueba de consulta de registros de asistencia con los criterios aplicados.}
+\label{fig:prueba-consulta-asistencia}
+\end{figure}
+
+Como parte de la verificación, se comprobó la generación y descarga de reportes de asistencia en formato Excel. El archivo presentó los registros correspondientes a los criterios establecidos en la consulta.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Reporte exportado a Excel.png}
+\caption*{\textbf{Figura 4.6.} Archivo de Excel generado durante la prueba de exportación de reportes.}
+\addcontentsline{lof}{figure}{Figura 4.6. Archivo de Excel generado durante la prueba de exportación de reportes.}
+\label{fig:prueba-reporte-excel}
+\end{figure}
+
+\subsection*{4.2.4. Configuración administrativa}\addcontentsline{toc}{subsection}{4.2.4. Configuración administrativa}
+
+Se revisó el apartado de configuración, donde se presentaron las opciones de la cuenta administrativa y de administración de accesos. Esta prueba permitió comprobar la disponibilidad de la vista destinada a la configuración del sistema.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Configuracion.png}
+\caption*{\textbf{Figura 4.7.} Vista de configuración utilizada durante la prueba administrativa.}
+\addcontentsline{lof}{figure}{Figura 4.7. Vista de configuración utilizada durante la prueba administrativa.}
+\label{fig:prueba-configuracion-admin}
+\end{figure}
+
+\section*{4.3. Pruebas del módulo Kiosco}\addcontentsline{toc}{section}{4.3. Pruebas del módulo Kiosco}
+
+El módulo Kiosco se probó como interfaz destinada a la captura del rostro y al registro de asistencia de los empleados. Durante las pruebas se comprobó la presentación inicial, el posicionamiento facial, el análisis de la imagen y la confirmación del movimiento registrado.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Kiosco.png}
+\caption*{\textbf{Figura 4.8.} Interfaz inicial del módulo Kiosco utilizada durante las pruebas.}
+\addcontentsline{lof}{figure}{Figura 4.8. Interfaz inicial del módulo Kiosco utilizada durante las pruebas.}
+\label{fig:prueba-interfaz-kiosco}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Posicionamiento facial.png}
+\caption*{\textbf{Figura 4.9.} Encuadre utilizado para posicionar el rostro durante la prueba.}
+\addcontentsline{lof}{figure}{Figura 4.9. Encuadre utilizado para posicionar el rostro durante la prueba.}
+\label{fig:prueba-posicionamiento-kiosco}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Empleado identificado.png}
+\caption*{\textbf{Figura 4.10.} Resultado visual obtenido después de identificar al empleado.}
+\addcontentsline{lof}{figure}{Figura 4.10. Resultado visual obtenido después de identificar al empleado.}
+\label{fig:prueba-empleado-identificado}
+\end{figure}
+
+Las pruebas comprobaron la presentación de los cuatro movimientos establecidos en el sistema. Cada movimiento se mostró de acuerdo con la secuencia realizada por el empleado:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Rergistro de asitencia.png}
+\caption*{\textbf{Figura 4.11.} Evidencia visual del registro correspondiente a la entrada.}
+\addcontentsline{lof}{figure}{Figura 4.11. Evidencia visual del registro correspondiente a la entrada.}
+\label{fig:prueba-entrada-kiosco}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Registro asistencia2.png}
+\caption*{\textbf{Figura 4.12.} Evidencia visual del registro correspondiente a la salida a comer.}
+\addcontentsline{lof}{figure}{Figura 4.12. Evidencia visual del registro correspondiente a la salida a comer.}
+\label{fig:prueba-salida-comer-kiosco}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Registro asistencia3.png}
+\caption*{\textbf{Figura 4.13.} Evidencia visual del registro correspondiente al regreso de comida.}
+\addcontentsline{lof}{figure}{Figura 4.13. Evidencia visual del registro correspondiente al regreso de comida.}
+\label{fig:prueba-regreso-comida-kiosco}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Registro asistencia4.png}
+\caption*{\textbf{Figura 4.14.} Evidencia visual del registro correspondiente a la salida.}
+\addcontentsline{lof}{figure}{Figura 4.14. Evidencia visual del registro correspondiente a la salida.}
+\label{fig:prueba-salida-kiosco}
+\end{figure}
+
+\section*{4.4. Pruebas del reconocimiento facial}\addcontentsline{toc}{section}{4.4. Pruebas del reconocimiento facial}
+
+El reconocimiento facial fue probado mediante el flujo del módulo Kiosco y el servicio FastAPI. Se comprobó que el sistema realizó la identificación del empleado y presentó la información correspondiente después de procesar la imagen capturada.
+
+En las pruebas realizadas se observaron los resultados válidos de identificación y la presentación visual del empleado reconocido. Asimismo, se verificó la existencia de respuestas ante situaciones en las que no pudo completarse el proceso de registro.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Analizando rostro.png}
+\caption*{\textbf{Figura 4.15.} Procesamiento de la imagen durante la prueba de reconocimiento facial.}
+\addcontentsline{lof}{figure}{Figura 4.15. Procesamiento de la imagen durante la prueba de reconocimiento facial.}
+\label{fig:prueba-reconocimiento-facial}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Registro de asistencia error.png}
+\caption*{\textbf{Figura 4.16.} Respuesta presentada cuando no pudo completarse el registro de asistencia.}
+\addcontentsline{lof}{figure}{Figura 4.16. Respuesta presentada cuando no pudo completarse el registro de asistencia.}
+\label{fig:prueba-error-reconocimiento}
+\end{figure}
+
+Las pruebas no midieron porcentajes de precisión ni tiempos de respuesta, debido a que no se obtuvo una medición automatizada de estos indicadores. La comprobación realizada se limitó al resultado observado de identificación, la presentación del empleado y la respuesta del módulo ante condiciones no válidas.
+
+\section*{4.5. Pruebas de integración y almacenamiento de información}\addcontentsline{toc}{section}{4.5. Pruebas de integración y almacenamiento de información}
+
+Se verificó la integración del módulo Administrativo y del módulo Kiosco con el backend Express. Las operaciones administrativas y los movimientos de asistencia se comunicaron con PostgreSQL mediante Prisma ORM, mientras que el reconocimiento facial se comunicó con el servicio FastAPI.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{imagenes/Diagrama de integracion.jpeg}
+\caption*{\textbf{Figura 4.17.} Integración probada entre los módulos, Express, FastAPI y PostgreSQL.}
+\addcontentsline{lof}{figure}{Figura 4.17. Integración probada entre los módulos, Express, FastAPI y PostgreSQL.}
+\label{fig:prueba-integracion-componentes}
+\end{figure}
+
+Los registros comprobados se presentaron también en el módulo Administrativo. Asimismo, se revisó la evidencia fotográfica asociada a los movimientos y los datos correspondientes al empleado y al tipo de movimiento.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{imagenes/Foto con los datos del movimiento.png}
+\caption*{\textbf{Figura 4.18.} Evidencia fotográfica asociada a los datos del movimiento registrado.}
+\addcontentsline{lof}{figure}{Figura 4.18. Evidencia fotográfica asociada a los datos del movimiento registrado.}
+\label{fig:prueba-evidencia-movimiento}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Registros almacenados .png}
+\caption*{\textbf{Figura 4.19.} Consultas de registros almacenados utilizados como evidencia de persistencia.}
+\addcontentsline{lof}{figure}{Figura 4.19. Consultas de registros almacenados utilizados como evidencia de persistencia.}
+\label{fig:prueba-registros-almacenados}
+\end{figure}
+
+Como comprobación de las reglas implementadas en el backend, se ejecutaron 32 pruebas unitarias relacionadas con imágenes, puntualidad, tokens de enrolamiento, validaciones, seguridad y comunicación con el servicio facial. Las 32 pruebas pasaron sin errores ni pruebas omitidas.
+
+Además, se ejecutaron 99 pruebas automatizadas del frontend, distribuidas en diez archivos de pruebas. Las pruebas verificaron validaciones de empleados y administradores, procesamiento de imágenes, interacción con la cámara, servicio de API y componentes de almacenamiento. Las 99 pruebas pasaron.
+
+Estas suites verificaron componentes y reglas del código; no sustituyen las comprobaciones manuales realizadas sobre la interfaz, el reconocimiento facial ni el despliegue.
+
+\section*{4.6. Pruebas de acceso y funcionamiento en diferentes dispositivos}\addcontentsline{toc}{section}{4.6. Pruebas de acceso y funcionamiento en diferentes dispositivos}
+
+El sistema fue desplegado en AWS y se utilizó DuckDNS para disponer de dominios de acceso. Durante las pruebas se accedió al módulo Kiosco desde una tablet y al módulo Administrativo desde una computadora portátil.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Despliegue en AWS.png}
+\caption*{\textbf{Figura 4.20.} Entorno AWS utilizado durante las pruebas de acceso al Sistema Web.}
+\addcontentsline{lof}{figure}{Figura 4.20. Entorno AWS utilizado durante las pruebas de acceso al Sistema Web.}
+\label{fig:prueba-despliegue-aws}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{imagenes/Duck.png}
+\caption*{\textbf{Figura 4.21.} Dominios DuckDNS utilizados para acceder al Sistema Web desde diferentes dispositivos.}
+\addcontentsline{lof}{figure}{Figura 4.21. Dominios DuckDNS utilizados para acceder al Sistema Web desde diferentes dispositivos.}
+\label{fig:prueba-dominios-duckdns}
+\end{figure}
+
+La prueba desde la tablet permitió verificar el acceso al módulo Kiosco y la presentación de la interfaz destinada a la cámara y al reconocimiento facial. Desde la computadora portátil se comprobó el acceso al módulo Administrativo y su funcionamiento para consultar empleados y registros de asistencia.
+
+No se realizó una medición formal de tiempos de carga, compatibilidad con todos los navegadores ni pruebas de carga simultánea. Los resultados se limitaron a la comprobación de acceso y funcionamiento realizada en los dos dispositivos mencionados.
+
+\section*{4.7. Resultados obtenidos}\addcontentsline{toc}{section}{4.7. Resultados obtenidos}
+
+Las pruebas permitieron verificar el funcionamiento de las principales operaciones del Sistema Web. Los resultados observados fueron los siguientes:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4.2cm}|p{7.8cm}|}
+\hline
+\textbf{Componente probado} & \textbf{Resultado observado} \\
+\hline
+Acceso administrativo & Se comprobó el inicio de sesión y la presentación del panel Administrativo. \\
+\hline
+Gestión de empleados & Se verificó la consulta del directorio, los filtros y el formulario de registro. \\
+\hline
+Consulta y reportes & Se observaron los registros filtrados y la generación de un archivo Excel. \\
+\hline
+Módulo Kiosco & Se verificó la interfaz de captura y la presentación de los movimientos de asistencia. \\
+\hline
+Reconocimiento facial & El reconocimiento facial fue probado y permitió identificar al empleado y mostrar el resultado correspondiente. \\
+\hline
+Movimientos de asistencia & Se comprobó la presentación de entrada, salida a comer, regreso de comida y salida. \\
+\hline
+Almacenamiento & Los registros se almacenaron y pudieron consultarse desde el módulo Administrativo junto con su evidencia. \\
+\hline
+Integración Express-FastAPI & Se comprobó la comunicación prevista entre el backend y el servicio facial en las operaciones evaluadas. \\
+\hline
+Acceso desde dispositivos & Se comprobó el acceso desde una tablet al Kiosco y desde una computadora portátil al módulo Administrativo mediante DuckDNS. \\
+\hline
+Pruebas automatizadas & Las 32 pruebas backend y las 99 pruebas frontend ejecutadas pasaron sin fallos. \\
+\hline
+\end{tabular}
+\caption{Resumen de las pruebas realizadas al Sistema Web de Registro y Control de Asistencia AIFA.}
+\label{tab:resumen-pruebas-resultados}
+\end{table}
+
+La información obtenida permitió comprobar que las funciones evaluadas estuvieron disponibles en el entorno probado y que los componentes del Sistema Web pudieron integrarse para realizar el registro y la consulta de asistencia. Los resultados no incluyeron mediciones de precisión porcentual, tiempos de respuesta ni pruebas de carga, debido a que no se realizaron mediciones correspondientes.

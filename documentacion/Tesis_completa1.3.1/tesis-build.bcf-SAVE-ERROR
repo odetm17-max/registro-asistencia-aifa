@@ -172,7 +172,7 @@
     </bcf:option>
     <bcf:option type="singlevalued">
       <bcf:key>sortingtemplatename</bcf:key>
-      <bcf:value>none</bcf:value>
+      <bcf:value>nyt</bcf:value>
     </bcf:option>
     <bcf:option type="singlevalued">
       <bcf:key>sortsets</bcf:key>
@@ -2373,84 +2373,3 @@
     <bcf:datasource type="file" datatype="bibtex">Referencias.bib</bcf:datasource>
   </bcf:bibdata>
   <bcf:section number="0">
-    <bcf:citekey order="1" intorder="1">carhuapoma2023</bcf:citekey>
-    <bcf:citekey order="2" intorder="1">bohorquez2024</bcf:citekey>
-    <bcf:citekey order="3" intorder="1">saldana2024</bcf:citekey>
-    <bcf:citekey order="4" intorder="1">mohdkamil2023</bcf:citekey>
-    <bcf:citekey order="5" intorder="1">carhuapoma2023</bcf:citekey>
-    <bcf:citekey order="6" intorder="1">bohorquez2024</bcf:citekey>
-    <bcf:citekey order="7" intorder="1">saldana2024</bcf:citekey>
-    <bcf:citekey order="8" intorder="1">mohdkamil2023</bcf:citekey>
-    <bcf:citekey order="9" intorder="1">marin2017sistemas</bcf:citekey>
-    <bcf:citekey order="9" intorder="2">torres2017sistemas</bcf:citekey>
-    <bcf:citekey order="10" intorder="1">marin2017sistemas</bcf:citekey>
-    <bcf:citekey order="10" intorder="2">torres2017sistemas</bcf:citekey>
-    <bcf:citekey order="11" intorder="1">uamAplicacionesWeb</bcf:citekey>
-    <bcf:citekey order="12" intorder="1">mdnClienteServidor</bcf:citekey>
-    <bcf:citekey order="13" intorder="1">awsAPIRest</bcf:citekey>
-    <bcf:citekey order="14" intorder="1">bray2017json</bcf:citekey>
-    <bcf:citekey order="14" intorder="2">mdnHttp</bcf:citekey>
-    <bcf:citekey order="15" intorder="1">iso9241_210_2019</bcf:citekey>
-    <bcf:citekey order="15" intorder="2">nielsen1994heuristicas</bcf:citekey>
-    <bcf:citekey order="16" intorder="1">mdnResponsiveDesign</bcf:citekey>
-    <bcf:citekey order="16" intorder="2">w3cWCAG22</bcf:citekey>
-    <bcf:citekey order="17" intorder="1">reactDocumentacion</bcf:citekey>
-    <bcf:citekey order="17" intorder="2">typescriptHandbook</bcf:citekey>
-    <bcf:citekey order="18" intorder="1">viteGuide</bcf:citekey>
-    <bcf:citekey order="19" intorder="1">nodejsIntroduction</bcf:citekey>
-    <bcf:citekey order="19" intorder="2">expressMiddleware</bcf:citekey>
-    <bcf:citekey order="20" intorder="1">pythonTutorial</bcf:citekey>
-    <bcf:citekey order="20" intorder="2">fastapiTutorial</bcf:citekey>
-    <bcf:citekey order="21" intorder="1">mery2004VisionComputador</bcf:citekey>
-    <bcf:citekey order="22" intorder="1">opencvImgproc</bcf:citekey>
-    <bcf:citekey order="23" intorder="1">csetGlosarioIA</bcf:citekey>
-    <bcf:citekey order="23" intorder="2">fdaGlossaryAI</bcf:citekey>
-    <bcf:citekey order="24" intorder="1">googleMLIntro</bcf:citekey>
-    <bcf:citekey order="24" intorder="2">googleCloudML</bcf:citekey>
-    <bcf:citekey order="25" intorder="1">googleMLIntro</bcf:citekey>
-    <bcf:citekey order="25" intorder="2">googleCloudML</bcf:citekey>
-    <bcf:citekey order="26" intorder="1">romero2019_biometricos</bcf:citekey>
-    <bcf:citekey order="26" intorder="2">inai2018_biometricos</bcf:citekey>
-    <bcf:citekey order="27" intorder="1">inai2018_biometricos</bcf:citekey>
-    <bcf:citekey order="27" intorder="2">lfpdppp2025</bcf:citekey>
-    <bcf:citekey order="28" intorder="1">cadena2017_reconocimiento</bcf:citekey>
-    <bcf:citekey order="28" intorder="2">schroff2015_facenet</bcf:citekey>
-    <bcf:citekey order="29" intorder="1">wu2023_yunet</bcf:citekey>
-    <bcf:citekey order="30" intorder="1">schroff2015_facenet</bcf:citekey>
-    <bcf:citekey order="31" intorder="1">firmansyah2023_facenet512</bcf:citekey>
-    <bcf:citekey order="31" intorder="2">serengil_deepface</bcf:citekey>
-    <bcf:citekey order="32" intorder="1">teorey2005DatabaseModeling</bcf:citekey>
-    <bcf:citekey order="33" intorder="1">postgresql16Constraints</bcf:citekey>
-    <bcf:citekey order="34" intorder="1">teorey2005DatabaseModeling</bcf:citekey>
-    <bcf:citekey order="35" intorder="1">postgresql16Intro</bcf:citekey>
-    <bcf:citekey order="35" intorder="2">postgresql16Constraints</bcf:citekey>
-    <bcf:citekey order="36" intorder="1">unam2023_calidad_datos</bcf:citekey>
-    <bcf:citekey order="36" intorder="2">yanes2019_calidad_datos</bcf:citekey>
-    <bcf:citekey order="37" intorder="1">unam2023_calidad_datos</bcf:citekey>
-    <bcf:citekey order="38" intorder="1">prisma6WhatIs</bcf:citekey>
-    <bcf:citekey order="38" intorder="2">prisma6DataModeling</bcf:citekey>
-    <bcf:citekey order="38" intorder="3">prisma6Models</bcf:citekey>
-    <bcf:citekey order="39" intorder="1">psycopgDocs</bcf:citekey>
-    <bcf:citekey order="40" intorder="1">nistInformationSecurity</bcf:citekey>
-    <bcf:citekey order="40" intorder="2">owaspRestSecurity</bcf:citekey>
-    <bcf:citekey order="41" intorder="1">owaspAuthentication</bcf:citekey>
-    <bcf:citekey order="41" intorder="2">owaspAuthorization</bcf:citekey>
-    <bcf:citekey order="42" intorder="1">jones2015jwt</bcf:citekey>
-    <bcf:citekey order="42" intorder="2">owaspPasswordStorage</bcf:citekey>
-    <bcf:citekey order="43" intorder="1">rfc8446tls</bcf:citekey>
-    <bcf:citekey order="43" intorder="2">owaspTLS</bcf:citekey>
-    <bcf:citekey order="44" intorder="1">chacon2014progit</bcf:citekey>
-    <bcf:citekey order="45" intorder="1">chacon2014progit</bcf:citekey>
-    <bcf:citekey order="46" intorder="1">vitest2026docs</bcf:citekey>
-    <bcf:citekey order="47" intorder="1">aws2026overview</bcf:citekey>
-    <bcf:citekey order="48" intorder="1">aws2026overview</bcf:citekey>
-    <bcf:citekey order="49" intorder="1">docker2026docs</bcf:citekey>
-    <bcf:citekey order="50" intorder="1">docker2026docs</bcf:citekey>
-    <bcf:citekey order="51" intorder="1">docker2026docs</bcf:citekey>
-    <bcf:citekey order="52" intorder="1">nginx2026docs</bcf:citekey>
-    <bcf:citekey order="53" intorder="1">rfc8446tls</bcf:citekey>
-    <bcf:citekey order="54" intorder="1">rfc8446tls</bcf:citekey>
-    <bcf:citekey order="54" intorder="2">owaspTLS</bcf:citekey>
-    <bcf:citekey order="55" intorder="1">letsEncryptHowItWorks</bcf:citekey>
-    <bcf:citekey order="55" intorder="2">letsencrypt2026docs</bcf:citekey>
-    <bcf:citekey order="56" intorder="1">duckdnsSpec</bcf:citekey>
